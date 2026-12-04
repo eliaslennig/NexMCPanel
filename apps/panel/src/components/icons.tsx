@@ -5,6 +5,7 @@ import {
   Archive,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
@@ -73,6 +74,7 @@ export const IconCopy = Copy;
 export const IconCheck = Check;
 export const IconX = X;
 export const IconChevronRight = ChevronRight;
+export const IconChevronLeft = ChevronLeft;
 export const IconChevronDown = ChevronDown;
 export const IconClock = Clock;
 export const IconKey = KeyRound;

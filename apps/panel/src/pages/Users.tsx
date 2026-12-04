@@ -7,7 +7,7 @@ import {
 } from '../components/ui';
 import { useToast } from '../components/Toast';
 import {
-  IconCheck, IconKey, IconEdit, IconPlus, IconShield, IconTrash, IconUser,
+  IconCheck, IconChevronRight, IconKey, IconEdit, IconPlus, IconShield, IconTrash, IconUser,
 } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
 
@@ -29,10 +29,6 @@ const SERVER_PERMS: { id: string; label: string; hint: string }[] = [
   { id: 'settings', label: 'Settings', hint: 'rename, memory, env vars' },
   { id: 'delete', label: 'Delete', hint: 'delete the whole server' },
 ];
-const PRESET_PERMS: Record<string, string[]> = {
-  viewer: ['view'],
-  member: SERVER_PERMS.map((p) => p.id),
-};
 
 export default function Users() {
   const { me } = useAuth();
@@ -281,8 +277,8 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
   const [servers, setServers] = useState<Server[] | null>(null);
   const [grants, setGrants] = useState<Record<string, Grant>>({});
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
+  const [permServer, setPermServer] = useState<Server | null>(null);
   const [error, setError] = useState('');
-  const [busyId, setBusyId] = useState('');
 
   useEffect(() => {
     api.get<{ data: Server[] }>('/api/v1/servers')
@@ -296,48 +292,25 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
       .catch(() => {});
   }, [user.id]);
 
-  const permsOf = (serverId: string): string[] => {
-    const g = grants[serverId];
-    if (!g) return [];
-    if (g.permissions?.length) return g.permissions;
-    return PRESET_PERMS[g.role] ?? ['view'];
-  };
+  const permsOf = (serverId: string): string[] => grants[serverId]?.permissions ?? [];
 
-  const presetOf = (serverId: string): string => {
-    const g = grants[serverId];
-    if (!g) return 'none';
-    const perms = permsOf(serverId);
-    for (const [preset, set] of Object.entries(PRESET_PERMS)) {
-      if (set.length === perms.length && set.every((p) => perms.includes(p))) return preset;
-    }
-    return 'custom';
-  };
-
-  const save = async (serverId: string, body: Record<string, unknown> | null) => {
+  // Persist an explicit permission set; null revokes the grant entirely.
+  const saveAccess = async (serverId: string, perms: string[] | null) => {
     const prev = grants[serverId];
-    setBusyId(serverId);
-    // Optimistic update.
-    if (body === null) {
+    if (perms === null) {
       setGrants((g) => { const n = { ...g }; delete n[serverId]; return n; });
-    } else if (Array.isArray(body.permissions)) {
-      const perms = body.permissions as string[];
+    } else {
       setGrants((g) => ({
         ...g,
         [serverId]: { ...(prev ?? { server_id: serverId, name: '', game: '', status: '', role: 'custom' }), role: 'custom', permissions: perms },
       }));
-    } else {
-      const role = body.role as string;
-      setGrants((g) => ({
-        ...g,
-        [serverId]: { ...(prev ?? { server_id: serverId, name: '', game: '', status: '', role }), role, permissions: PRESET_PERMS[role] ?? ['view'] },
-      }));
     }
     try {
-      if (body === null) {
+      if (perms === null) {
         await api.del(`/api/v1/users/${user.id}/servers/${serverId}`);
         toast.success('Access revoked');
       } else {
-        await api.put(`/api/v1/users/${user.id}/servers/${serverId}`, body);
+        await api.put(`/api/v1/users/${user.id}/servers/${serverId}`, { permissions: perms });
         toast.success('Permissions updated');
       }
     } catch (e) {
@@ -347,53 +320,44 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
         return n;
       });
       toast.error(e instanceof Error ? e.message : 'Update failed');
-    } finally {
-      setBusyId('');
     }
-  };
-
-  const applyPreset = (serverId: string, preset: string) => {
-    if (preset === 'none') save(serverId, null);
-    else if (preset === 'custom') save(serverId, { permissions: permsOf(serverId).length ? permsOf(serverId) : ['view'] });
-    else save(serverId, { role: preset });
-  };
-
-  const togglePerm = (serverId: string, perm: string) => {
-    if (perm === 'view') return; // view is mandatory for any grant
-    const cur = new Set(permsOf(serverId));
-    if (cur.has(perm)) cur.delete(perm); else cur.add(perm);
-    if (!cur.has('view')) cur.add('view');
-    save(serverId, { permissions: [...cur] });
   };
 
   const granted = Object.keys(grants).length;
 
   return (
-    <Modal
-      open onClose={onClose} title={`Server access: ${user.username}`}
-      subtitle="Pick a preset or fine-tune exactly what this account may do"
-      icon={<IconShield width={17} height={17} />}
-      wide
-    >
-      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-      {!servers ? <Loading /> : servers.length === 0 ? (
-        <Empty title="No servers" hint="Create a server first, then grant access here" />
-      ) : (
-        <>
-          <p className="mb-3 text-sm text-[var(--color-muted)]">
-            {granted === 0
-              ? `${user.username} has no granted server access. Owners always have full access to their own servers.`
-              : `${granted} server${granted === 1 ? '' : 's'} granted to ${user.username}.`}
-          </p>
-          <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
-            {servers.map((s) => {
-              const isOwner = ownedIds.has(s.id) || s.owner_id === user.id;
-              const preset = presetOf(s.id);
-              const perms = permsOf(s.id);
-              const grantedAccess = preset !== 'none';
-              return (
-                <div key={s.id} className={`rounded-lg border px-3 py-2.5 ${grantedAccess ? 'border-[var(--color-accent)]/40 bg-[rgba(91,140,255,0.05)]' : 'border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40'}`}>
-                  <div className="flex items-center gap-3">
+    <>
+      <Modal
+        open={!permServer} onClose={onClose}
+        title={`Server access: ${user.username}`}
+        subtitle="Select a server to configure its permissions"
+        icon={<IconShield width={17} height={17} />}
+        wide
+      >
+        {error && <div className="mb-4"><ErrorBox message={error} /></div>}
+        {!servers ? <Loading /> : servers.length === 0 ? (
+          <Empty title="No servers" hint="Create a server first, then grant access here" />
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-[var(--color-muted)]">
+              {granted === 0
+                ? `${user.username} has no granted server access. Owners always have full access to their own servers.`
+                : `${granted} server${granted === 1 ? '' : 's'} granted to ${user.username}.`}
+            </p>
+            <div className="max-h-[55vh] space-y-1.5 overflow-y-auto pr-1">
+              {servers.map((s) => {
+                const isOwner = ownedIds.has(s.id) || s.owner_id === user.id;
+                const perms = permsOf(s.id);
+                const hasAccess = perms.length > 0;
+                return (
+                  <button
+                    key={s.id} type="button" onClick={() => !isOwner && setPermServer(s)}
+                    className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      hasAccess
+                        ? 'border-[var(--color-accent)]/40 bg-[rgba(91,140,255,0.05)] hover:bg-[rgba(91,140,255,0.09)]'
+                        : 'border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 hover:bg-[var(--color-panel2)]/70'
+                    } ${isOwner ? 'cursor-default' : ''}`}
+                  >
                     <GameIcon game={s.game} size={26} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{s.name}</div>
@@ -401,56 +365,109 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
                     </div>
                     {isOwner ? (
                       <Badge tone="accent">owner · full access</Badge>
+                    ) : hasAccess ? (
+                      <Badge tone="accent">{perms.length} permission{perms.length === 1 ? '' : 's'}</Badge>
                     ) : (
-                      <Select value={preset} disabled={busyId === s.id} onChange={(e) => applyPreset(s.id, e.target.value)} className="w-32">
-                        <option value="none">no access</option>
-                        <option value="viewer">viewer</option>
-                        <option value="member">member</option>
-                        <option value="custom">custom…</option>
-                      </Select>
+                      <Badge tone="muted">no access</Badge>
                     )}
-                  </div>
-                  {grantedAccess && !isOwner && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5 pl-[38px]">
-                      {SERVER_PERMS.map((p) => {
-                        const on = perms.includes(p.id);
-                        const locked = p.id === 'view';
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            disabled={locked || busyId === s.id}
-                            title={p.hint}
-                            onClick={() => togglePerm(s.id, p.id)}
-                            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                              on
-                                ? 'border-[var(--color-accent)]/60 bg-[rgba(91,140,255,0.12)] text-[var(--color-accent-bright)]'
-                                : 'border-[var(--color-border)] bg-[var(--color-panel2)]/60 text-[var(--color-faint)] hover:text-[var(--color-muted)]'
-                            } ${locked ? 'cursor-default opacity-80' : ''}`}
-                          >
-                            {p.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-3 flex items-start gap-2 text-xs text-[var(--color-faint)]">
-            <IconUser width={13} height={13} className="mt-0.5 shrink-0" />
-            <span>
-              <span className="font-medium text-[var(--color-muted)]">viewer</span> sees everything but changes nothing.
-              {' '}<span className="font-medium text-[var(--color-muted)]">member</span> gets every permission.
-              {' '}<span className="font-medium text-[var(--color-muted)]">custom</span> lets you tick exactly what they may do.
-            </span>
-          </div>
-        </>
+                    {!isOwner && <IconChevronRight width={15} height={15} className="shrink-0 text-[var(--color-faint)]" />}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+        <div className="mt-4 flex justify-end">
+          <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
+        </div>
+      </Modal>
+
+      {permServer && (
+        <ServerPermsModal
+          server={permServer}
+          perms={permsOf(permServer.id)}
+          hasGrant={!!grants[permServer.id]}
+          onBack={() => setPermServer(null)}
+          onSave={(perms) => saveAccess(permServer.id, perms)}
+        />
       )}
-      <div className="mt-4 flex justify-end">
-        <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
+    </>
+  );
+}
+
+// Per-server permission editor: explicit toggles only, no presets.
+function ServerPermsModal({ server, perms, hasGrant, onBack, onSave }: {
+  server: Server;
+  perms: string[];
+  hasGrant: boolean;
+  onBack: () => void;
+  onSave: (perms: string[] | null) => void;
+}) {
+  const [sel, setSel] = useState<Set<string>>(new Set(['view', ...perms]));
+
+  const toggle = (id: string) => {
+    if (id === 'view') return; // required for any access
+    setSel((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      const arr = [...next];
+      if (!arr.includes('view')) arr.push('view');
+      onSave(arr.length ? arr : null);
+      return next;
+    });
+  };
+
+  const removeAll = () => {
+    onSave(null);
+    onBack();
+  };
+
+  return (
+    <Modal
+      open onClose={onBack} onBack={onBack}
+      title={server.name}
+      subtitle={`${server.game} · ${server.status}`}
+      footer={
+        <>
+          {hasGrant && (
+            <Button variant="danger" className="mr-auto" onClick={removeAll}>
+              <IconTrash width={14} height={14} /> Remove access
+            </Button>
+          )}
+          <Button variant="primary" onClick={onBack}><IconCheck width={15} height={15} /> Done</Button>
+        </>
+      }
+    >
+      <div className="space-y-1.5">
+        {SERVER_PERMS.map((p) => {
+          const on = sel.has(p.id);
+          const locked = p.id === 'view';
+          return (
+            <button
+              key={p.id} type="button"
+              disabled={locked}
+              onClick={() => toggle(p.id)}
+              className={`flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                on
+                  ? 'border-[var(--color-accent)]/50 bg-[rgba(91,140,255,0.07)]'
+                  : 'border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 hover:bg-[var(--color-panel2)]/70'
+              } ${locked ? 'cursor-default' : ''}`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className={`block text-sm font-medium ${on ? 'text-[var(--color-text)]' : 'text-[var(--color-muted)]'}`}>{p.label}</span>
+                <span className="block text-[11px] text-[var(--color-faint)]">{p.hint}</span>
+              </span>
+              <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-panel3)]'}`}>
+                <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />
+              </span>
+            </button>
+          );
+        })}
       </div>
+      <p className="mt-3 text-xs text-[var(--color-faint)]">
+        <span className="font-medium text-[var(--color-muted)]">View</span> is always required: it allows seeing the server, its console output and reading files.
+        Use <span className="font-medium text-[var(--color-muted)]">Remove access</span> to revoke all permissions.
+      </p>
     </Modal>
   );
 }

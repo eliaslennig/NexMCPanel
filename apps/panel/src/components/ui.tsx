@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { IconCheck, IconCopy, IconMoon, IconSun, IconTrash, IconX } from './icons';
+import { IconCheck, IconChevronLeft, IconCopy, IconMoon, IconSun, IconTrash, IconX } from './icons';
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
@@ -130,9 +130,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Modal({ open, onClose, title, subtitle, icon, children, footer, wide }: {
+export function Modal({ open, onClose, onBack, title, subtitle, icon, children, footer, wide }: {
   open: boolean;
   onClose: () => void;
+  onBack?: () => void;
   title: string;
   subtitle?: string;
   icon?: ReactNode;
@@ -156,6 +157,12 @@ export function Modal({ open, onClose, title, subtitle, icon, children, footer, 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 border-b border-[var(--color-border-soft)] px-5 pb-4 pt-5">
+          {onBack && (
+            <button onClick={onBack} title="Back"
+              className="mt-0.5 rounded-lg p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]">
+              <IconChevronLeft width={17} height={17} />
+            </button>
+          )}
           {icon && (
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[rgba(91,140,255,0.12)] text-[var(--color-accent-bright)]">
               {icon}
