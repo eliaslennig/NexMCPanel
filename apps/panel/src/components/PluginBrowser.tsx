@@ -124,13 +124,12 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
       {/* Search / results column */}
       <div className="space-y-3">
         <Card className="p-3.5">
-          <div className="relative">
-            <IconSearch width={14} height={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-faint)]" />
+          <div className="input-wrap">
+            <IconSearch width={14} height={14} />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('plugins.searchPlaceholder', { kind })}
-              className="w-full pl-8"
               autoFocus
             />
           </div>

@@ -66,9 +66,9 @@ export default function Servers() {
 
       {servers && servers.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <IconSearch width={15} height={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-faint)]" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('common.searchServers')} className="w-56 pl-9" />
+          <div className="input-wrap w-56">
+            <IconSearch width={15} height={15} />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('common.searchServers')} />
           </div>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-40">
             <option value="">{t('common.allStatuses')}</option>

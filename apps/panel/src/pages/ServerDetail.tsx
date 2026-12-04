@@ -953,10 +953,9 @@ function PropertiesTab({ server }: { server: Server }) {
             </div>
             <div className="truncate text-[11.5px] text-[var(--color-muted)]">{t('props.subtitle')}</div>
           </div>
-          <div className="relative w-full sm:w-56">
-            <IconSearch width={13} height={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-faint)]" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('props.searchPlaceholder')}
-              className="w-full !pl-8" />
+          <div className="input-wrap w-full sm:w-56">
+            <IconSearch width={13} height={13} />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('props.searchPlaceholder')} />
           </div>
           <Button variant="ghost" className="btn-sm" onClick={load} title={t('common.reload')}><IconRefresh width={13} height={13} /></Button>
           <Button variant="primary" className="btn-sm" onClick={save} disabled={saving || !dirty}>

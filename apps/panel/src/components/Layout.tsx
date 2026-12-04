@@ -32,7 +32,6 @@ export default function Layout() {
           </div>
           <div className="-mt-0.5">
             <div className="text-[14px] font-bold leading-tight tracking-wide">NexMCPanel</div>
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-faint)]">{t('brand.tagline')}</div>
           </div>
           <div className="ml-auto"><ThemeToggle /></div>
         </div>
