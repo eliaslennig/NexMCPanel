@@ -37,7 +37,7 @@ func scanBackup(row interface{ Scan(...any) error }) (*backupView, error) {
 
 // handleListBackups lists backups for a server.
 func (d *deps) handleListBackups(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "viewer")
+	s, _, ok := d.requireServerPerm(w, r, "view")
 	if !ok {
 		return
 	}
@@ -63,7 +63,7 @@ func (d *deps) handleListBackups(w http.ResponseWriter, r *http.Request) {
 
 // handleCreateBackup enqueues a backup job.
 func (d *deps) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "member")
+	s, _, ok := d.requireServerPerm(w, r, "backups")
 	if !ok {
 		return
 	}
@@ -99,8 +99,9 @@ func (d *deps) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"id": backupID, "job_id": job.ID}})
 }
 
-// backupByID loads a backup and verifies access via its server.
-func (d *deps) backupByID(w http.ResponseWriter, r *http.Request, minRole string) (*backupView, *serverView, bool) {
+// backupByID loads a backup and verifies the caller holds the given
+// permission on its parent server.
+func (d *deps) backupByID(w http.ResponseWriter, r *http.Request, perm string) (*backupView, *serverView, bool) {
 	id := PathID(r, "backupId")
 	if !ValidUUID(id) {
 		WriteError(w, http.StatusBadRequest, "invalid backup id")
@@ -119,7 +120,7 @@ func (d *deps) backupByID(w http.ResponseWriter, r *http.Request, minRole string
 		return nil, nil, false
 	}
 	p := auth.FromContext(r.Context())
-	if p == nil || (s.OwnerID != p.UserID && !p.IsAdmin) {
+	if !hasPerm(serverPerms(r.Context(), d.pool, s, p), perm) {
 		WriteError(w, http.StatusForbidden, "not authorized")
 		return nil, nil, false
 	}
@@ -128,7 +129,7 @@ func (d *deps) backupByID(w http.ResponseWriter, r *http.Request, minRole string
 
 // handleRestoreBackup enqueues a restore job; requires the server stopped.
 func (d *deps) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
-	b, s, ok := d.backupByID(w, r, "member")
+	b, s, ok := d.backupByID(w, r, "backups")
 	if !ok {
 		return
 	}
@@ -181,7 +182,7 @@ func (d *deps) enqueueServerJobWithBackup(ctx context.Context, jobType string, s
 
 // handleDeleteBackup marks a backup deleted (org admin+).
 func (d *deps) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
-	b, s, ok := d.backupByID(w, r, "admin")
+	b, s, ok := d.backupByID(w, r, "backups")
 	if !ok {
 		return
 	}

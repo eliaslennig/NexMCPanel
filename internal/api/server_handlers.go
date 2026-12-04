@@ -78,51 +78,6 @@ func (d *deps) loadServer(ctx context.Context, id string) (*serverView, error) {
 	return s, err
 }
 
-// requireServerAccess checks ownership and returns the server. Platform
-// admins can access every server; regular users only their own.
-func (d *deps) requireServerAccess(w http.ResponseWriter, r *http.Request, minRole string) (*serverView, bool) {
-	id := PathID(r, "id")
-	if !ValidUUID(id) {
-		WriteError(w, http.StatusBadRequest, "invalid server id")
-		return nil, false
-	}
-	s, err := d.loadServer(r.Context(), id)
-	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "failed to load server")
-		return nil, false
-	}
-	if s == nil {
-		WriteError(w, http.StatusNotFound, "server not found")
-		return nil, false
-	}
-	p := auth.FromContext(r.Context())
-	if p == nil || !roleAtLeast(serverRole(r.Context(), d.pool, s.ID, s.OwnerID, p.UserID, p.IsAdmin), minRole) {
-		WriteError(w, http.StatusForbidden, "not authorized")
-		return nil, false
-	}
-	return s, true
-}
-
-// roleRank orders server access levels. Owners and platform admins outrank
-// everything; member grants allow control, viewer grants are read-only.
-func roleRank(role string) int {
-	switch role {
-	case "owner":
-		return 4
-	case "admin":
-		return 3
-	case "member":
-		return 2
-	case "viewer":
-		return 1
-	}
-	return 0
-}
-
-func roleAtLeast(have, need string) bool {
-	return roleRank(have) >= roleRank(need)
-}
-
 // ---- CRUD ------------------------------------------------------------------
 
 func (d *deps) handleListServers(w http.ResponseWriter, r *http.Request) {
@@ -384,7 +339,7 @@ func (d *deps) allocatePort(ctx context.Context, nodeID string, preferred int) (
 }
 
 func (d *deps) handleGetServer(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "viewer")
+	s, _, ok := d.requireServerPerm(w, r, "view")
 	if !ok {
 		return
 	}
@@ -399,7 +354,7 @@ type updateServerRequest struct {
 }
 
 func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "member")
+	s, _, ok := d.requireServerPerm(w, r, "settings")
 	if !ok {
 		return
 	}
@@ -455,7 +410,7 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 // confirms (see hub job result handler). Pass ?confirm=<server-name> to guard
 // against accidental deletion.
 func (d *deps) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "member")
+	s, _, ok := d.requireServerPerm(w, r, "delete")
 	if !ok {
 		return
 	}
@@ -497,7 +452,7 @@ var allowedFrom = map[string][]string{
 }
 
 func (d *deps) handleLifecycle(w http.ResponseWriter, r *http.Request, action string) {
-	s, ok := d.requireServerAccess(w, r, "member")
+	s, _, ok := d.requireServerPerm(w, r, "power")
 	if !ok {
 		return
 	}
@@ -615,7 +570,7 @@ func (d *deps) buildServerSpec(ctx context.Context, s *serverView) (*agentprotoc
 
 // handleConsoleWS streams server logs and accepts console commands.
 func (d *deps) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "member")
+	s, perms, ok := d.requireServerPerm(w, r, "view")
 	if !ok {
 		return
 	}
@@ -675,6 +630,11 @@ func (d *deps) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if msg.Type == "command" {
+			if !hasPerm(perms, "console") {
+				payload, _ := json.Marshal(map[string]string{"type": "error", "message": "missing console permission"})
+				_ = conn.Write(r.Context(), websocket.MessageText, payload)
+				continue
+			}
 			line := strings.TrimRight(msg.Line, "\r\n")
 			if len(line) > 512 {
 				line = line[:512]
@@ -694,18 +654,36 @@ type fileListResponse struct {
 	Entries []agentprotocol.FSEntry `json:"entries"`
 }
 
+// isPlayerFile reports whether a server-relative path targets the ops or
+// whitelist JSON, which are governed by the "players" permission.
+func isPlayerFile(relPath string) bool {
+	base := strings.ToLower(filepath.Base(relPath))
+	return base == "ops.json" || base == "whitelist.json"
+}
+
 func (d *deps) handleFileOp(w http.ResponseWriter, r *http.Request, op string) {
-	s, ok := d.requireServerAccess(w, r, "member")
+	relPath := r.URL.Query().Get("path")
+	if relPath == "" {
+		relPath = "."
+	}
+	// Read operations need "view"; mutations need "files", except the player
+	// lists which require the dedicated "players" permission.
+	need := "files"
+	switch op {
+	case "list", "read":
+		need = "view"
+	default:
+		if isPlayerFile(relPath) {
+			need = "players"
+		}
+	}
+	s, _, ok := d.requireServerPerm(w, r, need)
 	if !ok {
 		return
 	}
 	if s.NodeID == "" || !d.hub.IsOnline(s.NodeID) {
 		WriteError(w, http.StatusConflict, "node agent is not connected")
 		return
-	}
-	relPath := r.URL.Query().Get("path")
-	if relPath == "" {
-		relPath = "."
 	}
 	if strings.ContainsRune(relPath, 0) || filepath.IsAbs(relPath) || strings.HasPrefix(relPath, "../") {
 		WriteError(w, http.StatusBadRequest, "invalid path")
@@ -766,7 +744,7 @@ func (d *deps) handleFileOp(w http.ResponseWriter, r *http.Request, op string) {
 // handleServerStats returns the latest agent-reported resource usage plus the
 // server's lifecycle state. Used by the panel overview tab.
 func (d *deps) handleServerStats(w http.ResponseWriter, r *http.Request) {
-	s, ok := d.requireServerAccess(w, r, "viewer")
+	s, _, ok := d.requireServerPerm(w, r, "view")
 	if !ok {
 		return
 	}

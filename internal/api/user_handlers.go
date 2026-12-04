@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nex-sh/nex/internal/audit"
 	"github.com/nex-sh/nex/internal/auth"
 )
@@ -234,7 +233,7 @@ func (d *deps) handleUserServerAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	id := PathID(r, "id")
 	rows, err := d.pool.Query(r.Context(),
-		`SELECT m.server_id, m.role, s.name, s.game, s.status
+		`SELECT m.server_id, m.role, m.permissions, s.name, s.game, s.status
 		 FROM server_members m JOIN servers s ON s.id = m.server_id
 		 WHERE m.user_id=$1 ORDER BY s.name`, id)
 	if err != nil {
@@ -243,16 +242,17 @@ func (d *deps) handleUserServerAccess(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	type grant struct {
-		ServerID string `json:"server_id"`
-		Name     string `json:"name"`
-		Game     string `json:"game"`
-		Status   string `json:"status"`
-		Role     string `json:"role"`
+		ServerID    string   `json:"server_id"`
+		Name        string   `json:"name"`
+		Game        string   `json:"game"`
+		Status      string   `json:"status"`
+		Role        string   `json:"role"`
+		Permissions []string `json:"permissions"`
 	}
 	out := []grant{}
 	for rows.Next() {
 		var g grant
-		if err := rows.Scan(&g.ServerID, &g.Role, &g.Name, &g.Game, &g.Status); err != nil {
+		if err := rows.Scan(&g.ServerID, &g.Role, &g.Permissions, &g.Name, &g.Game, &g.Status); err != nil {
 			WriteError(w, http.StatusInternalServerError, "scan error")
 			return
 		}
@@ -270,15 +270,40 @@ func (d *deps) handleGrantServerAccess(w http.ResponseWriter, r *http.Request) {
 	userID := PathID(r, "id")
 	serverID := PathID(r, "serverId")
 	var req struct {
-		Role string `json:"role"`
+		Role        string   `json:"role"`
+		Permissions []string `json:"permissions"`
 	}
 	if err := DecodeJSON(r, &req); err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if req.Role != "viewer" && req.Role != "member" {
-		WriteError(w, http.StatusBadRequest, "role must be viewer or member")
-		return
+	// Either a preset role or an explicit permission set may be supplied.
+	// Every grant must include "view"; "custom" stores the explicit set.
+	var perms []string
+	role := req.Role
+	if len(req.Permissions) > 0 {
+		if !validPerms(req.Permissions) {
+			WriteError(w, http.StatusBadRequest, "unknown permission")
+			return
+		}
+		hasView := false
+		for _, p := range req.Permissions {
+			if p == "view" {
+				hasView = true
+			}
+		}
+		if !hasView {
+			WriteError(w, http.StatusBadRequest, "permissions must include view")
+			return
+		}
+		perms = req.Permissions
+		role = "custom"
+	} else {
+		if req.Role != "viewer" && req.Role != "member" {
+			WriteError(w, http.StatusBadRequest, "role must be viewer or member")
+			return
+		}
+		perms = presetPerms[req.Role]
 	}
 	// Server owners cannot be granted a member row; ownership already implies full access.
 	var ownerID string
@@ -298,15 +323,15 @@ func (d *deps) handleGrantServerAccess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, err = d.pool.Exec(r.Context(),
-		`INSERT INTO server_members (server_id, user_id, role) VALUES ($1,$2,$3)
-		 ON CONFLICT (server_id, user_id) DO UPDATE SET role=$3`,
-		serverID, userID, req.Role)
+		`INSERT INTO server_members (server_id, user_id, role, permissions) VALUES ($1,$2,$3,$4::text[])
+		 ON CONFLICT (server_id, user_id) DO UPDATE SET role=$3, permissions=$4::text[]`,
+		serverID, userID, role, perms)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to grant access")
 		return
 	}
 	audit.Record(r.Context(), d.pool, r, caller.UserID, "access.grant", "server", serverID,
-		map[string]any{"user": userID, "role": req.Role})
+		map[string]any{"user": userID, "role": role, "permissions": perms})
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }
 
@@ -333,18 +358,4 @@ func (d *deps) handleRevokeServerAccess(w http.ResponseWriter, r *http.Request) 
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }
 
-// serverRole returns the caller's effective role on a server:
-// "owner", "member", "viewer", or "" for no access.
-func serverRole(ctx context.Context, pool *pgxpool.Pool, serverID, ownerID, userID string, isAdmin bool) string {
-	if isAdmin {
-		return "owner"
-	}
-	if ownerID == userID {
-		return "owner"
-	}
-	var role string
-	_ = pool.QueryRow(ctx,
-		`SELECT role FROM server_members WHERE server_id=$1 AND user_id=$2`,
-		serverID, userID).Scan(&role)
-	return role
-}
+

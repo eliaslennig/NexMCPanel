@@ -457,5 +457,5 @@ func (d *deps) canSeeJob(r *http.Request, j jobs.Job, p *auth.Principal) bool {
 	if err != nil || s == nil {
 		return false
 	}
-	return roleAtLeast(serverRole(r.Context(), d.pool, s.ID, s.OwnerID, p.UserID, false), "viewer")
+	return hasPerm(serverPerms(r.Context(), d.pool, s, p), "view")
 }

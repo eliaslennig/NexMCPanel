@@ -16,7 +16,23 @@ interface User {
   status: string; created_at: string; last_login_at?: string;
 }
 interface Server { id: string; name: string; game: string; status: string; owner_id: string }
-interface Grant { server_id: string; name: string; game: string; status: string; role: string }
+interface Grant { server_id: string; name: string; game: string; status: string; role: string; permissions: string[] }
+
+// Permission catalog mirrored from the backend (internal/api/server_perms.go).
+const SERVER_PERMS: { id: string; label: string; hint: string }[] = [
+  { id: 'view', label: 'View', hint: 'see server, stats, console output, read files' },
+  { id: 'console', label: 'Console', hint: 'send commands to the console' },
+  { id: 'power', label: 'Power', hint: 'start, stop, restart' },
+  { id: 'files', label: 'Files', hint: 'create, edit, upload, delete files' },
+  { id: 'backups', label: 'Backups', hint: 'create, restore, delete backups' },
+  { id: 'players', label: 'Players', hint: 'edit ops.json and whitelist.json' },
+  { id: 'settings', label: 'Settings', hint: 'rename, memory, env vars' },
+  { id: 'delete', label: 'Delete', hint: 'delete the whole server' },
+];
+const PRESET_PERMS: Record<string, string[]> = {
+  viewer: ['view'],
+  member: SERVER_PERMS.map((p) => p.id),
+};
 
 export default function Users() {
   const { me } = useAuth();
@@ -263,9 +279,10 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
 function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
   const toast = useToast();
   const [servers, setServers] = useState<Server[] | null>(null);
-  const [grants, setGrants] = useState<Record<string, string>>({});
+  const [grants, setGrants] = useState<Record<string, Grant>>({});
   const [ownedIds, setOwnedIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
 
   useEffect(() => {
     api.get<{ data: Server[] }>('/api/v1/servers')
@@ -275,32 +292,78 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
       })
       .catch((e) => setError(e.message));
     api.get<{ data: Grant[] }>(`/api/v1/users/${user.id}/servers`)
-      .then((r) => setGrants(Object.fromEntries(r.data.map((g) => [g.server_id, g.role]))))
+      .then((r) => setGrants(Object.fromEntries(r.data.map((g) => [g.server_id, g]))))
       .catch(() => {});
   }, [user.id]);
 
-  const setRole = async (serverId: string, role: string) => {
+  const permsOf = (serverId: string): string[] => {
+    const g = grants[serverId];
+    if (!g) return [];
+    if (g.permissions?.length) return g.permissions;
+    return PRESET_PERMS[g.role] ?? ['view'];
+  };
+
+  const presetOf = (serverId: string): string => {
+    const g = grants[serverId];
+    if (!g) return 'none';
+    const perms = permsOf(serverId);
+    for (const [preset, set] of Object.entries(PRESET_PERMS)) {
+      if (set.length === perms.length && set.every((p) => perms.includes(p))) return preset;
+    }
+    return 'custom';
+  };
+
+  const save = async (serverId: string, body: Record<string, unknown> | null) => {
     const prev = grants[serverId];
-    setGrants((g) => {
-      const next = { ...g };
-      if (role === 'none') delete next[serverId]; else next[serverId] = role;
-      return next;
-    });
+    setBusyId(serverId);
+    // Optimistic update.
+    if (body === null) {
+      setGrants((g) => { const n = { ...g }; delete n[serverId]; return n; });
+    } else if (Array.isArray(body.permissions)) {
+      const perms = body.permissions as string[];
+      setGrants((g) => ({
+        ...g,
+        [serverId]: { ...(prev ?? { server_id: serverId, name: '', game: '', status: '', role: 'custom' }), role: 'custom', permissions: perms },
+      }));
+    } else {
+      const role = body.role as string;
+      setGrants((g) => ({
+        ...g,
+        [serverId]: { ...(prev ?? { server_id: serverId, name: '', game: '', status: '', role }), role, permissions: PRESET_PERMS[role] ?? ['view'] },
+      }));
+    }
     try {
-      if (role === 'none') {
+      if (body === null) {
         await api.del(`/api/v1/users/${user.id}/servers/${serverId}`);
+        toast.success('Access revoked');
       } else {
-        await api.put(`/api/v1/users/${user.id}/servers/${serverId}`, { role });
+        await api.put(`/api/v1/users/${user.id}/servers/${serverId}`, body);
+        toast.success('Permissions updated');
       }
-      toast.success(role === 'none' ? 'Access revoked' : `Access set to ${role}`);
     } catch (e) {
       setGrants((g) => {
-        const next = { ...g };
-        if (prev) next[serverId] = prev; else delete next[serverId];
-        return next;
+        const n = { ...g };
+        if (prev) n[serverId] = prev; else delete n[serverId];
+        return n;
       });
       toast.error(e instanceof Error ? e.message : 'Update failed');
+    } finally {
+      setBusyId('');
     }
+  };
+
+  const applyPreset = (serverId: string, preset: string) => {
+    if (preset === 'none') save(serverId, null);
+    else if (preset === 'custom') save(serverId, { permissions: permsOf(serverId).length ? permsOf(serverId) : ['view'] });
+    else save(serverId, { role: preset });
+  };
+
+  const togglePerm = (serverId: string, perm: string) => {
+    if (perm === 'view') return; // view is mandatory for any grant
+    const cur = new Set(permsOf(serverId));
+    if (cur.has(perm)) cur.delete(perm); else cur.add(perm);
+    if (!cur.has('view')) cur.add('view');
+    save(serverId, { permissions: [...cur] });
   };
 
   const granted = Object.keys(grants).length;
@@ -308,7 +371,7 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
   return (
     <Modal
       open onClose={onClose} title={`Server access: ${user.username}`}
-      subtitle="Choose what this account can see and control"
+      subtitle="Pick a preset or fine-tune exactly what this account may do"
       icon={<IconShield width={17} height={17} />}
       wide
     >
@@ -322,25 +385,54 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
               ? `${user.username} has no granted server access. Owners always have full access to their own servers.`
               : `${granted} server${granted === 1 ? '' : 's'} granted to ${user.username}.`}
           </p>
-          <div className="max-h-[50vh] space-y-1.5 overflow-y-auto pr-1">
+          <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
             {servers.map((s) => {
               const isOwner = ownedIds.has(s.id) || s.owner_id === user.id;
-              const role = grants[s.id] ?? 'none';
+              const preset = presetOf(s.id);
+              const perms = permsOf(s.id);
+              const grantedAccess = preset !== 'none';
               return (
-                <div key={s.id} className="flex items-center gap-3 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-3 py-2">
-                  <GameIcon game={s.game} size={26} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{s.name}</div>
-                    <div className="text-[11px] text-[var(--color-faint)]">{s.game} · {s.status}</div>
+                <div key={s.id} className={`rounded-lg border px-3 py-2.5 ${grantedAccess ? 'border-[var(--color-accent)]/40 bg-[rgba(91,140,255,0.05)]' : 'border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40'}`}>
+                  <div className="flex items-center gap-3">
+                    <GameIcon game={s.game} size={26} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{s.name}</div>
+                      <div className="text-[11px] text-[var(--color-faint)]">{s.game} · {s.status}</div>
+                    </div>
+                    {isOwner ? (
+                      <Badge tone="accent">owner · full access</Badge>
+                    ) : (
+                      <Select value={preset} disabled={busyId === s.id} onChange={(e) => applyPreset(s.id, e.target.value)} className="w-32">
+                        <option value="none">no access</option>
+                        <option value="viewer">viewer</option>
+                        <option value="member">member</option>
+                        <option value="custom">custom…</option>
+                      </Select>
+                    )}
                   </div>
-                  {isOwner ? (
-                    <Badge tone="accent">owner</Badge>
-                  ) : (
-                    <Select value={role} onChange={(e) => setRole(s.id, e.target.value)} className="w-28">
-                      <option value="none">no access</option>
-                      <option value="viewer">viewer</option>
-                      <option value="member">member</option>
-                    </Select>
+                  {grantedAccess && !isOwner && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 pl-[38px]">
+                      {SERVER_PERMS.map((p) => {
+                        const on = perms.includes(p.id);
+                        const locked = p.id === 'view';
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            disabled={locked || busyId === s.id}
+                            title={p.hint}
+                            onClick={() => togglePerm(s.id, p.id)}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                              on
+                                ? 'border-[var(--color-accent)]/60 bg-[rgba(91,140,255,0.12)] text-[var(--color-accent-bright)]'
+                                : 'border-[var(--color-border)] bg-[var(--color-panel2)]/60 text-[var(--color-faint)] hover:text-[var(--color-muted)]'
+                            } ${locked ? 'cursor-default opacity-80' : ''}`}
+                          >
+                            {p.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               );
@@ -349,8 +441,9 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
           <div className="mt-3 flex items-start gap-2 text-xs text-[var(--color-faint)]">
             <IconUser width={13} height={13} className="mt-0.5 shrink-0" />
             <span>
-              <span className="font-medium text-[var(--color-muted)]">viewer</span> can see the server, console output and files.
-              {' '}<span className="font-medium text-[var(--color-muted)]">member</span> can also start, stop, edit files and manage backups.
+              <span className="font-medium text-[var(--color-muted)]">viewer</span> sees everything but changes nothing.
+              {' '}<span className="font-medium text-[var(--color-muted)]">member</span> gets every permission.
+              {' '}<span className="font-medium text-[var(--color-muted)]">custom</span> lets you tick exactly what they may do.
             </span>
           </div>
         </>
