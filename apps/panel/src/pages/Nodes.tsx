@@ -89,14 +89,21 @@ export default function Nodes() {
         />
       )}
       {rotateTarget && (
-        <Modal open onClose={() => setRotateTarget(null)} title={`Rotate token: ${rotateTarget.name}`}>
-          <p className="mb-4 text-sm text-[var(--color-muted)]">
+        <Modal
+          open onClose={() => setRotateTarget(null)}
+          title={`Rotate token: ${rotateTarget.name}`}
+          subtitle="The current agent token stops working immediately"
+          icon={<IconKey width={17} height={17} />}
+          footer={
+            <>
+              <Button onClick={() => setRotateTarget(null)}>Cancel</Button>
+              <Button variant="primary" onClick={() => rotate(rotateTarget)}>Rotate token</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-[var(--color-muted)]">
             This generates a new agent token. The agent on <span className="font-medium text-[var(--color-text)]">{rotateTarget.fqdn}</span> must be updated with it and restarted.
           </p>
-          <div className="flex justify-end gap-2">
-            <Button onClick={() => setRotateTarget(null)}>Cancel</Button>
-            <Button variant="primary" onClick={() => rotate(rotateTarget)}>Rotate token</Button>
-          </div>
         </Modal>
       )}
       {enroll && <EnrollModal info={enroll} onClose={() => setEnroll(null)} />}
@@ -251,12 +258,19 @@ function CreateNodeModal({ onClose, onCreated }: {
   };
 
   return (
-    <Modal open onClose={onClose} title="Add node">
-      <p className="mb-4 text-sm text-[var(--color-muted)]">
-        A node is any machine that will run your game servers: a VPS, dedicated server, or home machine with Docker installed.
-      </p>
+    <Modal
+      open onClose={onClose} title="Add node"
+      subtitle="Register a machine that will run your Minecraft servers"
+      icon={<IconNode width={17} height={17} />}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="create-node-form" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create node'}</Button>
+        </>
+      }
+    >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-      <form onSubmit={submit} className="space-y-3.5">
+      <form id="create-node-form" onSubmit={submit} className="space-y-3.5">
         <Field label="Node name" hint="Display name, e.g. “Frankfurt VPS”">
           <Input placeholder="Frankfurt VPS" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         </Field>
@@ -266,10 +280,6 @@ function CreateNodeModal({ onClose, onCreated }: {
         <Field label="Agent port" hint="Local port the agent listens on (informational)">
           <Input type="number" value={port} onChange={(e) => setPort(e.target.value)} />
         </Field>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create node'}</Button>
-        </div>
       </form>
     </Modal>
   );
@@ -352,7 +362,18 @@ echo "NexMCPanel agent installed and started."
   };
 
   return (
-    <Modal open onClose={onClose} title={`Node "${info.name}" created`} wide>
+    <Modal
+      open onClose={onClose} title={`Node "${info.name}" created`}
+      subtitle="Install the agent on the node, then it connects automatically"
+      icon={<IconKey width={17} height={17} />}
+      wide
+      footer={
+        <>
+          <Button onClick={downloadScript}><IconDownload width={15} height={15} /> Download install script (Debian)</Button>
+          <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
+        </>
+      }
+    >
       <div className="mb-4 flex items-start gap-3 rounded-xl border border-[rgba(210,153,34,0.3)] bg-[rgba(210,153,34,0.07)] p-3.5">
         <IconKey width={18} height={18} className="mt-0.5 shrink-0 text-[var(--color-warn)]" />
         <div className="text-sm">
@@ -393,10 +414,6 @@ echo "NexMCPanel agent installed and started."
         {tab === 'binary' && <span>Build with <span className="mono">go build ./cmd/nex-agent</span> or download a release binary. See docs/agent-install.md.</span>}
       </div>
 
-      <div className="mt-5 flex items-center justify-between">
-        <Button onClick={downloadScript}><IconDownload width={15} height={15} /> Download install script (Debian)</Button>
-        <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
-      </div>
     </Modal>
   );
 }

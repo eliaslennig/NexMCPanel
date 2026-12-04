@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import {
   Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader,
 } from '../components/ui';
 import { IconPlus } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
+import CreateServerModal from '../components/CreateServerModal';
+import { sortTemplates } from '../lib/templateOrder';
+import { useToast } from '../components/Toast';
 
 interface Template {
   id: string; game: string; name: string; version: string; image: string;
@@ -13,20 +15,11 @@ interface Template {
   memory_mb: number; cpu_percent: number; disk_mb: number;
 }
 
-// Display order: vanilla/hybrids first, proxies last.
-export const TEMPLATE_ORDER = ['minecraft_java', 'paper', 'purpur', 'folia', 'fabric', 'forge', 'neoforge', 'spigot', 'quilt', 'minecraft_bedrock', 'velocity', 'waterfall', 'travertine', 'bungeecord'];
-
-export function sortTemplates<T extends { game: string }>(list: T[]): T[] {
-  return [...list].sort((a, b) => {
-    const ia = TEMPLATE_ORDER.indexOf(a.game);
-    const ib = TEMPLATE_ORDER.indexOf(b.game);
-    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
-  });
-}
-
 export default function Templates() {
+  const toast = useToast();
   const [templates, setTemplates] = useState<Template[] | null>(null);
   const [error, setError] = useState('');
+  const [createGame, setCreateGame] = useState<string | null>(null);
 
   useEffect(() => {
     api.get<{ data: Template[] }>('/api/v1/templates')
@@ -41,7 +34,7 @@ export default function Templates() {
     <div className="fade-in">
       <PageHeader
         title="Server types"
-        subtitle="Every Minecraft flavor: pick one and choose a version like 1.21.4 or latest"
+        subtitle="Every Minecraft flavor: pick one and create a server right away"
       />
       {templates.length === 0 ? (
         <Card><Empty title="No templates" hint="Templates are seeded by the administrator" /></Card>
@@ -73,12 +66,23 @@ export default function Templates() {
                 </div>
               </div>
               <div className="mt-4 flex-1" />
-              <Link to="/servers">
-                <Button variant="primary" className="w-full"><IconPlus width={14} height={14} /> Create server</Button>
-              </Link>
+              <Button variant="primary" className="w-full" onClick={() => setCreateGame(t.game)}>
+                <IconPlus width={14} height={14} /> Create server
+              </Button>
             </Card>
           ))}
         </div>
+      )}
+
+      {createGame && (
+        <CreateServerModal
+          initialGame={createGame}
+          onClose={() => setCreateGame(null)}
+          onCreated={(name) => {
+            setCreateGame(null);
+            toast.success(`Server "${name}" created, install started`);
+          }}
+        />
       )}
     </div>
   );

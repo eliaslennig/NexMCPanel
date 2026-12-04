@@ -162,16 +162,23 @@ export default function ServerDetail() {
       {tab === 'backups' && <BackupsTab server={server} />}
       {tab === 'settings' && <SettingsTab server={server} onSaved={load} />}
 
-      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete server">
-        <p className="mb-4 text-sm text-[var(--color-muted)]">
+      <Modal
+        open={confirmDelete} onClose={() => setConfirmDelete(false)}
+        title="Delete server"
+        subtitle="This cannot be undone"
+        icon={<IconTrash width={17} height={17} />}
+        footer={
+          <>
+            <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button variant="danger" disabled={!!actionBusy} onClick={doDelete}>
+              {actionBusy === 'delete' ? 'Deleting…' : 'Delete permanently'}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[var(--color-muted)]">
           This will permanently delete <span className="font-semibold text-[var(--color-text)]">{server.name}</span> and all of its files and backups.
         </p>
-        <div className="flex justify-end gap-2">
-          <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
-          <Button variant="danger" disabled={!!actionBusy} onClick={doDelete}>
-            {actionBusy === 'delete' ? 'Deleting…' : 'Delete permanently'}
-          </Button>
-        </div>
       </Modal>
     </div>
   );

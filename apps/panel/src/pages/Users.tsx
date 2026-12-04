@@ -150,9 +150,19 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
   };
 
   return (
-    <Modal open onClose={onClose} title="New user account">
+    <Modal
+      open onClose={onClose} title="New user account"
+      subtitle="They can sign in right away, server access is granted per server"
+      icon={<IconUser width={17} height={17} />}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="new-user-form" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create user'}</Button>
+        </>
+      }
+    >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-      <form onSubmit={submit} className="space-y-4">
+      <form id="new-user-form" onSubmit={submit} className="space-y-4">
         <Field label="Username">
           <Input placeholder="playername" value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus />
         </Field>
@@ -167,10 +177,6 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
           <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" /> Administrator</span>
           <span className="ml-auto text-xs text-[var(--color-faint)]">full access to everything</span>
         </label>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create user'}</Button>
-        </div>
       </form>
     </Modal>
   );
@@ -204,9 +210,19 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
   };
 
   return (
-    <Modal open onClose={onClose} title={`Edit ${user.username}`}>
+    <Modal
+      open onClose={onClose} title={`Edit ${user.username}`}
+      subtitle={user.display_name || 'Account settings'}
+      icon={<IconEdit width={17} height={17} />}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="edit-user-form" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
+        </>
+      }
+    >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-      <form onSubmit={submit} className="space-y-4">
+      <form id="edit-user-form" onSubmit={submit} className="space-y-4">
         <Field label="Display name">
           <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
@@ -226,10 +242,6 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
           <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
           <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" /> Administrator</span>
         </label>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
-        </div>
       </form>
     </Modal>
   );
@@ -283,7 +295,12 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
   const granted = Object.keys(grants).length;
 
   return (
-    <Modal open onClose={onClose} title={`Server access: ${user.username}`} wide>
+    <Modal
+      open onClose={onClose} title={`Server access: ${user.username}`}
+      subtitle="Choose what this account can see and control"
+      icon={<IconShield width={17} height={17} />}
+      wide
+    >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       {!servers ? <Loading /> : servers.length === 0 ? (
         <Empty title="No servers" hint="Create a server first, then grant access here" />

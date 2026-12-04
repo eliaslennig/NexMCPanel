@@ -1,16 +1,16 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
-  Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal,
+  Badge, Button, Card, Empty, ErrorBox, Input, Loading,
   PageHeader, Select, Skeleton, statusTone,
 } from '../components/ui';
 import {
-  IconGrid, IconList, IconPlay, IconPlus, IconRefresh, IconSearch, IconServer, IconStop,
+  IconGrid, IconList, IconPlay, IconPlus, IconRefresh, IconSearch, IconStop,
 } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
-import { sortTemplates } from './Templates';
+import CreateServerModal from '../components/CreateServerModal';
 import { useToast } from '../components/Toast';
 
 interface Server {
@@ -18,11 +18,6 @@ interface Server {
   memory_mb: number; cpu_percent: number; disk_mb: number; ports: number[];
   node_id?: string; created_at: string;
 }
-interface Template {
-  id: string; name: string; version: string; game: string;
-  memory_mb: number; default_port: number; udp_ports: number[];
-}
-interface Node { id: string; name: string; status: string; }
 
 export default function Servers() {
   const { me } = useAuth();
@@ -224,120 +219,5 @@ function ServerCard({ server: s, onChanged, toast }: { server: Server; onChanged
         </div>
       </div>
     </Card>
-  );
-}
-
-// ---- Create modal -----------------------------------------------------------
-
-function CreateServerModal({ onClose, onCreated }: { onClose: () => void; onCreated: (name: string) => void }) {
-  const [templates, setTemplates] = useState<Template[]>([]);
-  const [nodes, setNodes] = useState<Node[]>([]);
-  const [name, setName] = useState('');
-  const [templateId, setTemplateId] = useState('');
-  const [version, setVersion] = useState('');
-  const [versions, setVersions] = useState<string[]>([]);
-  const [versionsLoading, setVersionsLoading] = useState(false);
-  const [nodeId, setNodeId] = useState('');
-  const [memory, setMemory] = useState('2048');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    api.get<{ data: Template[] }>('/api/v1/templates').then((r) => {
-      const sorted = sortTemplates(r.data);
-      setTemplates(sorted);
-      if (sorted.length) setTemplateId(sorted[0].id);
-    }).catch((e) => setError(e.message));
-    api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => {
-      setNodes(r.data);
-      if (r.data.length) setNodeId(r.data[0].id);
-    }).catch(() => {});
-  }, []);
-
-  const tpl = templates.find((t) => t.id === templateId);
-
-  // Load installable versions for the selected server type.
-  useEffect(() => {
-    if (!templateId) { setVersions([]); return; }
-    setVersionsLoading(true);
-    api.get<{ data: string[] }>(`/api/v1/templates/${templateId}/versions`)
-      .then((r) => setVersions(r.data ?? []))
-      .catch(() => setVersions([]))
-      .finally(() => setVersionsLoading(false));
-  }, [templateId]);
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await api.post('/api/v1/servers', {
-        name, template_id: templateId, version,
-        node_id: nodeId, memory_mb: parseInt(memory, 10) || undefined,
-      });
-      onCreated(name);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create server');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal open onClose={onClose} title="Create Minecraft server" wide>
-      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Server name">
-          <Input placeholder="e.g. Survival World" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
-        </Field>
-
-        <Field label="Server type">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {templates.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => { setTemplateId(t.id); if (memory === '2048') setMemory(String(t.memory_mb)); }}
-                className={`rounded-xl border p-3 text-left transition-all ${
-                  templateId === t.id
-                    ? 'border-[var(--color-accent)] bg-[rgba(91,140,255,0.08)]'
-                    : 'border-[var(--color-border)] bg-[var(--color-panel2)]/50 hover:border-[#31405c]'
-                }`}
-              >
-                <GameIcon game={t.game} size={28} />
-                <div className="truncate text-[13px] font-semibold">{t.name}</div>
-                <div className="text-[11px] text-[var(--color-faint)]">{t.version} · {t.memory_mb} MB</div>
-              </button>
-            ))}
-          </div>
-        </Field>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Version" hint={versionsLoading ? 'Loading versions…' : versions.length ? `${versions.length} versions available: pick one or type custom` : 'e.g. 1.21.4, blank uses latest'}>
-            <Input list="mc-versions" placeholder={tpl?.version ?? 'latest'} value={version} onChange={(e) => setVersion(e.target.value)} />
-            <datalist id="mc-versions">
-              {versions.map((v) => <option key={v} value={v} />)}
-            </datalist>
-          </Field>
-          <Field label="Memory (MB)">
-            <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
-          </Field>
-        </div>
-
-        <Field label="Node">
-          <Select value={nodeId} onChange={(e) => setNodeId(e.target.value)}>
-            {nodes.map((n) => <option key={n.id} value={n.id}>{n.name} ({n.status})</option>)}
-          </Select>
-          {nodes.length === 0 && <p className="mt-1 text-xs text-[var(--color-danger)]">No nodes available. <Link to="/nodes" className="underline">register one first</Link>.</p>}
-        </Field>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy || !nodeId || !name.trim()}>
-            {busy ? 'Creating…' : 'Create server'}
-          </Button>
-        </div>
-      </form>
-    </Modal>
   );
 }
