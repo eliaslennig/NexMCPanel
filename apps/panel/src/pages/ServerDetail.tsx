@@ -15,7 +15,7 @@ import { useToast } from '../components/Toast';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
-  memory_mb: number; cpu_percent: number; disk_mb: number; ports: number[];
+  memory_mb: number; memory_min_mb?: number; cpu_percent: number; disk_mb: number; ports: number[];
   node_id?: string; description: string; env: Record<string, string>;
   created_at: string; started_at?: string; stopped_at?: string;
 }
@@ -935,6 +935,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   const toast = useToast();
   const [description, setDescription] = useState(server.description);
   const [memory, setMemory] = useState(String(server.memory_mb));
+  const [memoryMin, setMemoryMin] = useState(server.memory_min_mb ? String(server.memory_min_mb) : '');
   const [envText, setEnvText] = useState(JSON.stringify(server.env ?? {}, null, 2));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -946,8 +947,10 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
     try {
       let env: Record<string, string> | undefined;
       try { env = JSON.parse(envText); } catch { throw new Error('Environment must be valid JSON'); }
+      const memMB = parseInt(memory, 10);
+      const memMinMB = memoryMin.trim() ? parseInt(memoryMin, 10) : 0;
       await api.patch(`/api/v1/servers/${server.id}`, {
-        name, description, memory_mb: parseInt(memory, 10), env,
+        name, description, memory_mb: memMB, memory_min_mb: memMinMB, env,
       });
       setMsg({ ok: true, text: 'Saved' });
       toast.success('Server settings saved');
@@ -967,9 +970,14 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         <form onSubmit={save} className="space-y-3.5">
           <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
           <Field label="Description"><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-          <Field label="Memory (MB)" hint="Applied on next start/restart">
-            <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Memory max (MB)" hint="Hard limit, applied on next start">
+              <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
+            </Field>
+            <Field label="Memory min (MB)" hint="Reserved amount, 0 = none">
+              <Input type="number" value={memoryMin} onChange={(e) => setMemoryMin(e.target.value)} min={0} max={65536} placeholder="0" />
+            </Field>
+          </div>
           <div className="flex items-center gap-3 pt-1">
             <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
             {msg && (msg.ok ? <SuccessBox message={msg.text} /> : <ErrorBox message={msg.text} />)}

@@ -29,6 +29,7 @@ type Spec struct {
 	HostDir     string // host directory bind-mounted to WorkDir
 	Env         map[string]string
 	MemoryMB    int
+	MemoryMinMB int         // reservation (--memory-reservation); 0 = unset
 	CPUPercent  int         // docker --cpus is cores; we store percent -> convert
 	Ports       map[int]int // hostPort -> containerPort (TCP)
 	UDPPorts    []int       // host==container UDP ports to publish
@@ -100,13 +101,18 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 		"--label", "managed-by=nex",
 		"--restart", "unless-stopped",
 		"--memory", fmt.Sprintf("%dm", spec.MemoryMB),
+	}
+	if spec.MemoryMinMB > 0 {
+		args = append(args, "--memory-reservation", fmt.Sprintf("%dm", spec.MemoryMinMB))
+	}
+	args = append(args,
 		"--cpus", fmt.Sprintf("%.2f", float64(spec.CPUPercent)/100.0),
 		"--user", "1000:1000",
 		"--cap-drop", "ALL",
 		"--security-opt", "no-new-privileges",
 		"--workdir", spec.WorkDir,
-		"-v", spec.HostDir + ":" + spec.WorkDir,
-	}
+		"-v", spec.HostDir+":"+spec.WorkDir,
+	)
 	for hp, cp := range spec.Ports {
 		args = append(args, "-p", fmt.Sprintf("%d:%d", hp, cp))
 	}

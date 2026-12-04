@@ -106,6 +106,7 @@ type ServerSpec struct {
 	Version      string            `json:"version"`
 	TemplateID   string            `json:"template_id,omitempty"`
 	MemoryMB     int               `json:"memory_mb"`
+	MemoryMinMB  int               `json:"memory_min_mb,omitempty"`
 	CPUPercent   int               `json:"cpu_percent"`
 	DiskMB       int               `json:"disk_mb"`
 	Ports        []int             `json:"ports"`

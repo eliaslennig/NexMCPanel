@@ -27,7 +27,9 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
   const [versions, setVersions] = useState<string[]>([]);
   const [versionsLoading, setVersionsLoading] = useState(false);
   const [nodeId, setNodeId] = useState('');
-  const [memory, setMemory] = useState('2048');
+  const [memUnit, setMemUnit] = useState<'MB' | 'GB'>('MB');
+  const [memMin, setMemMin] = useState('');
+  const [memMax, setMemMax] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -36,7 +38,7 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
       const sorted = sortTemplates(r.data);
       setTemplates(sorted);
       const pre = initialGame ? sorted.find((t) => t.game === initialGame) : sorted[0];
-      if (pre) { setTemplateId(pre.id); setMemory(String(pre.memory_mb)); }
+      if (pre) { setTemplateId(pre.id); applyMemoryDefaults(pre.memory_mb); }
     }).catch((e) => setError(e.message));
     api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => {
       setNodes(r.data);
@@ -57,10 +59,32 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
       .finally(() => setVersionsLoading(false));
   }, [templateId]);
 
+  const memToDisplay = (mb: number) => (memUnit === 'GB' ? mb / 1024 : mb);
+  const displayToMB = (v: string) => {
+    const n = parseFloat(v);
+    if (!n || n <= 0) return 0;
+    return memUnit === 'GB' ? Math.round(n * 1024) : Math.round(n);
+  };
+  const applyMemoryDefaults = (maxMB: number) => {
+    setMemMax(String(memToDisplay(maxMB)));
+    setMemMin(String(memToDisplay(Math.floor(maxMB / 2))));
+  };
   const pickType = (id: string) => {
     setTemplateId(id);
     const t = templates.find((x) => x.id === id);
-    if (t) setMemory(String(t.memory_mb));
+    if (t) applyMemoryDefaults(t.memory_mb);
+  };
+  const switchUnit = (u: 'MB' | 'GB') => {
+    if (u === memUnit) return;
+    // Convert the currently entered values into the new unit.
+    const factor = u === 'GB' ? 1 / 1024 : 1024;
+    const conv = (v: string) => {
+      const n = parseFloat(v);
+      return n > 0 ? String(Math.round(n * factor * 100) / 100) : '';
+    };
+    setMemMin(conv(memMin));
+    setMemMax(conv(memMax));
+    setMemUnit(u);
   };
 
   const submit = async (e: FormEvent) => {
@@ -70,7 +94,9 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
     try {
       await api.post('/api/v1/servers', {
         name, template_id: templateId, version,
-        node_id: nodeId, memory_mb: parseInt(memory, 10) || undefined,
+        node_id: nodeId,
+        memory_mb: displayToMB(memMax) || undefined,
+        memory_min_mb: displayToMB(memMin) || undefined,
       });
       onCreated(name);
     } catch (err) {
@@ -141,16 +167,29 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Memory (MB)" hint={tpl ? `default: ${tpl.memory_mb}` : undefined}>
-            <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
-          </Field>
-          <Field label="Ports">
-            <div className="flex h-[34px] items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-soft)] px-3 text-sm text-[var(--color-muted)]">
-              {tpl ? `TCP ${tpl.default_port}${tpl.udp_ports?.length ? ` · UDP ${tpl.udp_ports.join(', ')}` : ''}` : 'auto'}
+        <Field label="Memory" hint={tpl ? `default max: ${tpl.memory_mb} MB` : undefined}>
+          <div className="flex items-center gap-2">
+            <div className="flex shrink-0 rounded-lg border border-[var(--color-border)] p-0.5">
+              {(['MB', 'GB'] as const).map((u) => (
+                <button
+                  key={u} type="button" onClick={() => switchUnit(u)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${memUnit === u ? 'bg-[var(--color-panel3)] text-[var(--color-text)]' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
+                >
+                  {u}
+                </button>
+              ))}
             </div>
-          </Field>
-        </div>
+            <Input type="number" placeholder="min" value={memMin} onChange={(e) => setMemMin(e.target.value)} min={0} step={memUnit === 'GB' ? '0.5' : '128'} title="Minimum reserved memory (0 = no reservation)" />
+            <span className="shrink-0 text-xs text-[var(--color-faint)]">to</span>
+            <Input type="number" placeholder="max" value={memMax} onChange={(e) => setMemMax(e.target.value)} min={128} step={memUnit === 'GB' ? '0.5' : '128'} title="Maximum memory the server may use" />
+            <span className="shrink-0 text-xs text-[var(--color-faint)]">{memUnit}</span>
+          </div>
+        </Field>
+        <Field label="Ports">
+          <div className="flex h-[34px] items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-soft)] px-3 text-sm text-[var(--color-muted)]">
+            {tpl ? `TCP ${tpl.default_port}${tpl.udp_ports?.length ? ` · UDP ${tpl.udp_ports.join(', ')}` : ''}` : 'auto'}
+          </div>
+        </Field>
       </form>
     </Modal>
   );

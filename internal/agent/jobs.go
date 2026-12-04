@@ -154,16 +154,17 @@ func containerSpec(spec *agentprotocol.ServerSpec, dir string) *runtime.Spec {
 		ports[p] = p
 	}
 	return &runtime.Spec{
-		Name:       runtime.ContainerName(spec.ID),
-		Image:      spec.Image,
-		WorkDir:    workDir,
-		HostDir:    dir,
-		Env:        env,
-		MemoryMB:   memMB,
-		CPUPercent: spec.CPUPercent,
-		Ports:      ports,
-		UDPPorts:   spec.UDPPorts,
-		Command:    spec.Startup,
+		Name:        runtime.ContainerName(spec.ID),
+		Image:       spec.Image,
+		WorkDir:     workDir,
+		HostDir:     dir,
+		Env:         env,
+		MemoryMB:    memMB,
+		MemoryMinMB: spec.MemoryMinMB,
+		CPUPercent:  spec.CPUPercent,
+		Ports:       ports,
+		UDPPorts:    spec.UDPPorts,
+		Command:     spec.Startup,
 	}
 }
 

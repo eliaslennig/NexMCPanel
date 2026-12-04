@@ -30,6 +30,7 @@ type serverView struct {
 	Version     string            `json:"version"`
 	Status      string            `json:"status"`
 	MemoryMB    int               `json:"memory_mb"`
+	MemoryMinMB int               `json:"memory_min_mb"`
 	CPUPercent  int               `json:"cpu_percent"`
 	DiskMB      int               `json:"disk_mb"`
 	Ports       []int             `json:"ports"`
@@ -42,7 +43,7 @@ type serverView struct {
 }
 
 const serverColumns = `id, COALESCE(node_id::text,''), owner_id, name, description,
-	game, version, status, memory_mb, cpu_percent, disk_mb, ports, env,
+	game, version, status, memory_mb, memory_min_mb, cpu_percent, disk_mb, ports, env,
 	COALESCE(template_id::text,''), created_at, updated_at, started_at, stopped_at`
 
 func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
@@ -50,7 +51,7 @@ func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
 	var ports []int32
 	var envJSON []byte
 	err := row.Scan(&s.ID, &s.NodeID, &s.OwnerID, &s.Name, &s.Description,
-		&s.Game, &s.Version, &s.Status, &s.MemoryMB, &s.CPUPercent, &s.DiskMB,
+		&s.Game, &s.Version, &s.Status, &s.MemoryMB, &s.MemoryMinMB, &s.CPUPercent, &s.DiskMB,
 		&ports, &envJSON, &s.TemplateID, &s.CreatedAt, &s.UpdatedAt, &s.StartedAt, &s.StoppedAt)
 	if err != nil {
 		return nil, err
@@ -120,6 +121,7 @@ type createServerRequest struct {
 	TemplateID  string            `json:"template_id"`
 	Version     string            `json:"version"`
 	MemoryMB    int               `json:"memory_mb"`
+	MemoryMinMB int               `json:"memory_min_mb"`
 	CPUPercent  int               `json:"cpu_percent"`
 	DiskMB      int               `json:"disk_mb"`
 	Ports       []int             `json:"ports"`
@@ -181,6 +183,15 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	if memoryMB < 128 || memoryMB > 65536 {
 		WriteError(w, http.StatusBadRequest, "memory_mb must be 128-65536")
+		return
+	}
+	memoryMinMB := req.MemoryMinMB
+	if memoryMinMB < 0 || memoryMinMB > memoryMB {
+		WriteError(w, http.StatusBadRequest, "memory_min_mb must be 0 (unset) or between 128 and memory_mb")
+		return
+	}
+	if memoryMinMB > 0 && memoryMinMB < 128 {
+		WriteError(w, http.StatusBadRequest, "memory_min_mb must be >= 128 when set")
 		return
 	}
 	cpu := req.CPUPercent
@@ -266,11 +277,11 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	var id string
 	err = d.pool.QueryRow(r.Context(),
 		`INSERT INTO servers (node_id, owner_id, template_id, name, description,
-		 game, version, status, memory_mb, cpu_percent, disk_mb, ports, env)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,'installing',$8,$9,$10,$11,$12::jsonb)
+		 game, version, status, memory_mb, memory_min_mb, cpu_percent, disk_mb, ports, env)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,'installing',$8,$13,$9,$10,$11,$12::jsonb)
 		 RETURNING id`,
 		req.NodeID, p.UserID, req.TemplateID, req.Name, req.Description,
-		tplGame, version, memoryMB, cpu, diskMB, ports, mustJSON(env)).Scan(&id)
+		tplGame, version, memoryMB, cpu, diskMB, ports, mustJSON(env), memoryMinMB).Scan(&id)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to create server")
 		return
@@ -350,6 +361,7 @@ type updateServerRequest struct {
 	Name        *string            `json:"name"`
 	Description *string            `json:"description"`
 	MemoryMB    *int               `json:"memory_mb"`
+	MemoryMinMB *int               `json:"memory_min_mb"`
 	Env         *map[string]string `json:"env"`
 }
 
@@ -388,6 +400,18 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET memory_mb=$2, updated_at=now() WHERE id=$1`, s.ID, *req.MemoryMB)
+	}
+	if req.MemoryMinMB != nil {
+		min := *req.MemoryMinMB
+		max := s.MemoryMB
+		if req.MemoryMB != nil {
+			max = *req.MemoryMB
+		}
+		if min < 0 || min > max || (min > 0 && min < 128) {
+			WriteError(w, http.StatusBadRequest, "memory_min_mb must be 0 (unset) or between 128 and memory_mb")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET memory_min_mb=$2, updated_at=now() WHERE id=$1`, s.ID, min)
 	}
 	if req.Env != nil {
 		for k := range *req.Env {
@@ -557,7 +581,7 @@ func (d *deps) buildServerSpec(ctx context.Context, s *serverView) (*agentprotoc
 	// layout so paths are correct on any host OS.
 	return &agentprotocol.ServerSpec{
 		ID: s.ID, Name: s.Name, Game: s.Game, Version: s.Version,
-		TemplateID: s.TemplateID, MemoryMB: s.MemoryMB, CPUPercent: s.CPUPercent,
+		TemplateID: s.TemplateID, MemoryMB: s.MemoryMB, MemoryMinMB: s.MemoryMinMB, CPUPercent: s.CPUPercent,
 		DiskMB: s.DiskMB, Ports: s.Ports,
 		Startup: startup, Image: image, Dir: "",
 		ContainerID: "", InstallSteps: steps, WorkDir: "/data",
