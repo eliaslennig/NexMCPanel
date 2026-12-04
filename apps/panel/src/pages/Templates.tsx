@@ -4,13 +4,24 @@ import { api } from '../api/client';
 import {
   Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader,
 } from '../components/ui';
-import { IconGamepad, IconPlus } from '../components/icons';
-import { gameBadgeClass } from './Servers';
+import { IconPlus } from '../components/icons';
+import { GameIcon } from '../components/GameIcon';
 
 interface Template {
   id: string; game: string; name: string; version: string; image: string;
   startup: string; default_port: number; udp_ports: number[];
   memory_mb: number; cpu_percent: number; disk_mb: number;
+}
+
+// Display order: vanilla/hybrids first, proxies last.
+export const TEMPLATE_ORDER = ['minecraft_java', 'paper', 'purpur', 'folia', 'fabric', 'forge', 'neoforge', 'spigot', 'quilt', 'minecraft_bedrock', 'velocity', 'waterfall', 'travertine', 'bungeecord'];
+
+export function sortTemplates<T extends { game: string }>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const ia = TEMPLATE_ORDER.indexOf(a.game);
+    const ib = TEMPLATE_ORDER.indexOf(b.game);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
 }
 
 export default function Templates() {
@@ -19,7 +30,7 @@ export default function Templates() {
 
   useEffect(() => {
     api.get<{ data: Template[] }>('/api/v1/templates')
-      .then((r) => setTemplates(r.data))
+      .then((r) => setTemplates(sortTemplates(r.data)))
       .catch((e) => setError(e.message));
   }, []);
 
@@ -29,8 +40,8 @@ export default function Templates() {
   return (
     <div className="fade-in">
       <PageHeader
-        title="Game templates"
-        subtitle="Supported games and their installation profiles"
+        title="Server types"
+        subtitle="Every Minecraft flavor — pick one and choose a version like 1.21.4 or latest"
       />
       {templates.length === 0 ? (
         <Card><Empty title="No templates" hint="Templates are seeded by the administrator" /></Card>
@@ -39,9 +50,7 @@ export default function Templates() {
           {templates.map((t) => (
             <Card key={t.id} className="card-hover flex flex-col p-5">
               <div className="flex items-start justify-between">
-                <div className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${gameBadgeClass(t.game)}`}>
-                  <IconGamepad width={20} height={20} />
-                </div>
+                <GameIcon game={t.game} size={44} />
                 <Badge tone="accent">{t.version}</Badge>
               </div>
               <div className="mt-3">

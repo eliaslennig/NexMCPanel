@@ -8,9 +8,9 @@ import {
 
 const nav = [
   { to: '/', label: 'Overview', icon: IconDashboard, end: true },
-  { to: '/servers', label: 'Game Servers', icon: IconGamepad },
+  { to: '/servers', label: 'Minecraft Servers', icon: IconGamepad },
   { to: '/nodes', label: 'Nodes', icon: IconNode },
-  { to: '/templates', label: 'Game Templates', icon: IconTemplate },
+  { to: '/templates', label: 'Server Types', icon: IconTemplate },
   { to: '/users', label: 'Users & Orgs', icon: IconUsers },
   { to: '/activity', label: 'Activity', icon: IconActivity },
   { to: '/settings', label: 'Settings', icon: IconSettings },
@@ -23,13 +23,13 @@ export default function Layout() {
     <div className="flex h-full">
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-[var(--color-border-soft)] bg-[var(--color-bg-soft)]/80 backdrop-blur">
         {/* Brand */}
-        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--color-border-soft)] px-5">
-          <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--color-accent)] to-[var(--color-purple)] shadow-lg shadow-[rgba(91,140,255,0.3)]">
-            <span className="text-sm font-extrabold tracking-tight text-white">N</span>
+        <div className="flex h-16 items-center gap-3 border-b border-[var(--color-border-soft)] px-5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--color-accent)] to-[var(--color-purple)] text-sm font-extrabold text-white shadow-lg shadow-[rgba(91,140,255,0.3)]">
+            N
           </div>
-          <div>
-            <div className="text-[15px] font-bold tracking-[0.18em]">NEX</div>
-            <div className="-mt-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-faint)]">Game panel</div>
+          <div className="-mt-0.5">
+            <div className="text-[14px] font-bold leading-tight tracking-wide">NexMCPanel</div>
+            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-faint)]">Minecraft panel</div>
           </div>
           <div className="ml-auto"><ThemeToggle /></div>
         </div>

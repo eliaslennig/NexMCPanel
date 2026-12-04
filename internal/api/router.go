@@ -105,6 +105,10 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 
 			// Templates
 			r.Get("/templates", d.handleListTemplates)
+			r.Get("/templates/{id}/versions", d.handleTemplateVersions)
+
+			// Player lookup (Mojang username -> UUID, offline fallback)
+			r.Get("/lookup/player", d.handlePlayerLookup)
 
 			// Servers
 			r.Get("/servers", d.handleListServers)

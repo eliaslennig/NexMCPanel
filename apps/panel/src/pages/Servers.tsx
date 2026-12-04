@@ -7,8 +7,10 @@ import {
   PageHeader, Select, Skeleton, statusTone,
 } from '../components/ui';
 import {
-  IconGamepad, IconGrid, IconList, IconPlay, IconPlus, IconRefresh, IconSearch, IconServer, IconStop,
+  IconGrid, IconList, IconPlay, IconPlus, IconRefresh, IconSearch, IconServer, IconStop,
 } from '../components/icons';
+import { GameIcon } from '../components/GameIcon';
+import { sortTemplates } from './Templates';
 import { useToast } from '../components/Toast';
 
 interface Server {
@@ -21,28 +23,6 @@ interface Template {
   memory_mb: number; default_port: number; udp_ports: number[];
 }
 interface Node { id: string; name: string; status: string; org_id?: string; }
-
-const GAME_COLORS: Record<string, string> = {
-  minecraft_java: 'from-emerald-500/30 to-emerald-700/10 text-emerald-400',
-  minecraft_bedrock: 'from-sky-500/30 to-sky-700/10 text-sky-400',
-  valheim: 'from-amber-500/30 to-amber-700/10 text-amber-400',
-  cs2: 'from-orange-500/30 to-orange-700/10 text-orange-400',
-  '7dtd': 'from-red-500/30 to-red-700/10 text-red-400',
-  terraria: 'from-lime-500/30 to-lime-700/10 text-lime-400',
-  palworld: 'from-fuchsia-500/30 to-fuchsia-700/10 text-fuchsia-400',
-  rust: 'from-orange-600/30 to-red-800/10 text-orange-300',
-  ark: 'from-teal-500/30 to-teal-700/10 text-teal-300',
-  conan_exiles: 'from-yellow-600/30 to-yellow-800/10 text-yellow-400',
-  eco: 'from-green-600/30 to-green-800/10 text-green-400',
-  project_zomboid: 'from-stone-500/30 to-stone-700/10 text-stone-300',
-  dayz: 'from-lime-700/30 to-stone-800/10 text-lime-300',
-  factorio: 'from-amber-600/30 to-red-700/10 text-amber-300',
-  v_rising: 'from-red-700/30 to-red-950/10 text-red-400',
-};
-
-export function gameBadgeClass(game: string): string {
-  return GAME_COLORS[game] ?? 'from-[var(--color-accent)]/25 to-[var(--color-accent)]/5 text-[var(--color-accent-bright)]';
-}
 
 export default function Servers() {
   const { me } = useAuth();
@@ -200,9 +180,7 @@ function ServerCard({ server: s, onChanged, toast }: { server: Server; onChanged
       <div onClick={() => nav(`/servers/${s.id}`)}>
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
-            <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${gameBadgeClass(s.game)}`}>
-              <IconGamepad width={19} height={19} />
-            </div>
+            <GameIcon game={s.game} size={40} />
             <div className="min-w-0">
               <div className="truncate font-semibold">{s.name}</div>
               <div className="text-xs text-[var(--color-faint)]">{s.game} · v{s.version}</div>
@@ -258,6 +236,8 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState('');
   const [version, setVersion] = useState('');
+  const [versions, setVersions] = useState<string[]>([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
   const [nodeId, setNodeId] = useState('');
   const [memory, setMemory] = useState('2048');
   const [error, setError] = useState('');
@@ -265,8 +245,9 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
 
   useEffect(() => {
     api.get<{ data: Template[] }>('/api/v1/templates').then((r) => {
-      setTemplates(r.data);
-      if (r.data.length) setTemplateId(r.data[0].id);
+      const sorted = sortTemplates(r.data);
+      setTemplates(sorted);
+      if (sorted.length) setTemplateId(sorted[0].id);
     }).catch((e) => setError(e.message));
     api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => {
       const mine = r.data.filter((n) => !n.org_id || n.org_id === orgId);
@@ -276,6 +257,16 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
   }, [orgId]);
 
   const tpl = templates.find((t) => t.id === templateId);
+
+  // Load installable versions for the selected server type.
+  useEffect(() => {
+    if (!templateId) { setVersions([]); return; }
+    setVersionsLoading(true);
+    api.get<{ data: string[] }>(`/api/v1/templates/${templateId}/versions`)
+      .then((r) => setVersions(r.data ?? []))
+      .catch(() => setVersions([]))
+      .finally(() => setVersionsLoading(false));
+  }, [templateId]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -295,14 +286,14 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
   };
 
   return (
-    <Modal open onClose={onClose} title="Create game server" wide>
+    <Modal open onClose={onClose} title="Create Minecraft server" wide>
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-4">
         <Field label="Server name">
           <Input placeholder="e.g. Survival World" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         </Field>
 
-        <Field label="Game">
+        <Field label="Server type">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {templates.map((t) => (
               <button
@@ -315,9 +306,7 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
                     : 'border-[var(--color-border)] bg-[var(--color-panel2)]/50 hover:border-[#31405c]'
                 }`}
               >
-                <div className={`mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br ${gameBadgeClass(t.game)}`}>
-                  <IconGamepad width={14} height={14} />
-                </div>
+                <GameIcon game={t.game} size={28} />
                 <div className="truncate text-[13px] font-semibold">{t.name}</div>
                 <div className="text-[11px] text-[var(--color-faint)]">{t.version} · {t.memory_mb} MB</div>
               </button>
@@ -326,8 +315,11 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Version" hint="Blank uses template default">
-            <Input placeholder={tpl?.version ?? 'latest'} value={version} onChange={(e) => setVersion(e.target.value)} />
+          <Field label="Version" hint={versionsLoading ? 'Loading versions…' : versions.length ? `${versions.length} versions available — pick one or type custom` : 'e.g. 1.21.4 — blank uses latest'}>
+            <Input list="mc-versions" placeholder={tpl?.version ?? 'latest'} value={version} onChange={(e) => setVersion(e.target.value)} />
+            <datalist id="mc-versions">
+              {versions.map((v) => <option key={v} value={v} />)}
+            </datalist>
           </Field>
           <Field label="Memory (MB)">
             <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />

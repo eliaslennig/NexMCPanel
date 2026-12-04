@@ -19,12 +19,12 @@ function AuthShell({ title, subtitle, children, footer }: {
 
       <div className="fade-in relative w-full max-w-[400px]">
         <div className="mb-8 flex flex-col items-center gap-3.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-accent)] via-[#6d8dff] to-[var(--color-purple)] shadow-2xl shadow-[rgba(91,140,255,0.35)] ring-1 ring-white/10">
-            <span className="text-2xl font-extrabold tracking-tight text-white drop-shadow">N</span>
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-accent)] via-[#6d8dff] to-[var(--color-purple)] text-2xl font-extrabold tracking-tight text-white shadow-2xl shadow-[rgba(91,140,255,0.35)] ring-1 ring-white/10">
+            N
           </div>
           <div className="text-center">
-            <div className="text-xl font-bold tracking-[0.28em]">NEX</div>
-            <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">Game server platform</div>
+            <div className="text-xl font-bold tracking-[0.14em]">NexMCPanel</div>
+            <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">Minecraft server panel</div>
           </div>
         </div>
 
@@ -92,7 +92,7 @@ export function Login() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to manage your game servers"
+      subtitle="Sign in to manage your Minecraft servers"
       footer={<>No account? <Link to="/register" className="font-semibold text-[var(--color-accent-bright)] hover:underline">Create one</Link></>}
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}

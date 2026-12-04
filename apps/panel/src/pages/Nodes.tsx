@@ -7,7 +7,7 @@ import {
 } from '../components/ui';
 import { useToast } from '../components/Toast';
 import {
-  IconCheck, IconClock, IconCpu, IconHardDrive, IconKey, IconMemory,
+  IconCheck, IconClock, IconCpu, IconDownload, IconHardDrive, IconKey, IconMemory,
   IconNode, IconPlus, IconRefresh, IconServer, IconTerminal, IconTrash,
 } from '../components/icons';
 
@@ -66,7 +66,7 @@ export default function Nodes() {
     <div className="fade-in">
       <PageHeader
         title="Nodes"
-        subtitle="Machines running the NEX agent that host your game servers"
+        subtitle="Machines running the NexMCPanel agent that hosts your Minecraft servers"
         actions={canManage ? <Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} /> Add node</Button> : undefined}
       />
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
@@ -285,7 +285,7 @@ function EnrollModal({ info, onClose }: { info: EnrollInfo; onClose: () => void 
   const dataDir = info.dataDir || '/var/lib/nex';
   const binaryCmd = `nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}`;
   const systemdUnit = `[Unit]
-Description=NEX Node Agent
+Description=NexMCPanel Node Agent
 After=network-online.target docker.service
 Wants=network-online.target
 
@@ -301,6 +301,57 @@ WantedBy=multi-user.target`;
   -v /var/run/docker.sock:/var/run/docker.sock \\
   -v ${dataDir}:/data \\
   nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir /data`;
+
+  const installScript = `#!/usr/bin/env bash
+# NexMCPanel node bootstrap for Debian/Ubuntu
+# Run as root on the machine that will host Minecraft servers.
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y docker.io curl ca-certificates
+
+id nex &>/dev/null || useradd -r -s /usr/sbin/nologin -d ${dataDir} nex
+
+# Install the nex-agent binary (build it first: go build -o nex-agent ./cmd/nex-agent)
+# and place it next to this script, or edit AGENT_BIN below.
+AGENT_BIN="\${AGENT_BIN:-$PWD/nex-agent}"
+install -m 0755 "$AGENT_BIN" /usr/local/bin/nex-agent
+
+mkdir -p ${dataDir}
+chown -R nex:nex ${dataDir}
+
+cat > /etc/systemd/system/nex-agent.service <<'UNIT'
+[Unit]
+Description=NexMCPanel Node Agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
+Restart=always
+RestartSec=5
+User=nex
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now nex-agent
+systemctl status nex-agent --no-pager || true
+echo "NexMCPanel agent installed and started."
+`;
+
+  const downloadScript = () => {
+    const blob = new Blob([installScript], { type: 'text/x-shellscript' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nexmc-node-${info.name}.sh`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <Modal open onClose={onClose} title={`Node "${info.name}" created`} wide>
@@ -344,7 +395,8 @@ WantedBy=multi-user.target`;
         {tab === 'binary' && <span>Build with <span className="mono">go build ./cmd/nex-agent</span> or download a release binary. See docs/agent-install.md.</span>}
       </div>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex items-center justify-between">
+        <Button onClick={downloadScript}><IconDownload width={15} height={15} /> Download install script (Debian)</Button>
         <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
       </div>
     </Modal>

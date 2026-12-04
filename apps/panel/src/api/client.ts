@@ -1,4 +1,4 @@
-// API client for the NEX control plane. Uses cookie sessions; all requests
+// API client for the NexMCPanel control plane. Uses cookie sessions; all requests
 // are same-origin via the Vite proxy in development.
 
 export interface ApiError {

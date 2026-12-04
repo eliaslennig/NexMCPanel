@@ -304,6 +304,27 @@ paths:
       responses:
         "200": { description: Templates }
 
+  /templates/{id}/versions:
+    get:
+      tags: [templates]
+      summary: List installable versions for a template's game
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: "Version strings, newest first" }
+        "404": { description: Template not found }
+        "502": { description: Upstream version source unavailable }
+
+  /lookup/player:
+    get:
+      tags: [misc]
+      summary: Resolve a Minecraft username to a UUID (Mojang API, offline fallback)
+      parameters:
+        - { name: name, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "{ uuid, name, online }" }
+        "400": { description: Invalid username }
+
   /servers:
     get:
       tags: [servers]

@@ -8,9 +8,9 @@ import {
 import {
   IconCheck, IconChevronRight, IconClock, IconConsole, IconCopy, IconCpu,
   IconDownload, IconEdit, IconFile, IconFolder, IconMemory, IconPlay, IconPlus,
-  IconRefresh, IconServer, IconSettings, IconStop, IconTrash, IconUpload,
+  IconRefresh, IconServer, IconSettings, IconStop, IconTrash, IconUpload, IconUsers,
 } from '../components/icons';
-import { gameBadgeClass } from './Servers';
+import { GameIcon } from '../components/GameIcon';
 import { useToast } from '../components/Toast';
 
 interface Server {
@@ -30,6 +30,7 @@ interface ServerStats {
 const TABS = [
   { id: 'overview', label: 'Overview', icon: <IconServer width={14} height={14} /> },
   { id: 'console', label: 'Console', icon: <IconConsole width={14} height={14} /> },
+  { id: 'players', label: 'Players', icon: <IconUsers width={14} height={14} /> },
   { id: 'files', label: 'Files', icon: <IconFolder width={14} height={14} /> },
   { id: 'backups', label: 'Backups', icon: <IconDownload width={14} height={14} /> },
   { id: 'settings', label: 'Settings', icon: <IconSettings width={14} height={14} /> },
@@ -119,9 +120,7 @@ export default function ServerDetail() {
     <div className="fade-in">
       {/* Server header */}
       <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${gameBadgeClass(server.game)}`}>
-          <IconServer width={22} height={22} />
-        </div>
+        <GameIcon game={server.game} size={48} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
             <h1 className="truncate text-lg font-bold">{server.name}</h1>
@@ -158,6 +157,7 @@ export default function ServerDetail() {
 
       {tab === 'overview' && <OverviewTab server={server} />}
       {tab === 'console' && <ConsoleTab server={server} />}
+      {tab === 'players' && <PlayersTab server={server} />}
       {tab === 'files' && <FilesTab server={server} />}
       {tab === 'backups' && <BackupsTab server={server} />}
       {tab === 'settings' && <SettingsTab server={server} onSaved={load} />}
@@ -398,6 +398,33 @@ function renderConsoleLine(input: string): StyledSpan[] {
 
 // ---- Console ---------------------------------------------------------------
 
+// Quick commands: entries ending in a space fill the input (need an argument),
+// everything else is sent to the server immediately.
+const QUICK_COMMANDS = [
+  'say ', 'tellraw ', 'op ', 'deop ', 'kick ', 'ban ', 'pardon ',
+  'whitelist on', 'whitelist off', 'whitelist ',
+  'gamemode ', 'difficulty ', 'time set ', 'weather ',
+  'save-all', 'save-off', 'save-on', 'list', 'stop',
+];
+
+function QuickCommands({ disabled, onRun }: { disabled: boolean; onRun: (cmd: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1 border-t border-[var(--color-border-soft)] bg-[var(--color-panel2)]/30 px-3 py-1.5">
+      <span className="self-center pr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Quick</span>
+      {QUICK_COMMANDS.map((c) => (
+        <button
+          key={c}
+          disabled={disabled}
+          onClick={() => onRun(c)}
+          className="mono rounded-md border border-[var(--color-border)] bg-[var(--color-panel2)]/60 px-1.5 py-0.5 text-[10.5px] text-[var(--color-muted)] transition-colors hover:border-[var(--color-accent)]/50 hover:text-[var(--color-text)] disabled:opacity-40"
+        >
+          {c.trim()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ConsoleTab({ server }: { server: Server }) {
   const [lines, setLines] = useState<{ ts: string; line: string }[]>([]);
   const [cmd, setCmd] = useState('');
@@ -523,6 +550,19 @@ function ConsoleTab({ server }: { server: Server }) {
           </div>
         ))}
       </div>
+      <QuickCommands disabled={connState !== 'open'} onRun={(c) => {
+        if (c.endsWith(' ')) { setCmd(c); }
+        else {
+          setCmd(c);
+          // instant commands send right away
+          const ws = wsRef.current;
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'command', line: c }));
+            setHistory((h) => [c, ...h.filter((x) => x !== c)].slice(0, 100));
+            setCmd('');
+          }
+        }
+      }} />
       <div className="flex gap-2 border-t border-[var(--color-border-soft)] bg-[var(--color-panel2)]/50 p-3">
         <span className="mono self-center pl-1 text-[var(--color-accent)]">❯</span>
         <Input
@@ -906,6 +946,157 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           <IconClock width={13} height={13} /> Restart the server for env changes to take effect.
         </div>
       </Card>
+    </div>
+  );
+}
+
+// ---- Players (ops / whitelist) ------------------------------------------------
+
+interface PlayerEntry { uuid: string; name: string; level?: number }
+
+function PlayersTab({ server }: { server: Server }) {
+  const toast = useToast();
+  const [ops, setOps] = useState<PlayerEntry[] | null>(null);
+  const [wl, setWl] = useState<PlayerEntry[] | null>(null);
+  const [error, setError] = useState('');
+  const [newName, setNewName] = useState<Record<string, string>>({ ops: '', whitelist: '' });
+  const [newLevel, setNewLevel] = useState<Record<string, string>>({ ops: '4', whitelist: '4' });
+  const [busy, setBusy] = useState('');
+
+  const b64encode = (s: string) => btoa(unescape(encodeURIComponent(s)));
+  const b64decode = (s: string) => decodeURIComponent(escape(atob(s)));
+
+  const readJson = async (file: string): Promise<PlayerEntry[]> => {
+    try {
+      const r = await api.get<{ data: { content: string } }>(
+        `/api/v1/servers/${server.id}/files?path=${encodeURIComponent(file)}&read=1`);
+      const parsed = JSON.parse(b64decode(r.data.content));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writeJson = async (file: string, data: PlayerEntry[]) => {
+    await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(file)}`,
+      { content: b64encode(JSON.stringify(data, null, 2) + '\n') });
+  };
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const [o, w] = await Promise.all([readJson('ops.json'), readJson('whitelist.json')]);
+      setOps(o); setWl(w);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load player lists');
+    }
+  }, [server.id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const add = async (kind: 'ops' | 'whitelist') => {
+    const name = (newName[kind] ?? '').trim();
+    if (!name) return;
+    setBusy(kind);
+    setError('');
+    try {
+      const lu = await api.get<{ data: { uuid: string; name: string; online: boolean } }>(
+        `/api/v1/lookup/player?name=${encodeURIComponent(name)}`);
+      const entry: PlayerEntry = { uuid: lu.data.uuid, name: lu.data.name };
+      if (kind === 'ops') entry.level = parseInt(newLevel[kind] ?? '4', 10);
+      const file = kind === 'ops' ? 'ops.json' : 'whitelist.json';
+      const list = kind === 'ops' ? [...(ops ?? []), entry] : [...(wl ?? []), entry];
+      await writeJson(file, list);
+      if (kind === 'ops') setOps(list); else setWl(list);
+      setNewName((n) => ({ ...n, [kind]: '' }));
+      toast.success(`${lu.data.name} added to ${kind === 'ops' ? 'operators' : 'whitelist'}${lu.data.online ? '' : ' (offline-mode UUID)'}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to add player');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const remove = async (kind: 'ops' | 'whitelist', uuid: string) => {
+    const file = kind === 'ops' ? 'ops.json' : 'whitelist.json';
+    const list = (kind === 'ops' ? ops ?? [] : wl ?? []).filter((p) => p.uuid !== uuid);
+    try {
+      await writeJson(file, list);
+      if (kind === 'ops') setOps(list); else setWl(list);
+      toast.success('Player removed');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Remove failed');
+    }
+  };
+
+  if (error && ops === null) return <ErrorBox message={error} />;
+  if (ops === null || wl === null) return <Loading />;
+
+  const section = (kind: 'ops' | 'whitelist', title: string, hint: string, list: PlayerEntry[]) => (
+    <Card className="p-5">
+      <div className="mb-1 flex items-center justify-between">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <Badge tone="muted">{list.length}</Badge>
+      </div>
+      <p className="mb-4 text-xs text-[var(--color-faint)]">{hint}</p>
+
+      <div className="mb-4 flex gap-2">
+        <Input
+          placeholder="Minecraft username"
+          value={newName[kind]}
+          onChange={(e) => setNewName((n) => ({ ...n, [kind]: e.target.value }))}
+          onKeyDown={(e) => { if (e.key === 'Enter') add(kind); }}
+        />
+        {kind === 'ops' && (
+          <Select value={newLevel[kind]} onChange={(e) => setNewLevel((n) => ({ ...n, [kind]: e.target.value }))} className="w-24">
+            <option value="1">Level 1</option>
+            <option value="2">Level 2</option>
+            <option value="3">Level 3</option>
+            <option value="4">Level 4 (op)</option>
+          </Select>
+        )}
+        <Button variant="primary" className="btn-sm shrink-0" disabled={busy === kind || !newName[kind]?.trim()} onClick={() => add(kind)}>
+          {busy === kind ? '…' : 'Add'}
+        </Button>
+      </div>
+
+      {list.length === 0 ? (
+        <p className="rounded-lg bg-[var(--color-panel2)]/50 px-3 py-4 text-center text-xs text-[var(--color-faint)]">None</p>
+      ) : (
+        <ul className="divide-y divide-[var(--color-border-soft)]">
+          {list.map((p) => (
+            <li key={p.uuid} className="flex items-center gap-3 py-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{p.name}</div>
+                <div className="mono truncate text-[11px] text-[var(--color-faint)]">{p.uuid}</div>
+              </div>
+              {kind === 'ops' && p.level !== undefined && (
+                <Badge tone={p.level >= 4 ? 'accent' : 'muted'}>Lv {p.level}</Badge>
+              )}
+              <button onClick={() => remove(kind, p.uuid)} title="Remove"
+                className="rounded-md p-1.5 text-[var(--color-muted)] hover:bg-[rgba(248,81,73,0.1)] hover:text-[var(--color-danger)]">
+                <IconTrash width={14} height={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+
+  return (
+    <div>
+      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
+      <div className="mb-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)]/50 px-4 py-3 text-xs text-[var(--color-muted)]">
+        Player lists are read from and written to <span className="mono">ops.json</span> and{' '}
+        <span className="mono">whitelist.json</span> in the server directory. UUIDs are resolved via the
+        Mojang API, with an offline-mode fallback for players who never joined online mode. Changes apply on the
+        next server restart (or immediately via console commands).
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {section('ops', 'Operators', 'Players with elevated permissions (ops.json)', ops)}
+        {section('whitelist', 'Whitelist', 'Players allowed to join when whitelist is enabled (whitelist.json)', wl)}
+      </div>
     </div>
   );
 }

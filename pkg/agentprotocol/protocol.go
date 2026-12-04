@@ -87,12 +87,15 @@ type Job struct {
 // InstallStep is one validated installation action from a template.
 // Only whitelisted step types are permitted; steps never contain shell code.
 type InstallStep struct {
-	Type    string `json:"type"`              // minecraft_java | download | write_file | mkdir
-	Version string `json:"version,omitempty"` // minecraft_java: MC version or "latest"
-	URL     string `json:"url,omitempty"`     // download: https URL
-	Dest    string `json:"dest,omitempty"`    // download: filename relative to server dir
-	Path    string `json:"path,omitempty"`    // write_file/mkdir: relative path
-	Content string `json:"content,omitempty"` // write_file: literal content
+	Type    string   `json:"type"`              // minecraft_java | paper | folia | velocity | waterfall | travertine | purpur | fabric | forge | neoforge | spigot | quilt | bungeecord | docker_java | download | write_file | mkdir
+	Version string   `json:"version,omitempty"` // minecraft_*: MC version or "latest"
+	URL     string   `json:"url,omitempty"`     // download: https URL
+	Dest    string   `json:"dest,omitempty"`    // download: filename relative to server dir
+	Path    string   `json:"path,omitempty"`    // write_file/mkdir: relative path
+	Content string   `json:"content,omitempty"` // write_file: literal content
+	Image   string   `json:"image,omitempty"`   // docker_java: container image
+	Jar     string   `json:"jar,omitempty"`     // docker_java: jar filename inside server dir
+	Args    []string `json:"args,omitempty"`    // docker_java: arguments after the jar
 }
 
 // ServerSpec is the runtime view of a game server row.

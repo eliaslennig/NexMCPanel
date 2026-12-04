@@ -6,6 +6,7 @@ import { Badge, Button, Card, Empty, ErrorBox, PageHeader, Skeleton } from '../c
 import {
   IconActivity, IconCpu, IconGamepad, IconMemory, IconNode, IconPlay, IconPlus, IconServer, IconStop,
 } from '../components/icons';
+import { GameIcon } from '../components/GameIcon';
 
 interface Dash {
   servers: { total: number; running: number; stopped: number; installing: number; unhealthy: number };
@@ -133,9 +134,7 @@ export default function Dashboard() {
               {data.recent_servers.map((srv) => (
                 <li key={srv.id} className="group flex items-center">
                   <Link to={`/servers/${srv.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 transition-colors hover:bg-[var(--color-panel2)]/60">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-panel3)] text-[var(--color-accent)]">
-                      <IconGamepad width={17} height={17} />
-                    </div>
+                    <GameIcon game={srv.game} size={36} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{srv.name}</div>
                       <div className="text-xs text-[var(--color-faint)]">{srv.game} · v{srv.version}</div>
