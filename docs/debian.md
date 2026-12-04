@@ -12,8 +12,39 @@ sudo ADMIN_USER=admin ADMIN_PASS='choose-a-password' \
 ```
 
 If the `nex-*` binaries sit next to the script (`bin/` or the script dir), they
-are installed directly; otherwise they are downloaded from the GitHub release.
-Use `SKIP_NODE=1` to skip the local node enrollment.
+are installed directly; otherwise they are downloaded from the release base
+(`NEX_RELEASE_BASE`, default: GitHub releases — override it for self-hosting).
+
+If a prebuilt panel (`index.html` + assets, i.e. the vite `dist/` output) sits
+in a `panel/` directory next to the script, the installer additionally:
+
+- installs **Caddy** and serves the panel on port 80/443 (automatic HTTPS when
+  `PUBLIC_URL` is a real domain),
+- reverse-proxies `/api/*` to `nex-api`,
+- rewrites the default `PUBLIC_URL` to `http://<host>` (no `:8080`).
+
+It also pre-pulls the Docker images game servers run on
+(`eclipse-temurin:21-jre`, `itzg/minecraft-bedrock-server`) in the background so
+the first server start is fast.
+
+Options: `SKIP_NODE=1` (no local node), `SKIP_CADDY=1` (no web server),
+`SKIP_IMAGES=1` (no image pre-pull), `--release-base URL` (binary source).
+
+### Building a release bundle
+
+The installer understands this layout — binaries in `bin/`, panel `dist/`
+output in `panel/`:
+
+```bash
+mkdir -p release/bin release/panel
+for b in nex-api nex-scheduler nex-agent nex-cli; do
+  GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o release/bin/$b ./cmd/$b
+done
+(cd apps/panel && npm ci && npm run build)
+cp -r apps/panel/dist/* release/panel/
+tar -czf nex-$(git rev-parse --short HEAD).tar.gz -C release .
+# users extract it and run: sudo bash install.sh
+```
 
 The manual guide below remains useful for custom setups (different hostnames,
 multiple nodes, reverse proxies).

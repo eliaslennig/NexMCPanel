@@ -14,10 +14,16 @@
 #   ADMIN_PASS    first admin password        (default: random, printed once)
 #   PUBLIC_URL    panel URL agents use        (default: http://<host>:8080)
 #   NEX_VERSION   release version to download (default: latest)
+#   NEX_RELEASE_BASE  base URL for binary downloads
+#                     (default: github releases; override for self-hosting)
 #   SKIP_NODE=1   do not enroll this machine as a node
+#   SKIP_CADDY=1  do not install/configure the panel web server
+#   SKIP_IMAGES=1 do not pre-pull docker game images
 #
-# If nex-api/nex-scheduler/nex-agent binaries sit next to this script (bin/ or .),
-# they are installed directly instead of being downloaded.
+# If nex-api/nex-scheduler/nex-agent/nex-cli binaries sit next to this script
+# (bin/ or .), they are installed directly instead of being downloaded.
+# If a prebuilt panel sits at panel/ next to this script, Caddy is installed
+# to serve it and reverse-proxy /api to nex-api.
 
 set -euo pipefail
 
@@ -31,7 +37,10 @@ ADMIN_USER="${ADMIN_USER:-admin}"
 ADMIN_PASS="${ADMIN_PASS:-}"
 PUBLIC_URL="${PUBLIC_URL:-}"
 NEX_VERSION="${NEX_VERSION:-latest}"
+NEX_RELEASE_BASE="${NEX_RELEASE_BASE:-https://github.com/nex-sh/nex/releases/download}"
 SKIP_NODE="${SKIP_NODE:-0}"
+SKIP_CADDY="${SKIP_CADDY:-0}"
+SKIP_IMAGES="${SKIP_IMAGES:-0}"
 ADDR=":8080"
 DB_NAME=nex
 DB_USER=nex
@@ -44,20 +53,34 @@ while [ $# -gt 0 ]; do
     --public-url) PUBLIC_URL="$2"; shift 2;;
     --version)    NEX_VERSION="$2"; shift 2;;
     --addr)       ADDR="$2"; shift 2;;
+    --release-base) NEX_RELEASE_BASE="${2%/}"; shift 2;;
     *) die "unknown option: $1";;
   esac
 done
-
-HOST_FQDN="$(hostname -f 2>/dev/null || hostname)"
-[ -z "$PUBLIC_URL" ] && PUBLIC_URL="http://$HOST_FQDN:8080"
-# Agents connect over websocket; derive ws(s) URL from the public URL.
-WS_URL="$(echo "$PUBLIC_URL" | sed -e 's|^http://|ws://|' -e 's|^https://|wss://|')/api/v1/agent/connect"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN_SRC=""
 for cand in "$SCRIPT_DIR/bin" "$SCRIPT_DIR"; do
   [ -f "$cand/nex-api" ] && BIN_SRC="$cand" && break
 done
+
+# Prebuilt panel (vite dist output) shipped next to the script.
+PANEL_SRC=""
+for cand in "$SCRIPT_DIR/panel" "$SCRIPT_DIR"; do
+  [ -f "$cand/index.html" ] && PANEL_SRC="$cand" && break
+done
+
+HOST_FQDN="$(hostname -f 2>/dev/null || hostname)"
+PUBLIC_URL_SET=0
+[ -n "$PUBLIC_URL" ] && PUBLIC_URL_SET=1
+[ -z "$PUBLIC_URL" ] && PUBLIC_URL="http://$HOST_FQDN:8080"
+# When a prebuilt panel is installed, Caddy serves it on port 80/443 and
+# proxies /api to nex-api — the public URL should point at Caddy, not :8080.
+if [ -n "$PANEL_SRC" ] && [ "$PUBLIC_URL_SET" = "0" ]; then
+  PUBLIC_URL="http://$HOST_FQDN"
+fi
+# Agents connect over websocket; derive ws(s) URL from the public URL.
+WS_URL="$(echo "$PUBLIC_URL" | sed -e 's|^http://|ws://|' -e 's|^https://|wss://|')/api/v1/agent/connect"
 
 # ---------- packages ---------------------------------------------------------
 . /etc/os-release 2>/dev/null || true
@@ -75,6 +98,17 @@ fi
 systemctl enable --now docker >/dev/null 2>&1 || true
 systemctl enable --now postgresql >/dev/null 2>&1 || true
 
+# Pre-pull the container images game servers run on, in the background, so
+# the first server start doesn't wait on a multi-hundred-MB download.
+if [ "$SKIP_IMAGES" != "1" ] && command -v docker >/dev/null 2>&1; then
+  (
+    sleep 10 # let dockerd finish initializing
+    for img in eclipse-temurin:21-jre itzg/minecraft-bedrock-server:latest; do
+      docker pull "$img" >>/var/log/nex-docker-pull.log 2>&1 || true
+    done
+  ) &
+fi
+
 id nex >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -d /var/lib/nex -m nex
 # The agent manages game containers through the Docker socket.
 usermod -aG docker nex 2>/dev/null || true
@@ -86,7 +120,7 @@ install_bin() { # name
   if [ -n "$BIN_SRC" ] && [ -f "$BIN_SRC/$name" ]; then src="$BIN_SRC/$name"; else
     log "downloading $name ($NEX_VERSION)"
     src="/tmp/$name"
-    curl -fsSL -o "$src" "https://github.com/nex-sh/nex/releases/download/v${NEX_VERSION#v}/$name"
+    curl -fsSL -o "$src" "$NEX_RELEASE_BASE/v${NEX_VERSION#v}/$name"
     chmod +x "$src"
   fi
   dst="/usr/local/bin/$name"
@@ -95,6 +129,7 @@ install_bin() { # name
 }
 install_bin nex-api
 install_bin nex-scheduler
+install_bin nex-cli
 [ "$SKIP_NODE" = "1" ] || install_bin nex-agent
 
 # ---------- database ---------------------------------------------------------
@@ -172,6 +207,49 @@ EOF
 
 systemctl daemon-reload
 systemctl enable --now nex-api nex-scheduler
+
+# ---------- panel web server (caddy) ----------------------------------------
+if [ -n "$PANEL_SRC" ] && [ "$SKIP_CADDY" != "1" ]; then
+  log "installing panel web server (caddy)"
+  if ! command -v caddy >/dev/null 2>&1; then
+    apt-get install -y -qq caddy >/dev/null 2>&1 || log "caddy install failed, serve $PANEL_SRC manually"
+  fi
+  if command -v caddy >/dev/null 2>&1; then
+    mkdir -p /opt/nex/panel
+    cp -a "$PANEL_SRC/." /opt/nex/panel/
+    chown -R nex:nex /opt/nex/panel
+
+    # Site address = host[:port] from PUBLIC_URL (caddy handles :80/:443).
+    SITE_ADDR="$(echo "$PUBLIC_URL" | sed -e 's|^[a-z]*://||' -e 's|/.*||' -e 's|:8080$||')"
+    API_PORT="${ADDR##*:}"
+    cat > /etc/caddy/Caddyfile <<EOF
+$SITE_ADDR {
+	root * /opt/nex/panel
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy 127.0.0.1:$API_PORT
+	}
+	handle /healthz {
+		reverse_proxy 127.0.0.1:$API_PORT
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
+EOF
+    systemctl enable --now caddy >/dev/null 2>&1 || systemctl reload caddy 2>/dev/null || true
+    log "panel served at $PUBLIC_URL via caddy"
+
+    # Open the web port if ufw is active.
+    if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+      ufw allow 80/tcp >/dev/null 2>&1 || true
+      ufw allow 443/tcp >/dev/null 2>&1 || true
+    fi
+  fi
+elif [ -z "$PANEL_SRC" ]; then
+  log "no prebuilt panel found — serve apps/panel/dist yourself (see docs/debian.md)"
+fi
 
 # ---------- first admin + node ----------------------------------------------
 API="http://127.0.0.1${ADDR}"
@@ -256,6 +334,9 @@ cat <<EOF
  Panel:     $PUBLIC_URL
  API:       http://127.0.0.1$ADDR
  Database:  postgres://$DB_USER@localhost:5432/$DB_NAME
+EOF
+[ -n "$PANEL_SRC" ] && [ "$SKIP_CADDY" != "1" ] && cat <<EOF
+ Panel is served by caddy from /opt/nex/panel (auto HTTPS with a domain).
 EOF
 if [ -n "$ADMIN_PASS" ]; then
   cat <<EOF
