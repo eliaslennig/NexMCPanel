@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import i18n, { LANGUAGES, RTL_LANGUAGES } from '../i18n';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Avatar, Badge, Button, Card, ConfirmDialog, CopyButton, ErrorBox, Field, Input, PageHeader, SuccessBox, Tabs } from '../components/ui';
+import { Avatar, Badge, Button, Card, ConfirmDialog, CopyButton, ErrorBox, Field, Input, PageHeader, Select, SuccessBox, Tabs } from '../components/ui';
 import { IconKey, IconLanguages, IconShield, IconUsers, IconX } from '../components/icons';
 import { useToast } from '../components/Toast';
 
@@ -112,17 +112,14 @@ function LanguageCard() {
     <Card className="p-5">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold"><IconLanguages width={15} height={15} /> {t('settings.language')}</h3>
       <p className="mb-3 text-xs text-[var(--color-faint)]">{t('settings.languageHint')}</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {LANGUAGES.map((l) => (
-          <button
-            key={l.code}
-            onClick={() => change(l.code)}
-            dir={RTL_LANGUAGES.has(l.code) ? 'rtl' : 'ltr'}
-            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${lang === l.code || lang.startsWith(l.code) ? 'border-[var(--color-accent)] bg-[rgba(91,140,255,0.08)] text-[var(--color-text)]' : 'border-[var(--color-border)] text-[var(--color-muted)] hover:border-[var(--color-accent)]/50 hover:text-[var(--color-text)]'}`}
-          >
-            <span className="font-medium">{l.label}</span>
-          </button>
-        ))}
+      <div className="max-w-xs">
+        <Select value={lang} onChange={(e) => change(e.target.value)}>
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code} dir={RTL_LANGUAGES.has(l.code) ? 'rtl' : 'ltr'}>
+              {l.label}
+            </option>
+          ))}
+        </Select>
       </div>
     </Card>
   );
