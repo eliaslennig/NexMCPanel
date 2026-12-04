@@ -8,7 +8,7 @@ import {
 } from '../components/ui';
 import {
   IconBolt, IconCheck, IconChevronRight, IconClock, IconConsole, IconCopy, IconCpu,
-  IconDownload, IconEdit, IconFile, IconFolder, IconMemory, IconPlay, IconPlus,
+  IconDisk, IconDownload, IconEdit, IconFile, IconFolder, IconGamepad, IconMemory, IconNetwork, IconPlay, IconPlus,
   IconPackage, IconRefresh, IconSearch, IconServer, IconSettings, IconSliders, IconStop, IconTrash, IconUpload, IconUsers,
 } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
@@ -806,6 +806,7 @@ function PropertiesTab({ server }: { server: Server }) {
   const [error, setError] = useState('');
   const [newKey, setNewKey] = useState('');
   const [newVal, setNewVal] = useState('');
+  const [query, setQuery] = useState('');
   const b64encode = (s: string) => btoa(unescape(encodeURIComponent(s)));
   const b64decode = (s: string) => decodeURIComponent(escape(atob(s)));
 
@@ -864,110 +865,169 @@ function PropertiesTab({ server }: { server: Server }) {
   if (loading) return <Card><Loading label={t('props.loading')} /></Card>;
 
   const motd = values['motd'] ?? '';
-  const otherKeys = order.filter((k) => !KNOWN_KEYS.has(k));
-  // keys known in groups but missing from the file still get rendered (empty)
-  const missingKnown = PROP_GROUPS.flatMap((g) => g.keys.map((k) => k.key)).filter((k) => !(k in values));
+  const q = query.trim().toLowerCase();
+  const match = (key: string, labelKey?: string) =>
+    !q || key.toLowerCase().includes(q) || (labelKey ? t(labelKey).toLowerCase().includes(q) : false);
+  const otherKeys = order.filter((k) => !KNOWN_KEYS.has(k) && match(k));
+  const groups = PROP_GROUPS
+    .map((g) => ({ ...g, keys: g.keys.filter((f) => match(f.key, f.labelKey)) }))
+    .filter((g) => g.keys.length > 0 || !q);
+
+  const GROUP_ICONS = [<IconServer key="s" width={15} height={15} />, <IconGamepad key="g" width={15} height={15} />,
+    <IconDisk key="w" width={15} height={15} />, <IconNetwork key="n" width={15} height={15} />];
 
   const renderField = (f: { key: string; labelKey: string; hintKey?: string; type?: string; options?: string[] }) => {
     const val = values[f.key] ?? '';
     const isMotd = f.key === 'motd';
     return (
       <div key={f.key} className={isMotd ? 'md:col-span-2' : ''}>
-        <div className="mb-1 flex items-baseline justify-between gap-2">
-          <label className="text-[12px] font-medium text-[var(--color-text)]">{t(f.labelKey)}</label>
-          <span className="mono text-[10px] text-[var(--color-faint)]">{f.key}</span>
-        </div>
-        {f.type === 'bool' ? (
-          <label className="flex cursor-pointer items-center gap-2">
-            <input type="checkbox" checked={val === 'true'} onChange={(e) => set(f.key, e.target.checked ? 'true' : 'false')}
-              className="h-4 w-4 accent-[var(--color-accent)]" />
-            <span className="text-[12px] text-[var(--color-muted)]">{val === 'true' ? 'enabled' : 'disabled'}</span>
-          </label>
-        ) : f.type === 'select' ? (
-          <Select value={val} onChange={(e) => set(f.key, e.target.value)} className="w-full">
-            <option value="">{t('props.unset')}</option>
-            {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
-          </Select>
-        ) : f.type === 'textarea' ? (
-          <Textarea value={val} onChange={(e) => set(f.key, e.target.value)} rows={2} className="w-full" />
-        ) : (
-          <Input type={f.type === 'number' ? 'number' : 'text'} value={val}
-            onChange={(e) => set(f.key, e.target.value)} className="w-full" />
-        )}
-        {f.hintKey && !isMotd && <div className="mt-0.5 text-[10.5px] text-[var(--color-faint)]">{t(f.hintKey)}</div>}
-        {isMotd && (
-          <div className="mt-2 rounded-lg border border-[var(--color-border-soft)] bg-[#070a0f] p-3">
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('props.preview')}</div>
-            <div className="text-[15px] font-medium leading-snug text-white">
-              {renderConsoleLine(motd || 'A Minecraft Server').map((s, i) =>
-                s.cls ? <span key={i} className={s.cls}>{s.text}</span> : <span key={i}>{s.text}</span>)}
-            </div>
+        <div className="h-full rounded-xl border border-[var(--color-border-soft)] bg-[var(--color-panel2)]/50 p-3.5 transition-colors hover:border-[var(--color-border)] focus-within:border-[var(--color-accent)]/40">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <label className="text-[12.5px] font-medium text-[var(--color-text)]">{t(f.labelKey)}</label>
+            <code className="rounded-md bg-[var(--color-panel3)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--color-faint)]">{f.key}</code>
           </div>
-        )}
+          {f.type === 'bool' ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className={`text-[12px] ${val === 'true' ? 'text-[var(--color-ok)]' : 'text-[var(--color-faint)]'}`}>
+                {val === 'true' ? t('props.enabled') : t('props.disabled')}
+              </span>
+              <label className="relative inline-flex shrink-0 cursor-pointer">
+                <input type="checkbox" className="peer sr-only" checked={val === 'true'}
+                  onChange={(e) => set(f.key, e.target.checked ? 'true' : 'false')} />
+                <span className="h-6 w-11 rounded-full border border-[var(--color-border)] bg-[var(--color-panel3)] transition-colors peer-checked:border-transparent peer-checked:bg-[var(--color-ok)]
+                  after:absolute after:left-0.5 after:top-0.5 after:h-[18px] after:w-[18px] after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+              </label>
+            </div>
+          ) : f.type === 'select' ? (
+            <Select value={val} onChange={(e) => set(f.key, e.target.value)} className="w-full">
+              <option value="">{t('props.unset')}</option>
+              {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
+            </Select>
+          ) : f.type === 'textarea' ? (
+            <Textarea value={val} onChange={(e) => set(f.key, e.target.value)} rows={2} className="w-full resize-y font-mono text-[12px]" />
+          ) : (
+            <Input type={f.type === 'number' ? 'number' : 'text'} value={val}
+              onChange={(e) => set(f.key, e.target.value)} className="w-full" />
+          )}
+          {f.hintKey && !isMotd && <div className="mt-2 text-[10.5px] leading-relaxed text-[var(--color-faint)]">{t(f.hintKey)}</div>}
+          {isMotd && (
+            <div className="mt-3 overflow-hidden rounded-lg border border-[var(--color-border-soft)] bg-[#0a0e14]">
+              <div className="border-b border-[var(--color-border-soft)] px-3 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[var(--color-faint)]">
+                {t('props.preview')}
+              </div>
+              <div className="flex items-center gap-3 px-3 py-2.5">
+                <GameIcon game={server.game} size={34} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] font-semibold text-white">{server.name}</div>
+                  <div className="truncate text-[12px] leading-snug text-[var(--color-muted)]">
+                    {renderConsoleLine(motd || t('props.motdDefault')).map((s, i) =>
+                      s.cls ? <span key={i} className={s.cls}>{s.text}</span> : <span key={i}>{s.text}</span>)}
+                  </div>
+                  <div className="mt-0.5 truncate font-mono text-[10px] text-[var(--color-faint)]">
+                    {server.version} · port {values['server-port'] || '25565'}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-[13px] font-bold text-[var(--color-ok)]">●</div>
+                  <div className="font-mono text-[9.5px] text-[var(--color-faint)]">{values['max-players'] || '20'} slots</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   };
 
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <div className="text-[13px] font-semibold text-[var(--color-text)]">server.properties</div>
-            <div className="text-[11.5px] text-[var(--color-muted)]">{t('props.subtitle')}</div>
+      <Card className="!p-0 overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border-soft)] px-5 py-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
+            <IconSliders width={18} height={18} />
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" className="btn-sm" onClick={load} title={t('common.reload')}><IconRefresh width={13} height={13} /></Button>
-            <Button variant="primary" className="btn-sm" onClick={save} disabled={saving || !dirty}>
-              {saving ? t('common.saving') : t('common.saveChanges')}
-            </Button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="mono text-[13px] font-semibold text-[var(--color-text)]">server.properties</span>
+              {dirty && <span className="rounded-full border border-[var(--color-warn)]/30 bg-[var(--color-warn)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--color-warn)]">{t('props.modified')}</span>}
+            </div>
+            <div className="truncate text-[11.5px] text-[var(--color-muted)]">{t('props.subtitle')}</div>
+          </div>
+          <div className="relative w-full sm:w-56">
+            <IconSearch width={13} height={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-faint)]" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('props.searchPlaceholder')}
+              className="w-full !pl-8" />
+          </div>
+          <Button variant="ghost" className="btn-sm" onClick={load} title={t('common.reload')}><IconRefresh width={13} height={13} /></Button>
+          <Button variant="primary" className="btn-sm" onClick={save} disabled={saving || !dirty}>
+            {saving ? t('common.saving') : t('common.saveChanges')}
+          </Button>
+        </div>
+        {error && <div className="px-5 pt-4"><ErrorBox message={error} /></div>}
+        {dirty && <div className="mx-5 mt-4 rounded-lg border border-[var(--color-warn)]/30 bg-[var(--color-warn)]/10 px-3 py-2 text-[11.5px] text-[var(--color-warn)]">{t('props.unsavedWarn')}</div>}
+      </Card>
+
+      {groups.length === 0 && (
+        <Card><Empty title={t('props.noMatch')} /></Card>
+      )}
+
+      {groups.map((g, gi) => (
+        <Card key={g.titleKey} className="!p-0 overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/60 px-5 py-3.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
+              {GROUP_ICONS[gi % GROUP_ICONS.length]}
+            </div>
+            <div className="text-[13px] font-semibold text-[var(--color-text)]">{t(g.titleKey)}</div>
+            <span className="ml-auto"><Badge tone="muted">{g.keys.length}</Badge></span>
+          </div>
+          <div className="grid gap-3 p-4 md:grid-cols-2">
+            {g.keys.map(renderField)}
+          </div>
+        </Card>
+      ))}
+
+      <Card className="!p-0 overflow-hidden">
+        <div className="flex items-center gap-3 border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/60 px-5 py-3.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-accent)]/10 text-[var(--color-accent)]">
+            <IconEdit width={15} height={15} />
+          </div>
+          <div className="text-[13px] font-semibold text-[var(--color-text)]">{t('props.other')}</div>
+          <span className="ml-auto"><Badge tone="muted">{otherKeys.length}</Badge></span>
+        </div>
+        <div className="p-4">
+          {otherKeys.length === 0 && <div className="mb-3 text-[11.5px] text-[var(--color-faint)]">{t('props.noCustom')}</div>}
+          <div className="space-y-2">
+            {otherKeys.map((k) => (
+              <div key={k} className="flex items-center gap-2 rounded-lg border border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-3 py-2">
+                <code className="w-44 shrink-0 truncate rounded-md bg-[var(--color-panel3)] px-1.5 py-1 font-mono text-[11px] text-[var(--color-text)]">{k}</code>
+                <Input value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} className="mono min-w-0 flex-1" />
+                <button onClick={() => {
+                  setValues((v) => { const n = { ...v }; delete n[k]; return n; });
+                  setOrder((o) => o.filter((x) => x !== k)); setDirty(true);
+                }} className="shrink-0 rounded-md p-1.5 text-[var(--color-faint)] transition-colors hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)]" title={t('props.removeProperty')}><IconTrash width={13} height={13} /></button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder={t('props.newKeyPlaceholder')} className="mono w-48" />
+            <Input value={newVal} onChange={(e) => setNewVal(e.target.value)} placeholder={t('props.valuePlaceholder')} className="mono min-w-40 flex-1"
+              onKeyDown={(e) => { if (e.key === 'Enter') addCustom(); }} />
+            <Button variant="default" className="btn-sm" onClick={addCustom} disabled={!newKey.trim()}><IconPlus width={13} height={13} />{t('common.add')}</Button>
           </div>
         </div>
-        {error && <ErrorBox message={error} />}
-        {dirty && <div className="mb-3 rounded-lg border border-[var(--color-warn)]/30 bg-[var(--color-warn)]/10 px-3 py-2 text-[11.5px] text-[var(--color-warn)]">{t('props.unsavedWarn')}</div>}
-
-        {PROP_GROUPS.map((g) => (
-          <div key={t(g.titleKey)} className="mb-5 last:mb-0">
-            <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t(g.titleKey)}</div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {g.keys.map((f) => {
-                if (!(f.key in values) && missingKnown.includes(f.key)) {
-                  // render anyway so users can set keys absent from the file
-                }
-                return renderField(f);
-              })}
-            </div>
-          </div>
-        ))}
-
-        {(otherKeys.length > 0 || true) && (
-          <div className="mb-5">
-            <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('props.other')}</div>
-            {otherKeys.length === 0 && <div className="mb-2 text-[11.5px] text-[var(--color-faint)]">{t('props.noCustom')}</div>}
-            <div className="grid gap-3 md:grid-cols-[220px_1fr_auto]">
-              {otherKeys.map((k) => (
-                <div key={k} className="contents">
-                  <div className="flex items-center">
-                    <span className="mono text-[12px] text-[var(--color-text)]">{k}</span>
-                    <button onClick={() => {
-                      setValues((v) => { const n = { ...v }; delete n[k]; return n; });
-                      setOrder((o) => o.filter((x) => x !== k)); setDirty(true);
-                    }} className="ml-1.5 text-[var(--color-faint)] hover:text-[var(--color-danger)]" title={t('props.removeProperty')}><IconTrash width={11} height={11} /></button>
-                  </div>
-                  <Input value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} className="mono w-full" />
-                  <div />
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 flex gap-2">
-              <Input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder={t('props.newKeyPlaceholder')} className="mono w-[220px]" />
-              <Input value={newVal} onChange={(e) => setNewVal(e.target.value)} placeholder={t('props.valuePlaceholder')} className="mono flex-1"
-                onKeyDown={(e) => { if (e.key === 'Enter') addCustom(); }} />
-              <Button variant="default" className="btn-sm" onClick={addCustom} disabled={!newKey.trim()}><IconPlus width={13} height={13} />{t('common.add')}</Button>
-            </div>
-          </div>
-        )}
       </Card>
+
+      {dirty && (
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-panel)]/95 px-4 py-3 shadow-2xl shadow-black/40 backdrop-blur">
+          <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--color-warn)]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-warn)]" />
+            {t('props.unsavedWarn')}
+          </div>
+          <Button variant="primary" className="btn-sm" onClick={save} disabled={saving || !dirty}>
+            {saving ? t('common.saving') : t('common.saveChanges')}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
