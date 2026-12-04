@@ -1,13 +1,13 @@
 import { FormEvent, ReactNode, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Button, ErrorBox, Field, Input } from '../components/ui';
-import { IconEye, IconEyeOff, IconLock, IconMail, IconUser } from '../components/icons';
+import { IconEye, IconEyeOff, IconLock, IconMail } from '../components/icons';
 
 // ---- shared auth shell ------------------------------------------------------
 
-function AuthShell({ title, subtitle, children, footer }: {
+export function AuthShell({ title, subtitle, children, footer }: {
   title: string; subtitle: string; children: ReactNode; footer: ReactNode;
 }) {
   return (
@@ -42,7 +42,7 @@ function AuthShell({ title, subtitle, children, footer }: {
 
 // ---- icon input --------------------------------------------------------------
 
-function AuthInput({ icon, type = 'text', ...props }: {
+export function AuthInput({ icon, type = 'text', ...props }: {
   icon: ReactNode; type?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false);
@@ -93,7 +93,7 @@ export function Login() {
     <AuthShell
       title="Welcome back"
       subtitle="Sign in to manage your Minecraft servers"
-      footer={<>No account? <Link to="/register" className="font-semibold text-[var(--color-accent-bright)] hover:underline">Create one</Link></>}
+      footer={<>Accounts are managed by your administrator.</>}
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-4">
@@ -107,64 +107,6 @@ export function Login() {
         </Field>
         <Button type="submit" variant="primary" disabled={busy} className="w-full !py-2.5 text-[15px]">
           {busy ? 'Signing in…' : 'Sign in'}
-        </Button>
-      </form>
-    </AuthShell>
-  );
-}
-
-export function Register() {
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const { refresh } = useAuth();
-  const nav = useNavigate();
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await api.post('/api/v1/auth/register', { email, username, display_name: displayName, password });
-      await refresh();
-      nav('/');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <AuthShell
-      title="Create your account"
-      subtitle="A personal organization is created automatically"
-      footer={<>Already registered? <Link to="/login" className="font-semibold text-[var(--color-accent-bright)] hover:underline">Sign in</Link></>}
-    >
-      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Email">
-          <AuthInput icon={<IconMail width={16} height={16} />} type="email" placeholder="you@example.com"
-            value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Username">
-            <AuthInput icon={<IconUser width={16} height={16} />} placeholder="username"
-              value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
-          </Field>
-          <Field label="Display name" hint="Optional">
-            <Input placeholder="Your name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-          </Field>
-        </div>
-        <Field label="Password">
-          <AuthInput icon={<IconLock width={16} height={16} />} type="password" placeholder="Min. 8 characters"
-            value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
-        </Field>
-        <Button type="submit" variant="primary" disabled={busy} className="w-full !py-2.5 text-[15px]">
-          {busy ? 'Creating…' : 'Create account'}
         </Button>
       </form>
     </AuthShell>

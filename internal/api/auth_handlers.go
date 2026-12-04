@@ -42,10 +42,20 @@ func validUsername(s string) bool {
 	return true
 }
 
-// handleRegister creates a user account and an initial personal org.
+// handleRegister creates the FIRST user account (initial setup) or rejects
+// once any user exists — afterwards accounts are managed by admins only.
 func (d *deps) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if !d.cfg.RegistrationOpen {
 		WriteError(w, http.StatusForbidden, "registration is disabled")
+		return
+	}
+	var userCount int
+	if err := d.pool.QueryRow(r.Context(), `SELECT count(*) FROM users`).Scan(&userCount); err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to check setup state")
+		return
+	}
+	if userCount > 0 {
+		WriteError(w, http.StatusForbidden, "registration is closed — ask an administrator for an invite")
 		return
 	}
 	var req registerRequest
@@ -105,6 +115,19 @@ func (d *deps) handleRegister(w http.ResponseWriter, r *http.Request) {
 
 	auth.SetSessionCookie(w, token, d.cfg.SecureCookies)
 	WriteJSON(w, http.StatusCreated, map[string]any{"status": "registered"})
+}
+
+// handleSetupStatus reports whether the panel needs first-run setup
+// (no users exist yet). Public endpoint used by the panel bootstrap.
+func (d *deps) handleSetupStatus(w http.ResponseWriter, r *http.Request) {
+	var userCount int
+	if err := d.pool.QueryRow(r.Context(), `SELECT count(*) FROM users`).Scan(&userCount); err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to check setup state")
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
+		"needs_setup": userCount == 0,
+	}})
 }
 
 // handleLogin authenticates and issues a session cookie.

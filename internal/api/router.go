@@ -60,6 +60,9 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 	r.Get("/healthz", d.handleHealth)
 	r.Get("/api/v1/health", d.handleHealth)
 
+	// First-run setup status (public).
+	r.Get("/api/v1/setup", d.handleSetupStatus)
+
 	// Agent websocket (node-token auth inside handler).
 	r.Get("/api/v1/agent/connect", d.handleAgentConnect)
 
