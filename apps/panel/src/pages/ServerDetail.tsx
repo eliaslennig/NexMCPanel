@@ -8,9 +8,10 @@ import {
 import {
   IconBolt, IconCheck, IconChevronRight, IconClock, IconConsole, IconCopy, IconCpu,
   IconDownload, IconEdit, IconFile, IconFolder, IconMemory, IconPlay, IconPlus,
-  IconRefresh, IconSearch, IconServer, IconSettings, IconSliders, IconStop, IconTrash, IconUpload, IconUsers,
+  IconPackage, IconRefresh, IconSearch, IconServer, IconSettings, IconSliders, IconStop, IconTrash, IconUpload, IconUsers,
 } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
+import PluginBrowser from '../components/PluginBrowser';
 import { useToast } from '../components/Toast';
 
 interface Server {
@@ -32,6 +33,7 @@ const TABS = [
   { id: 'overview', label: 'Overview', icon: <IconServer width={14} height={14} /> },
   { id: 'console', label: 'Console', icon: <IconConsole width={14} height={14} /> },
   { id: 'players', label: 'Players', icon: <IconUsers width={14} height={14} /> },
+  { id: 'plugins', label: 'Plugins', icon: <IconPackage width={14} height={14} /> },
   { id: 'properties', label: 'Properties', icon: <IconSliders width={14} height={14} /> },
   { id: 'files', label: 'Files', icon: <IconFolder width={14} height={14} /> },
   { id: 'backups', label: 'Backups', icon: <IconDownload width={14} height={14} /> },
@@ -155,11 +157,14 @@ export default function ServerDetail() {
         </Card>
       )}
 
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+      <Tabs tabs={TABS.map((t) => t.id === 'plugins'
+        ? { ...t, label: ['fabric', 'forge', 'neoforge', 'quilt'].includes(server.game) ? 'Mods' : 'Plugins' }
+        : t)} active={tab} onChange={setTab} />
 
       {tab === 'overview' && <OverviewTab server={server} />}
       {tab === 'console' && <ConsoleTab server={server} />}
       {tab === 'players' && <PlayersTab server={server} />}
+      {tab === 'plugins' && <PluginBrowser server={server} />}
       {tab === 'properties' && <PropertiesTab server={server} />}
       {tab === 'files' && <FilesTab server={server} />}
       {tab === 'backups' && <BackupsTab server={server} />}

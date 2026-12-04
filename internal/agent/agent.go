@@ -104,6 +104,9 @@ func (a *Agent) session(ctx context.Context) error {
 		return fmt.Errorf("dial: %w", err)
 	}
 	defer conn.CloseNow()
+	// The control plane sends file writes (plugin/mod installs) as single
+	// base64 frames; the 32KiB default would kill the connection.
+	conn.SetReadLimit(512 << 20)
 
 	a.mu.Lock()
 	a.conn = conn

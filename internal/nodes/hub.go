@@ -320,6 +320,8 @@ func (c *AgentConn) close() {
 // the caller (HTTP handler) before upgrade; here we register, pump messages,
 // and process agent->api frames until disconnect.
 func (h *Hub) ServeAgent(ctx context.Context, nodeID string, conn *websocket.Conn, onHello func(*agentprotocol.Hello)) {
+	// FS write ops carry whole files as base64; plugins/mods can be tens of MB.
+	conn.SetReadLimit(512 << 20)
 	ac := &AgentConn{NodeID: nodeID, Conn: conn, Send: make(chan []byte, 256), closed: make(chan struct{})}
 	h.register(nodeID, ac)
 	defer func() {

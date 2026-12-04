@@ -29,6 +29,7 @@ import {
   MemoryStick,
   Moon,
   Network,
+  Package,
   Play,
   Plus,
   RotateCcw,
@@ -99,5 +100,6 @@ export const IconUser = User;
 export const IconEyeOff = EyeOff;
 export const IconSun = Sun;
 export const IconBolt = Zap;
+export const IconPackage = Package;
 export const IconMoon = Moon;
 export const IconBackups = Archive;

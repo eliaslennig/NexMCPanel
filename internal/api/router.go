@@ -143,6 +143,11 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			r.Post("/servers/{id}/files/rename", func(w http.ResponseWriter, r *http.Request) { d.handleFileOp(w, r, "rename") })
 			r.Delete("/servers/{id}/files", func(w http.ResponseWriter, r *http.Request) { d.handleFileOp(w, r, "delete") })
 
+			// Modrinth plugin/mod browser + installer
+			r.Get("/modrinth/search", d.handleModrinthSearch)
+			r.Get("/modrinth/versions", d.handleModrinthVersions)
+			r.Post("/servers/{id}/plugins/install", d.handleModrinthInstall)
+
 			// Backups
 			r.Get("/servers/{id}/backups", d.handleListBackups)
 			r.Post("/servers/{id}/backups", d.handleCreateBackup)
