@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import { api } from '../api/client';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader } from '../components/ui';
 import {
@@ -31,8 +32,16 @@ function StatCard({ icon, label, value, sub, tone }: {
 }
 
 export default function Dashboard() {
+  const { me } = useAuth();
   const [data, setData] = useState<Dash | null>(null);
   const [error, setError] = useState('');
+
+  const greeting = (() => {
+    const h = new Date().getHours();
+    const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+    const name = me?.display_name?.split(' ')[0] || me?.username || '';
+    return `Good ${part}${name ? `, ${name}` : ''}`;
+  })();
 
   const load = () => {
     api.get<{ data: Dash }>('/api/v1/dashboard')
@@ -58,8 +67,8 @@ export default function Dashboard() {
   return (
     <div className="fade-in">
       <PageHeader
-        title="Overview"
-        subtitle="Live infrastructure status"
+        title={greeting}
+        subtitle="Here's what's happening across your infrastructure"
         actions={<Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> New server</Button></Link>}
       />
 
