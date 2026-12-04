@@ -1,7 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageHeader, statusTone } from '../components/ui';
+import {
+  Badge, Button, Card, CopyButton, Empty, ErrorBox, Field, Input, Loading,
+  Modal, PageHeader, Progress, Select, statusTone,
+} from '../components/ui';
+import {
+  IconCheck, IconClock, IconCpu, IconHardDrive, IconKey, IconMemory,
+  IconNode, IconPlus, IconRefresh, IconServer, IconTerminal, IconTrash,
+} from '../components/icons';
 
 interface Node {
   id: string; name: string; fqdn: string; daemon_port: number; status: string;
@@ -9,22 +16,30 @@ interface Node {
   memory_bytes?: number; disk_bytes?: number; disk_used_bytes?: number;
   server_count: number; last_seen_at?: string; org_id?: string;
 }
+interface EnrollInfo {
+  id: string; name: string; token: string; url: string; dataDir: string;
+}
 
 export default function Nodes() {
   const { me } = useAuth();
   const [nodes, setNodes] = useState<Node[] | null>(null);
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
-  const [enroll, setEnroll] = useState<{ name: string; token: string; url: string; dataDir: string } | null>(null);
+  const [enroll, setEnroll] = useState<EnrollInfo | null>(null);
+  const [rotateTarget, setRotateTarget] = useState<Node | null>(null);
   const canManage = me?.is_admin || me?.organizations?.some((o) => ['owner', 'admin'].includes(o.role));
 
   const load = () => {
     api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => setNodes(r.data)).catch((e) => setError(e.message));
   };
   useEffect(load, []);
+  useEffect(() => {
+    const t = setInterval(load, 15000);
+    return () => clearInterval(t);
+  }, []);
 
   const remove = async (n: Node) => {
-    if (!window.confirm(`Remove node "${n.name}"?`)) return;
+    if (!window.confirm(`Remove node "${n.name}"? Its servers will lose their agent connection.`)) return;
     try {
       await api.del(`/api/v1/nodes/${n.id}`);
       load();
@@ -36,52 +51,33 @@ export default function Nodes() {
   const rotate = async (n: Node) => {
     try {
       const r = await api.post<{ data: { agent_token: string } }>(`/api/v1/nodes/${n.id}/token`);
-      setEnroll({ name: n.name, token: r.data.agent_token, url: '', dataDir: '' });
+      setRotateTarget(null);
+      setEnroll({ id: n.id, name: n.name, token: r.data.agent_token, url: '', dataDir: '' });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Rotate failed');
     }
   };
 
   return (
-    <div>
+    <div className="fade-in">
       <PageHeader
         title="Nodes"
-        subtitle="Machines running the NEX agent"
-        actions={canManage ? <Button variant="primary" onClick={() => setShowCreate(true)}>Add node</Button> : undefined}
+        subtitle="Machines running the NEX agent that host your game servers"
+        actions={canManage ? <Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} /> Add node</Button> : undefined}
       />
-      {error && <ErrorBox message={error} />}
+      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       {!nodes ? <Loading /> : nodes.length === 0 ? (
-        <Card><Empty title="No nodes" hint="Add a hosting machine to run game servers" /></Card>
+        <Card><Empty
+          title="No nodes registered"
+          hint="A node is a machine (VPS, dedicated server, home server) where game servers actually run. Add one to get started."
+          action={canManage ? <Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} /> Add your first node</Button> : undefined}
+        /></Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {nodes.map((n) => (
-            <Card key={n.id} className="p-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="font-medium">{n.name}</div>
-                  <div className="text-xs text-[var(--color-muted)]">{n.fqdn}:{n.daemon_port}</div>
-                </div>
-                <Badge tone={n.status === 'online' ? 'ok' : n.status === 'pending' ? 'warn' : 'muted'}>{n.status}</Badge>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-[var(--color-muted)]">
-                <span>OS: {n.os ? `${n.os}/${n.arch}` : '—'}</span>
-                <span>Agent: {n.agent_version || '—'}</span>
-                <span>CPU: {n.cpu_cores ? `${n.cpu_cores} cores` : '—'}</span>
-                <span>RAM: {n.memory_bytes ? formatBytes(n.memory_bytes) : '—'}</span>
-                <span>Disk: {n.disk_bytes ? `${formatBytes(n.disk_used_bytes ?? 0)} / ${formatBytes(n.disk_bytes)}` : '—'}</span>
-                <span>Servers: {n.server_count}</span>
-              </div>
-              {n.last_seen_at && <div className="mt-2 text-xs text-[var(--color-muted)]">Last seen {new Date(n.last_seen_at).toLocaleString()}</div>}
-              {canManage && (
-                <div className="mt-3 flex gap-2">
-                  <Button variant="ghost" onClick={() => rotate(n)}>Rotate token</Button>
-                  <Button variant="danger" onClick={() => remove(n)}>Remove</Button>
-                </div>
-              )}
-            </Card>
-          ))}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {nodes.map((n) => <NodeCard key={n.id} node={n} canManage={!!canManage} onRotate={() => setRotateTarget(n)} onRemove={() => remove(n)} />)}
         </div>
       )}
+
       {showCreate && me?.organizations?.[0] && (
         <CreateNodeModal
           orgId={me.organizations[0].id}
@@ -89,7 +85,89 @@ export default function Nodes() {
           onCreated={(data) => { setShowCreate(false); setEnroll(data); load(); }}
         />
       )}
+      {rotateTarget && (
+        <Modal open onClose={() => setRotateTarget(null)} title={`Rotate token — ${rotateTarget.name}`}>
+          <p className="mb-4 text-sm text-[var(--color-muted)]">
+            This generates a new agent token. The agent on <span className="font-medium text-[var(--color-text)]">{rotateTarget.fqdn}</span> must be updated with it and restarted.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button onClick={() => setRotateTarget(null)}>Cancel</Button>
+            <Button variant="primary" onClick={() => rotate(rotateTarget)}>Rotate token</Button>
+          </div>
+        </Modal>
+      )}
       {enroll && <EnrollModal info={enroll} onClose={() => setEnroll(null)} />}
+    </div>
+  );
+}
+
+function NodeCard({ node: n, canManage, onRotate, onRemove }: {
+  node: Node; canManage: boolean; onRotate: () => void; onRemove: () => void;
+}) {
+  const diskPct = n.disk_bytes ? Math.min(100, ((n.disk_used_bytes ?? 0) / n.disk_bytes) * 100) : 0;
+  const memPct = n.memory_bytes ? 0 : 0; // memory_used not reported per-node yet
+  return (
+    <Card className="card-hover flex flex-col p-5">
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-3">
+          <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${n.status === 'online' ? 'bg-[rgba(63,185,80,0.12)] text-[var(--color-ok)]' : 'bg-[var(--color-panel3)] text-[var(--color-muted)]'}`}>
+            <IconNode width={20} height={20} />
+          </div>
+          <div className="min-w-0">
+            <div className="truncate font-semibold">{n.name}</div>
+            <div className="mono truncate text-xs text-[var(--color-faint)]">{n.fqdn}:{n.daemon_port}</div>
+          </div>
+        </div>
+        <Badge tone={statusTone(n.status)}>{n.status}</Badge>
+      </div>
+
+      {/* Resource meters */}
+      <div className="mt-4 space-y-2.5">
+        <Meter icon={<IconHardDrive width={13} height={13} />} label="Disk"
+          display={n.disk_bytes ? `${formatBytes(n.disk_used_bytes ?? 0)} / ${formatBytes(n.disk_bytes)}` : '—'}
+          pct={diskPct} />
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <Mini icon={<IconCpu width={14} height={14} />} label="CPU" value={n.cpu_cores ? `${n.cpu_cores}` : '—'} sub="cores" />
+          <Mini icon={<IconMemory width={14} height={14} />} label="RAM" value={n.memory_bytes ? formatBytes(n.memory_bytes) : '—'} />
+          <Mini icon={<IconServer width={14} height={14} />} label="Servers" value={String(n.server_count)} />
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border-soft)] pt-3 text-xs text-[var(--color-faint)]">
+        <span className="flex items-center gap-1.5">
+          <IconClock width={12} height={12} />
+          {n.last_seen_at ? `Seen ${new Date(n.last_seen_at).toLocaleTimeString()}` : 'Never connected'}
+        </span>
+        {n.os && <span className="mono">{n.os}/{n.arch} · agent {n.agent_version || '?'}</span>}
+      </div>
+
+      {canManage && (
+        <div className="mt-3 flex gap-1.5">
+          <Button variant="ghost" className="btn-sm" onClick={onRotate}><IconRefresh width={13} height={13} /> Rotate token</Button>
+          <Button variant="ghost" className="btn-sm ml-auto text-[var(--color-danger)]" onClick={onRemove}><IconTrash width={13} height={13} /> Remove</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Meter({ icon, label, display, pct }: { icon: React.ReactNode; label: string; display: string; pct: number }) {
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between text-[11px]">
+        <span className="flex items-center gap-1.5 text-[var(--color-muted)]">{icon}{label}</span>
+        <span className="mono text-[var(--color-faint)]">{display}</span>
+      </div>
+      <Progress value={pct} />
+    </div>
+  );
+}
+
+function Mini({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-lg bg-[var(--color-panel2)]/60 px-2 py-1.5">
+      <div className="flex items-center justify-center gap-1 text-[10px] uppercase tracking-wide text-[var(--color-faint)]">{icon}{label}</div>
+      <div className="mt-0.5 truncate text-center text-sm font-semibold">{value}{sub && <span className="text-[10px] font-normal text-[var(--color-faint)]"> {sub}</span>}</div>
     </div>
   );
 }
@@ -101,10 +179,12 @@ function formatBytes(n: number): string {
   return `${(n / 1024 ** 3).toFixed(1)} GB`;
 }
 
+// ---- Create node -----------------------------------------------------------
+
 function CreateNodeModal({ orgId, onClose, onCreated }: {
   orgId: string;
   onClose: () => void;
-  onCreated: (data: { name: string; token: string; url: string; dataDir: string }) => void;
+  onCreated: (data: EnrollInfo) => void;
 }) {
   const [name, setName] = useState('');
   const [fqdn, setFqdn] = useState('');
@@ -117,9 +197,9 @@ function CreateNodeModal({ orgId, onClose, onCreated }: {
     setBusy(true);
     setError('');
     try {
-      const r = await api.post<{ data: { name: string; agent_token: string; connect_url: string; data_dir_hint: string } }>(
+      const r = await api.post<{ data: { id: string; name: string; agent_token: string; connect_url: string; data_dir_hint: string } }>(
         '/api/v1/nodes', { name, org_id: orgId, fqdn, daemon_port: parseInt(port, 10) || 8081 });
-      onCreated({ name: r.data.name, token: r.data.agent_token, url: r.data.connect_url, dataDir: r.data.data_dir_hint });
+      onCreated({ id: r.data.id, name: r.data.name, token: r.data.agent_token, url: r.data.connect_url, dataDir: r.data.data_dir_hint });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create node');
     } finally {
@@ -128,45 +208,100 @@ function CreateNodeModal({ orgId, onClose, onCreated }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <Card className="w-full max-w-md p-6">
-        <div onClick={(e) => e.stopPropagation()}>
-          <h2 className="mb-4 text-lg font-semibold">Add node</h2>
-          {error && <div className="mb-4"><ErrorBox message={error} /></div>}
-          <form onSubmit={submit} className="space-y-3">
-            <Input placeholder="Node name" value={name} onChange={(e) => setName(e.target.value)} required />
-            <Input placeholder="Hostname or IP" value={fqdn} onChange={(e) => setFqdn(e.target.value)} required />
-            <Input type="number" placeholder="Agent port (unused by agent; informational)" value={port} onChange={(e) => setPort(e.target.value)} />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button onClick={onClose}>Cancel</Button>
-              <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create'}</Button>
-            </div>
-          </form>
+    <Modal open onClose={onClose} title="Add node">
+      <p className="mb-4 text-sm text-[var(--color-muted)]">
+        A node is any machine that will run your game servers — a VPS, dedicated server, or home machine with Docker installed.
+      </p>
+      {error && <div className="mb-4"><ErrorBox message={error} /></div>}
+      <form onSubmit={submit} className="space-y-3.5">
+        <Field label="Node name" hint="Display name, e.g. “Frankfurt VPS”">
+          <Input placeholder="Frankfurt VPS" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+        </Field>
+        <Field label="Hostname or IP">
+          <Input placeholder="203.0.113.10" value={fqdn} onChange={(e) => setFqdn(e.target.value)} required />
+        </Field>
+        <Field label="Agent port" hint="Local port the agent listens on (informational)">
+          <Input type="number" value={port} onChange={(e) => setPort(e.target.value)} />
+        </Field>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create node'}</Button>
         </div>
-      </Card>
-    </div>
+      </form>
+    </Modal>
   );
 }
 
-function EnrollModal({ info, onClose }: { info: { name: string; token: string; url: string; dataDir: string }; onClose: () => void }) {
-  const cmd = `nex-agent --api ${info.url || 'wss://<panel>/api/v1/agent/connect'} --node-id <NODE_ID> --token ${info.token} --data-dir ${info.dataDir || '/var/lib/nex'}`;
+// ---- Enrollment ------------------------------------------------------------
+
+function EnrollModal({ info, onClose }: { info: EnrollInfo; onClose: () => void }) {
+  const [tab, setTab] = useState<'binary' | 'docker' | 'systemd'>('binary');
+  const connectUrl = info.url || 'wss://YOUR-PANEL/api/v1/agent/connect';
+  const dataDir = info.dataDir || '/var/lib/nex';
+  const binaryCmd = `nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}`;
+  const systemdUnit = `[Unit]
+Description=NEX Node Agent
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
+Restart=always
+RestartSec=5
+User=nex
+
+[Install]
+WantedBy=multi-user.target`;
+  const dockerCmd = `docker run -d --name nex-agent --restart unless-stopped \\
+  -v /var/run/docker.sock:/var/run/docker.sock \\
+  -v ${dataDir}:/data \\
+  nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir /data`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <Card className="w-full max-w-lg p-6">
-        <div onClick={(e) => e.stopPropagation()}>
-          <h2 className="mb-2 text-lg font-semibold">Node created: {info.name}</h2>
-          <p className="mb-3 text-sm text-[var(--color-muted)]">
-            Save this token now — it is shown only once. Install the agent on the node and run:
-          </p>
-          <pre className="overflow-x-auto rounded-md bg-black/40 p-3 text-xs text-[var(--color-ok)]">{cmd}</pre>
-          <p className="mt-3 text-xs text-[var(--color-muted)]">
-            Replace &lt;NODE_ID&gt; with the node's ID (visible in the node list URL or API). See docs/agent-install.md for the systemd unit.
-          </p>
-          <div className="mt-4 flex justify-end">
-            <Button variant="primary" onClick={onClose}>Done</Button>
+    <Modal open onClose={onClose} title={`Node "${info.name}" created`} wide>
+      <div className="mb-4 flex items-start gap-3 rounded-xl border border-[rgba(210,153,34,0.3)] bg-[rgba(210,153,34,0.07)] p-3.5">
+        <IconKey width={18} height={18} className="mt-0.5 shrink-0 text-[var(--color-warn)]" />
+        <div className="text-sm">
+          <div className="font-semibold text-[var(--color-warn)]">Save this token — it is shown only once.</div>
+          <div className="mono mt-1.5 flex items-center gap-2 break-all rounded-md bg-black/30 px-2.5 py-1.5 text-xs text-[var(--color-ok)]">
+            {info.token}
+            <CopyButton text={info.token} />
           </div>
         </div>
-      </Card>
-    </div>
+      </div>
+
+      <p className="mb-3 text-sm text-[var(--color-muted)]">
+        Install the <span className="mono text-[var(--color-text)]">nex-agent</span> binary on the node, then start it with one of these methods:
+      </p>
+
+      <div className="mb-3 flex gap-1 rounded-lg border border-[var(--color-border)] p-0.5 w-fit">
+        {([['binary', 'Binary'], ['docker', 'Docker'], ['systemd', 'Systemd']] as const).map(([id, label]) => (
+          <button key={id} onClick={() => setTab(id)}
+            className={`rounded-md px-3 py-1 text-xs font-medium ${tab === id ? 'bg-[var(--color-panel3)] text-[var(--color-text)]' : 'text-[var(--color-muted)]'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="relative">
+        <pre className="mono overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[#070a0f] p-4 text-[12px] leading-relaxed text-[var(--color-ok)]">
+          {tab === 'binary' ? binaryCmd : tab === 'docker' ? dockerCmd : systemdUnit}
+        </pre>
+        <div className="absolute right-2 top-2">
+          <CopyButton text={tab === 'binary' ? binaryCmd : tab === 'docker' ? dockerCmd : systemdUnit} label="" />
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-start gap-2 text-xs text-[var(--color-faint)]">
+        <IconTerminal width={14} height={14} className="mt-0.5 shrink-0" />
+        {tab === 'systemd' && <span>Save as <span className="mono">/etc/systemd/system/nex-agent.service</span>, then run <span className="mono">systemctl enable --now nex-agent</span>.</span>}
+        {tab === 'docker' && <span>Requires Docker on the node. The agent container gets access to the Docker socket to manage game server containers.</span>}
+        {tab === 'binary' && <span>Build with <span className="mono">go build ./cmd/nex-agent</span> or download a release binary. See docs/agent-install.md.</span>}
+      </div>
+
+      <div className="mt-5 flex justify-end">
+        <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
+      </div>
+    </Modal>
   );
 }

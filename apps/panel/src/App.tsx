@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
-import Login from './pages/Login';
+import { Login } from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Servers from './pages/Servers';

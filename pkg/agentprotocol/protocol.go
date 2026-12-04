@@ -112,7 +112,8 @@ type ServerSpec struct {
 	Dir          string            `json:"dir"` // absolute host path for server data
 	ContainerID  string            `json:"container_id,omitempty"`
 	InstallSteps []InstallStep     `json:"install_steps,omitempty"`
-	WorkDir      string            `json:"work_dir,omitempty"` // in-container path, default /data
+	WorkDir      string            `json:"work_dir,omitempty"`  // in-container path, default /data
+	UDPPorts     []int             `json:"udp_ports,omitempty"` // UDP ports to publish (host==container)
 }
 
 // JobResult reports terminal job state.

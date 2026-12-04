@@ -83,7 +83,7 @@ func (d *deps) handleListTemplates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := d.pool.Query(r.Context(),
-		`SELECT id, game, name, version, image, startup, default_port, memory_mb, cpu_percent, disk_mb, created_at
+		`SELECT id, game, name, version, image, startup, default_port, udp_ports, memory_mb, cpu_percent, disk_mb, created_at
 		 FROM templates ORDER BY game, version`)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to list templates")
@@ -98,6 +98,7 @@ func (d *deps) handleListTemplates(w http.ResponseWriter, r *http.Request) {
 		Image       string    `json:"image"`
 		Startup     string    `json:"startup"`
 		DefaultPort int       `json:"default_port"`
+		UDPPorts    []int32   `json:"udp_ports"`
 		MemoryMB    int       `json:"memory_mb"`
 		CPUPercent  int       `json:"cpu_percent"`
 		DiskMB      int       `json:"disk_mb"`
@@ -107,7 +108,7 @@ func (d *deps) handleListTemplates(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var t tpl
 		if err := rows.Scan(&t.ID, &t.Game, &t.Name, &t.Version, &t.Image, &t.Startup,
-			&t.DefaultPort, &t.MemoryMB, &t.CPUPercent, &t.DiskMB, &t.CreatedAt); err != nil {
+			&t.DefaultPort, &t.UDPPorts, &t.MemoryMB, &t.CPUPercent, &t.DiskMB, &t.CreatedAt); err != nil {
 			WriteError(w, http.StatusInternalServerError, "scan error")
 			return
 		}
@@ -420,12 +421,37 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Recent servers (last 6, most recently updated first).
+	type srv struct {
+		ID        string    `json:"id"`
+		Name      string    `json:"name"`
+		Game      string    `json:"game"`
+		Version   string    `json:"version"`
+		Status    string    `json:"status"`
+		UpdatedAt time.Time `json:"updated_at"`
+	}
+	recentServers := []srv{}
+	srows, err := d.pool.Query(ctx,
+		`SELECT id, name, game, version, status, updated_at FROM servers
+		 WHERE ($1::boolean OR org_id IN (SELECT org_id FROM memberships WHERE user_id=$2::uuid))
+		 ORDER BY updated_at DESC LIMIT 6`, p.IsAdmin, p.UserID)
+	if err == nil {
+		defer srows.Close()
+		for srows.Next() {
+			var s srv
+			if err := srows.Scan(&s.ID, &s.Name, &s.Game, &s.Version, &s.Status, &s.UpdatedAt); err == nil {
+				recentServers = append(recentServers, s)
+			}
+		}
+	}
+
 	WriteJSON(w, http.StatusOK, map[string]any{
 		"data": map[string]any{
-			"servers":     c,
-			"nodes":       ns,
-			"recent_jobs": recentJobs,
-			"activity":    events,
+			"servers":        c,
+			"nodes":          ns,
+			"recent_jobs":    recentJobs,
+			"recent_servers": recentServers,
+			"activity":       events,
 		},
 	})
 }

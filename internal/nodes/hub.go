@@ -33,7 +33,8 @@ type Hub struct {
 	fsWait     map[string]chan *agentprotocol.FSResult
 	logSubs    map[string]map[chan agentprotocol.LogLine]struct{}
 	statusSubs map[string]map[chan agentprotocol.ServerStatusChange]struct{}
-	logHistory map[string][]agentprotocol.LogLine // bounded ring per server
+	logHistory map[string][]agentprotocol.LogLine  // bounded ring per server
+	serverStat map[string]agentprotocol.ServerStat // latest per-server stats
 }
 
 func NewHub(pool *pgxpool.Pool) *Hub {
@@ -44,6 +45,7 @@ func NewHub(pool *pgxpool.Pool) *Hub {
 		logSubs:    make(map[string]map[chan agentprotocol.LogLine]struct{}),
 		statusSubs: make(map[string]map[chan agentprotocol.ServerStatusChange]struct{}),
 		logHistory: make(map[string][]agentprotocol.LogLine),
+		serverStat: make(map[string]agentprotocol.ServerStat),
 	}
 }
 
@@ -63,6 +65,15 @@ func (h *Hub) RecentLogs(serverID string, n int) []agentprotocol.LogLine {
 	out := make([]agentprotocol.LogLine, len(hist))
 	copy(out, hist)
 	return out
+}
+
+// LatestServerStats returns the most recent resource stats reported for a
+// server by its node agent.
+func (h *Hub) LatestServerStats(serverID string) (agentprotocol.ServerStat, bool) {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	st, ok := h.serverStat[serverID]
+	return st, ok
 }
 
 // IsOnline reports whether a node currently has a live agent connection.
@@ -377,6 +388,11 @@ func (h *Hub) handleFrame(nodeID string, data []byte, onHello func(*agentprotoco
 }
 
 func (h *Hub) applyHeartbeat(nodeID string, hb *agentprotocol.Heartbeat) error {
+	h.mu.Lock()
+	for _, st := range hb.Servers {
+		h.serverStat[st.ServerID] = st
+	}
+	h.mu.Unlock()
 	_, err := h.pool.Exec(context.Background(),
 		`UPDATE nodes SET memory_bytes = GREATEST(COALESCE(memory_bytes,0), $2),
 		 disk_bytes = GREATEST(COALESCE(disk_bytes,0), $3),

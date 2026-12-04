@@ -1,78 +1,68 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
+import { IconCheck, IconCopy, IconX } from './icons';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-lg border border-[var(--color-border)] bg-[var(--color-panel)] ${className}`}>
-      {children}
-    </div>
-  );
+  return <div className={`card ${className}`}>{children}</div>;
 }
 
 export function Button({
-  children, onClick, variant = 'default', disabled, type = 'button', className = '',
+  children, onClick, variant = 'default', disabled, type = 'button', className = '', title,
 }: {
   children: ReactNode;
   onClick?: () => void;
-  variant?: 'default' | 'primary' | 'danger' | 'ghost';
+  variant?: 'default' | 'primary' | 'danger' | 'ghost' | 'success';
   disabled?: boolean;
   type?: 'button' | 'submit';
   className?: string;
+  title?: string;
 }) {
-  const styles: Record<string, string> = {
-    default: 'bg-[var(--color-panel2)] border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[#232b3a]',
-    primary: 'bg-[var(--color-accent)] border border-[var(--color-accent)] text-white hover:bg-[#3d76e0]',
-    danger: 'bg-transparent border border-[var(--color-danger)] text-[var(--color-danger)] hover:bg-[#e5534b22]',
-    ghost: 'bg-transparent text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-panel2)]',
-  };
+  const v = variant === 'success' ? 'btn-success' : variant === 'primary' ? 'btn-primary' : variant === 'danger' ? 'btn-danger' : variant === 'ghost' ? 'btn-ghost' : 'btn-default';
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${styles[variant]} ${className}`}
-    >
+    <button type={type} onClick={onClick} disabled={disabled} title={title}
+      className={`btn ${v} ${className}`}>
       {children}
     </button>
   );
 }
 
-export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'ok' | 'warn' | 'danger' | 'accent' | 'info' }) {
+export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'ok' | 'warn' | 'danger' | 'accent' | 'info' | 'purple' }) {
   const tones: Record<string, string> = {
-    muted: 'bg-[var(--color-panel2)] text-[var(--color-muted)]',
-    ok: 'bg-[#3fb95022] text-[var(--color-ok)]',
-    warn: 'bg-[#d2992222] text-[var(--color-warn)]',
-    danger: 'bg-[#e5534b22] text-[var(--color-danger)]',
-    accent: 'bg-[#4f8cff22] text-[var(--color-accent)]',
-    info: 'bg-[#58a6ff22] text-[#58a6ff]',
+    muted: 'badge-muted', ok: 'badge-ok', warn: 'badge-warn', danger: 'badge-danger',
+    accent: 'badge-accent', info: 'badge-info', purple: 'badge-purple',
   };
-  return <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+  const live = ['running', 'online', 'ready'].includes(String(children).toLowerCase());
+  return (
+    <span className={`badge ${tones[tone]}`}>
+      {live && <span className="dot pulse-dot" />}
+      {children}
+    </span>
+  );
 }
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      {...props}
-      className={`w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-sm text-[var(--color-text)] placeholder-[var(--color-muted)] focus:border-[var(--color-accent)] focus:outline-none ${props.className ?? ''}`}
-    />
-  );
+  return <input {...props} className={`input ${props.className ?? ''}`} />;
 }
 
 export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      {...props}
-      className={`w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-sm text-[var(--color-text)] focus:border-[var(--color-accent)] focus:outline-none ${props.className ?? ''}`}
-    />
-  );
+  return <select {...props} className={`input ${props.className ?? ''}`} />;
 }
 
-export function Spinner() {
-  return <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-accent)]" />;
+export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={`input mono ${props.className ?? ''}`} />;
+}
+
+export function Spinner({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="animate-spin">
+      <circle cx="12" cy="12" r="9" stroke="var(--color-border)" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3 text-[var(--color-muted)]">
+    <div className="flex items-center gap-3 py-10 text-sm text-[var(--color-muted)]">
       <Spinner /> {label}
     </div>
   );
@@ -80,17 +70,26 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
 
 export function ErrorBox({ message }: { message: string }) {
   return (
-    <div className="rounded-md border border-[var(--color-danger)] bg-[#e5534b11] px-3 py-2 text-sm text-[var(--color-danger)]">
+    <div className="rounded-lg border border-[var(--color-danger)]/40 bg-[rgba(239,91,82,0.08)] px-3.5 py-2.5 text-sm text-[var(--color-danger)]">
       {message}
     </div>
   );
 }
 
-export function Empty({ title, hint }: { title: string; hint?: string }) {
+export function SuccessBox({ message }: { message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1 py-12 text-center">
-      <div className="text-[var(--color-muted)]">{title}</div>
-      {hint && <div className="text-sm text-[var(--color-muted)]/70">{hint}</div>}
+    <div className="rounded-lg border border-[var(--color-ok)]/40 bg-[rgba(63,185,80,0.08)] px-3.5 py-2.5 text-sm text-[var(--color-ok)]">
+      {message}
+    </div>
+  );
+}
+
+export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+  return (
+    <div className="fade-in flex flex-col items-center justify-center gap-2 py-14 text-center">
+      <div className="text-sm font-medium text-[var(--color-muted)]">{title}</div>
+      {hint && <div className="max-w-sm text-xs text-[var(--color-faint)]">{hint}</div>}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
@@ -99,20 +98,121 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-[var(--color-muted)]">{subtitle}</p>}
+        <h1 className="page-title">{title}</h1>
+        {subtitle && <p className="page-sub">{subtitle}</p>}
       </div>
-      {actions && <div className="flex gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function statusTone(status: string): 'ok' | 'warn' | 'danger' | 'muted' | 'info' {
+export function Modal({ open, onClose, title, children, wide }: {
+  open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className={`card fade-in max-h-[88vh] w-full overflow-y-auto p-5 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-base font-semibold">{title}</h2>
+          <button onClick={onClose} className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]">
+            <IconX width={16} height={16} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function CopyButton({ text, label }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm"
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(text); } catch { /* clipboard may be unavailable */ }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+    >
+      {copied ? <IconCheck width={13} height={13} className="text-[var(--color-ok)]" /> : <IconCopy width={13} height={13} />}
+      {label ?? (copied ? 'Copied' : 'Copy')}
+    </button>
+  );
+}
+
+export function Progress({ value }: { value: number }) {
+  return (
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-panel3)]">
+      <div
+        className="h-full rounded-full bg-gradient-to-r from-[var(--color-accent)] to-[var(--color-accent-bright)] transition-all duration-500"
+        style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+      />
+    </div>
+  );
+}
+
+export function Avatar({ name }: { name: string }) {
+  const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  return (
+    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--color-accent)] to-[var(--color-purple)] text-xs font-bold text-white">
+      {initials}
+    </div>
+  );
+}
+
+export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return (
+    <div>
+      <label className="label">{label}</label>
+      {children}
+      {hint && <div className="mt-1 text-xs text-[var(--color-faint)]">{hint}</div>}
+    </div>
+  );
+}
+
+export function statusTone(status: string): 'ok' | 'warn' | 'danger' | 'muted' | 'info' | 'purple' {
   switch (status) {
-    case 'running': return 'ok';
-    case 'starting': case 'installing': case 'stopping': return 'info';
-    case 'stopped': return 'muted';
-    case 'crashed': case 'error': return 'danger';
+    case 'running': case 'online': case 'ready': return 'ok';
+    case 'starting': case 'installing': case 'stopping': case 'creating': case 'restoring': return 'info';
+    case 'stopped': case 'offline': return 'muted';
+    case 'crashed': case 'error': case 'failed': return 'danger';
     default: return 'muted';
   }
+}
+
+export function Tabs({ tabs, active, onChange }: {
+  tabs: { id: string; label: string; icon?: ReactNode }[];
+  active: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--color-border-soft)]">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          onClick={() => onChange(t.id)}
+          className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2 text-[0.83rem] font-medium transition-colors ${
+            active === t.id
+              ? 'border-[var(--color-accent)] text-[var(--color-text)]'
+              : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-text)]'
+          }`}
+        >
+          {t.icon}
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
 }

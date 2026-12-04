@@ -4,7 +4,9 @@ NEX is an independent, open-source game server management platform — an
 alternative to Pterodactyl with its own architecture, API, agent, and UI.
 
 It manages, deploys, monitors, and controls game servers across one or more
-hosting nodes. The first supported game is **Minecraft Java Edition**.
+hosting nodes. Supported games include **Minecraft Java & Bedrock, Valheim,
+Counter-Strike 2, and 7 Days to Die**; the template system is designed for
+adding more.
 
 ## Architecture
 
@@ -51,8 +53,8 @@ Register an account at `/register`, create an organization (automatic), then:
 
 1. **Nodes → Add node** — copy the one-time `agent_token`.
 2. On the node machine: `nex-agent --api wss://<panel>/api/v1/agent/connect --node-id <id> --token <token>` (see `docs/agent-install.md`).
-3. **Game Servers → New server** — pick the Minecraft template, node, version, memory.
-4. Open the server → **Console** tab for live logs and commands, **Files** for the file manager, **Backups** for snapshots.
+3. **Game Servers → New server** — pick a game template (Minecraft Java, Bedrock, Valheim, CS2, 7 Days to Die), node, version, memory.
+4. Open the server → **Overview** for live CPU/RAM gauges, **Console** for live logs and commands (command history with ↑), **Files** for the file manager (upload/download/edit), **Backups** for snapshots.
 
 > Container lifecycle requires Docker on the node. On machines without Docker,
 > install/file/backup jobs still work; start/stop report real errors.
@@ -101,10 +103,10 @@ log, React panel.
 
 Not yet implemented / known gaps:
 
-- Multi-file **upload** UI (API supports base64 writes; chunked upload pending).
+- Chunked/resumable **upload** for very large files (single-file upload works).
 - Backup storage providers beyond the agent-local filesystem (interface is in place).
 - Per-allocation port pools per node (single-port auto-allocation only).
-- Additional games (template system is designed for it; only `minecraft_java` shipped).
+- Game templates shipped: `minecraft_java` (Mojang installer), `minecraft_bedrock`, `valheim`, `cs2`, `7dtd` (image-based).
 - Horizontal scaling of the agent hub (single API process owns connections).
 - Frontend unit tests; API integration tests against live infra.
 

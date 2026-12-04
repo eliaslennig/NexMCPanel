@@ -109,6 +109,7 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			r.Get("/servers", d.handleListServers)
 			r.Post("/servers", d.handleCreateServer)
 			r.Get("/servers/{id}", d.handleGetServer)
+			r.Get("/servers/{id}/stats", d.handleServerStats)
 			r.Patch("/servers/{id}", d.handleUpdateServer)
 			r.Delete("/servers/{id}", d.handleDeleteServer)
 			r.Post("/servers/{id}/start", func(w http.ResponseWriter, r *http.Request) { d.handleLifecycle(w, r, "start") })

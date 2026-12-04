@@ -341,6 +341,30 @@ paths:
         "202": { description: Delete job enqueued }
         "400": { description: Missing/mismatched confirm }
 
+  /servers/{id}/stats:
+    get:
+      tags: [servers]
+      summary: Latest agent-reported resource stats + lifecycle status (viewer+)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: Status and, when the agent has reported, per-server CPU/memory stats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+                  ports: { type: array, items: { type: integer } }
+                  container_id: { type: string }
+                  stats:
+                    type: object
+                    properties:
+                      status: { type: string }
+                      cpu_percent: { type: number }
+                      memory_bytes: { type: integer }
+                      memory_used_bytes: { type: integer }
+
   /servers/{id}/start:
     post:
       tags: [servers]

@@ -30,7 +30,8 @@ type Spec struct {
 	Env         map[string]string
 	MemoryMB    int
 	CPUPercent  int         // docker --cpus is cores; we store percent -> convert
-	Ports       map[int]int // hostPort -> containerPort
+	Ports       map[int]int // hostPort -> containerPort (TCP)
+	UDPPorts    []int       // host==container UDP ports to publish
 	Command     string      // shell command run inside container
 	StopTimeout time.Duration
 }
@@ -109,6 +110,9 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 	for hp, cp := range spec.Ports {
 		args = append(args, "-p", fmt.Sprintf("%d:%d", hp, cp))
 	}
+	for _, p := range spec.UDPPorts {
+		args = append(args, "-p", fmt.Sprintf("%d:%d/udp", p, p))
+	}
 	keys := make([]string, 0, len(spec.Env))
 	for k := range spec.Env {
 		keys = append(keys, k)
@@ -117,8 +121,11 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 	for _, k := range keys {
 		args = append(args, "-e", k+"="+spec.Env[k])
 	}
-	// tini-like init for signal handling; image may lack an init, java handles SIGTERM.
-	args = append(args, spec.Image, "sh", "-c", spec.Command)
+	// Run the image's default entrypoint unless a startup command is set.
+	args = append(args, spec.Image)
+	if spec.Command != "" {
+		args = append(args, "sh", "-c", spec.Command)
+	}
 
 	out, err := d.run(ctx, args...)
 	if err != nil {

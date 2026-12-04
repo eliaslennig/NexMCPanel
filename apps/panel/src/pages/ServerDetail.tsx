@@ -1,23 +1,45 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { api, wsUrl } from '../api/client';
-import { Badge, Button, Card, Empty, ErrorBox, Input, Loading, PageHeader, Select, statusTone } from '../components/ui';
+import {
+  Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal,
+  PageHeader, Progress, Select, SuccessBox, Tabs, Textarea, statusTone,
+} from '../components/ui';
+import {
+  IconCheck, IconChevronRight, IconClock, IconConsole, IconCopy, IconCpu,
+  IconDownload, IconEdit, IconFile, IconFolder, IconMemory, IconPlay, IconPlus,
+  IconRefresh, IconServer, IconSettings, IconStop, IconTrash, IconUpload,
+} from '../components/icons';
+import { gameBadgeClass } from './Servers';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
   memory_mb: number; cpu_percent: number; disk_mb: number; ports: number[];
   node_id?: string; org_id: string; description: string; env: Record<string, string>;
-  created_at: string;
+  created_at: string; started_at?: string; stopped_at?: string;
 }
 interface Backup { id: string; name: string; status: string; size_bytes?: number; created_at: string; }
 interface FSEntry { name: string; is_dir: boolean; size: number; modified: number; }
+interface ServerStats {
+  status?: string; container_id?: string;
+  stats?: { server_id: string; status: string; cpu_percent: number; memory_bytes: number; memory_used_bytes: number };
+}
+
+const TABS = [
+  { id: 'overview', label: 'Overview', icon: <IconServer width={14} height={14} /> },
+  { id: 'console', label: 'Console', icon: <IconConsole width={14} height={14} /> },
+  { id: 'files', label: 'Files', icon: <IconFolder width={14} height={14} /> },
+  { id: 'backups', label: 'Backups', icon: <IconDownload width={14} height={14} /> },
+  { id: 'settings', label: 'Settings', icon: <IconSettings width={14} height={14} /> },
+];
 
 export default function ServerDetail() {
   const { id } = useParams<{ id: string }>();
   const [server, setServer] = useState<Server | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'console' | 'files' | 'backups' | 'settings'>('console');
+  const [tab, setTab] = useState('overview');
   const [actionBusy, setActionBusy] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const load = useCallback(() => {
     api.get<{ data: Server }>(`/api/v1/servers/${id}`)
@@ -26,7 +48,6 @@ export default function ServerDetail() {
   }, [id]);
 
   useEffect(load, [load]);
-  // Poll status while transitioning.
   useEffect(() => {
     if (!server) return;
     if (!['installing', 'starting', 'stopping'].includes(server.status)) return;
@@ -37,13 +58,6 @@ export default function ServerDetail() {
   const action = async (name: string) => {
     setActionBusy(name);
     try {
-      if (name === 'delete') {
-        const confirm = window.prompt(`Type the server name "${server?.name}" to confirm deletion:`);
-        if (confirm !== server?.name) { setActionBusy(''); return; }
-        await api.del(`/api/v1/servers/${id}?confirm=${encodeURIComponent(server!.name)}`);
-        window.location.href = '/servers';
-        return;
-      }
       await api.post(`/api/v1/servers/${id}/${name}`);
       load();
     } catch (e) {
@@ -53,7 +67,19 @@ export default function ServerDetail() {
     }
   };
 
-  if (error) return <ErrorBox message={error} />;
+  const doDelete = async () => {
+    setActionBusy('delete');
+    try {
+      await api.del(`/api/v1/servers/${id}?confirm=${encodeURIComponent(server!.name)}`);
+      window.location.href = '/servers';
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Delete failed');
+      setActionBusy('');
+      setConfirmDelete(false);
+    }
+  };
+
+  if (error) return <div className="fade-in"><ErrorBox message={error} /></div>;
   if (!server) return <Loading />;
 
   const canStart = ['stopped', 'crashed', 'error'].includes(server.status);
@@ -63,40 +89,177 @@ export default function ServerDetail() {
   const canDelete = !['installing', 'starting'].includes(server.status);
 
   return (
-    <div>
-      <PageHeader
-        title={server.name}
-        subtitle={`${server.game} · v${server.version} · ${server.memory_mb} MB · ports ${server.ports.join(', ') || '—'}`}
-        actions={
-          <div className="flex items-center gap-2">
+    <div className="fade-in">
+      {/* Server header */}
+      <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
+        <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${gameBadgeClass(server.game)}`}>
+          <IconServer width={22} height={22} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2.5">
+            <h1 className="truncate text-lg font-bold">{server.name}</h1>
             <Badge tone={statusTone(server.status)}>{server.status}</Badge>
-            {canStart && <Button variant="primary" disabled={!!actionBusy} onClick={() => action('start')}>Start</Button>}
-            {canStop && <Button disabled={!!actionBusy} onClick={() => action('stop')}>Stop</Button>}
-            {canRestart && <Button disabled={!!actionBusy} onClick={() => action('restart')}>Restart</Button>}
-            {canKill && <Button variant="danger" disabled={!!actionBusy} onClick={() => action('kill')}>Kill</Button>}
-            {canDelete && <Button variant="danger" disabled={!!actionBusy} onClick={() => action('delete')}>Delete</Button>}
           </div>
-        }
-      />
-
-      <div className="mb-4 flex gap-1 border-b border-[var(--color-border)]">
-        {(['console', 'files', 'backups', 'settings'] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm capitalize ${tab === t ? 'border-b-2 border-[var(--color-accent)] text-white' : 'text-[var(--color-muted)] hover:text-[var(--color-text)]'}`}
-          >
-            {t}
-          </button>
-        ))}
+          <div className="mt-0.5 text-xs text-[var(--color-faint)]">
+            {server.game} · v{server.version}
+            {server.ports?.length ? ` · port ${server.ports.join(', ')}` : ''}
+            {server.description ? ` · ${server.description}` : ''}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canStart && <Button variant="success" className="btn-sm" disabled={!!actionBusy} onClick={() => action('start')}><IconPlay width={13} height={13} /> Start</Button>}
+          {canStop && <Button className="btn-sm" disabled={!!actionBusy} onClick={() => action('stop')}><IconStop width={13} height={13} /> Stop</Button>}
+          {canRestart && <Button className="btn-sm" disabled={!!actionBusy} onClick={() => action('restart')}><IconRefresh width={13} height={13} /> Restart</Button>}
+          {canKill && <Button variant="danger" className="btn-sm" disabled={!!actionBusy} onClick={() => action('kill')}>Kill</Button>}
+          {canDelete && <Button variant="danger" className="btn-sm" disabled={!!actionBusy} onClick={() => setConfirmDelete(true)}><IconTrash width={13} height={13} /> Delete</Button>}
+        </div>
       </div>
 
+      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+
+      {tab === 'overview' && <OverviewTab server={server} />}
       {tab === 'console' && <ConsoleTab server={server} />}
       {tab === 'files' && <FilesTab server={server} />}
-      {tab === 'backups' && <BackupsTab server={server} onChanged={load} />}
+      {tab === 'backups' && <BackupsTab server={server} />}
       {tab === 'settings' && <SettingsTab server={server} onSaved={load} />}
+
+      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete server">
+        <p className="mb-4 text-sm text-[var(--color-muted)]">
+          This will permanently delete <span className="font-semibold text-[var(--color-text)]">{server.name}</span> and all of its files and backups.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
+          <Button variant="danger" disabled={!!actionBusy} onClick={doDelete}>
+            {actionBusy === 'delete' ? 'Deleting…' : 'Delete permanently'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
+}
+
+// ---- Overview ---------------------------------------------------------------
+
+function OverviewTab({ server }: { server: Server }) {
+  const [stats, setStats] = useState<ServerStats | null>(null);
+
+  useEffect(() => {
+    let dead = false;
+    const poll = () => {
+      api.get<ServerStats>(`/api/v1/servers/${server.id}/stats`)
+        .then((r) => { if (!dead) setStats(r); })
+        .catch(() => {});
+    };
+    poll();
+    const t = setInterval(poll, 3000);
+    return () => { dead = true; clearInterval(t); };
+  }, [server.id]);
+
+  const st = stats?.stats;
+  const memUsedMB = st ? st.memory_used_bytes / 1024 / 1024 : 0;
+  const memLimitMB = server.memory_mb || 1;
+  const memPct = Math.min(100, (memUsedMB / memLimitMB) * 100);
+  const cpuPct = st?.cpu_percent ?? 0;
+
+  const uptime = server.started_at
+    ? fmtDuration(Date.now() - new Date(server.started_at).getTime())
+    : '—';
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      {/* Live resource gauges */}
+      <Card className="p-5 lg:col-span-2">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-sm font-semibold">Resource usage</h3>
+          <Badge tone={statusTone(stats?.status ?? server.status)}>{stats?.status ?? server.status}</Badge>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Gauge icon={<IconCpu width={16} height={16} />} label="CPU" value={cpuPct} display={`${cpuPct.toFixed(1)}%`} />
+          <Gauge icon={<IconMemory width={16} height={16} />} label="Memory" value={memPct}
+            display={`${memUsedMB.toFixed(0)} / ${memLimitMB} MB`} />
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <MiniStat label="Uptime" value={uptime} />
+          <MiniStat label="Ports" value={server.ports?.join(', ') || '—'} mono />
+          <MiniStat label="Disk limit" value={`${server.disk_mb} MB`} />
+          <MiniStat label="CPU limit" value={`${server.cpu_percent}%`} />
+        </div>
+        {!st && (
+          <p className="mt-4 text-xs text-[var(--color-faint)]">
+            {server.status === 'running' ? 'Waiting for metrics from the node agent…' : 'Start the server to see live resource usage.'}
+          </p>
+        )}
+      </Card>
+
+      {/* Details */}
+      <Card className="p-5">
+        <h3 className="mb-3 text-sm font-semibold">Details</h3>
+        <dl className="space-y-2.5 text-sm">
+          <DetailRow label="Game" value={`${server.game} · v${server.version}`} />
+          <DetailRow label="Node" value={server.node_id ? server.node_id.slice(0, 8) + '…' : '—'} />
+          <DetailRow label="Created" value={new Date(server.created_at).toLocaleString()} />
+          {server.started_at && <DetailRow label="Last start" value={new Date(server.started_at).toLocaleString()} />}
+          {server.stopped_at && <DetailRow label="Last stop" value={new Date(server.stopped_at).toLocaleString()} />}
+        </dl>
+        {Object.keys(server.env ?? {}).length > 0 && (
+          <>
+            <h4 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[var(--color-faint)]">Environment</h4>
+            <div className="space-y-1">
+              {Object.entries(server.env).slice(0, 8).map(([k, v]) => (
+                <div key={k} className="mono flex justify-between gap-2 truncate text-xs">
+                  <span className="text-[var(--color-muted)]">{k}</span>
+                  <span className="truncate text-[var(--color-faint)]">{v}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Gauge({ icon, label, value, display }: { icon: React.ReactNode; label: string; value: number; display: string }) {
+  const tone = value > 90 ? 'danger' : value > 70 ? 'warn' : 'ok';
+  const color = tone === 'danger' ? 'var(--color-danger)' : tone === 'warn' ? 'var(--color-warn)' : 'var(--color-accent-bright)';
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between text-sm">
+        <span className="flex items-center gap-1.5 text-[var(--color-muted)]">{icon}{label}</span>
+        <span className="mono font-semibold">{display}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-[var(--color-panel3)]">
+        <div className="h-full rounded-full transition-all duration-700"
+          style={{ width: `${Math.min(100, value)}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="rounded-lg bg-[var(--color-panel2)]/60 px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{label}</div>
+      <div className={`mt-0.5 truncate text-sm font-semibold ${mono ? 'mono' : ''}`}>{value}</div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-[var(--color-faint)]">{label}</dt>
+      <dd className="truncate font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function fmtDuration(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${s % 60}s`;
 }
 
 // ---- Console ---------------------------------------------------------------
@@ -104,11 +267,15 @@ export default function ServerDetail() {
 function ConsoleTab({ server }: { server: Server }) {
   const [lines, setLines] = useState<{ ts: string; line: string }[]>([]);
   const [cmd, setCmd] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+  const [histIdx, setHistIdx] = useState(-1);
   const [connState, setConnState] = useState<'connecting' | 'open' | 'closed' | 'error'>('connecting');
+  const [autoScroll, setAutoScroll] = useState(true);
   const wsRef = useRef<WebSocket | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attemptsRef = useRef(0);
+  const draftRef = useRef('');
 
   const connect = useCallback(() => {
     if (wsRef.current) wsRef.current.close();
@@ -122,16 +289,15 @@ function ConsoleTab({ server }: { server: Server }) {
         if (msg.line !== undefined) {
           setLines((prev) => {
             const next = [...prev, { ts: new Date().toLocaleTimeString(), line: msg.line }];
-            return next.length > 2000 ? next.slice(-2000) : next;
+            return next.length > 3000 ? next.slice(-3000) : next;
           });
         } else if (msg.type === 'error') {
           setLines((prev) => [...prev, { ts: new Date().toLocaleTimeString(), line: `[error] ${msg.message}` }]);
         }
-      } catch { /* ignore non-JSON */ }
+      } catch { /* ignore */ }
     };
     ws.onclose = () => {
       setConnState('closed');
-      // Auto-reconnect with backoff (max ~30s).
       attemptsRef.current += 1;
       const delay = Math.min(30000, 1000 * attemptsRef.current);
       reconnectRef.current = setTimeout(connect, delay);
@@ -148,40 +314,85 @@ function ConsoleTab({ server }: { server: Server }) {
   }, [connect]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [lines]);
+    if (autoScroll) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+  }, [lines, autoScroll]);
 
   const send = () => {
     const line = cmd.trim();
     if (!line || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
     wsRef.current.send(JSON.stringify({ type: 'command', line }));
+    setHistory((h) => [line, ...h.filter((x) => x !== line)].slice(0, 100));
+    setHistIdx(-1);
+    draftRef.current = '';
     setCmd('');
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') { send(); return; }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (history.length === 0) return;
+      if (histIdx === -1) draftRef.current = cmd;
+      const next = Math.min(histIdx + 1, history.length - 1);
+      setHistIdx(next);
+      setCmd(history[next]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (histIdx <= 0) { setHistIdx(-1); setCmd(draftRef.current); }
+      else { const next = histIdx - 1; setHistIdx(next); setCmd(history[next]); }
+    }
+  };
+
+  const copyAll = async () => {
+    try { await navigator.clipboard.writeText(lines.map((l) => `[${l.ts}] ${l.line}`).join('\n')); } catch { /* noop */ }
   };
 
   const stateColor = { connecting: 'warn', open: 'ok', closed: 'muted', error: 'danger' } as const;
 
   return (
-    <Card className="flex h-[600px] flex-col">
-      <div className="flex items-center justify-between border-b border-[var(--color-border)] px-3 py-2">
-        <span className="text-xs text-[var(--color-muted)]">Console — {server.name}</span>
-        <Badge tone={stateColor[connState]}>{connState}</Badge>
+    <Card className="flex h-[640px] flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/50 px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className={`h-2 w-2 rounded-full ${connState === 'open' ? 'bg-[var(--color-ok)] pulse-dot' : 'bg-[var(--color-warn)]'}`} />
+          <span className="text-xs font-medium text-[var(--color-muted)]">{connState === 'open' ? 'Connected' : `Console ${connState}`}</span>
+          {lines.length > 0 && <span className="text-[11px] text-[var(--color-faint)]">{lines.length} lines</span>}
+        </div>
+        <div className="flex items-center gap-1">
+          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
+            <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} className="accent-[var(--color-accent)]" />
+            Auto-scroll
+          </label>
+          <Button variant="ghost" className="btn-sm" onClick={copyAll} title="Copy console output"><IconCopy width={13} height={13} /></Button>
+          <Button variant="ghost" className="btn-sm" onClick={() => setLines([])} title="Clear"><IconTrash width={13} height={13} /></Button>
+        </div>
       </div>
-      <div ref={scrollRef} className="flex-1 overflow-y-auto bg-black/40 p-3 font-mono text-xs leading-5">
-        {lines.length === 0 && <div className="text-[var(--color-muted)]">Waiting for output…</div>}
+      <div ref={scrollRef} onScroll={(e) => {
+        const el = e.currentTarget;
+        setAutoScroll(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
+      }}
+        className="mono flex-1 overflow-y-auto bg-[#070a0f] p-4 text-[12.5px] leading-[1.6]">
+        {lines.length === 0 && (
+          <div className="flex h-full items-center justify-center text-[var(--color-faint)]">
+            {connState === 'open' ? 'Waiting for output…' : 'Connecting to console…'}
+          </div>
+        )}
         {lines.map((l, i) => (
-          <div key={i} className="whitespace-pre-wrap break-all">
-            <span className="text-[var(--color-muted)]">[{l.ts}]</span> {l.line}
+          <div key={i} className="console-line">
+            <span className="select-none text-[#3d4a63]">[{l.ts}]</span>{' '}
+            <span className={l.line.startsWith('[error]') ? 'text-[var(--color-danger)]' : ''}>{l.line}</span>
           </div>
         ))}
       </div>
-      <div className="flex gap-2 border-t border-[var(--color-border)] p-2">
+      <div className="flex gap-2 border-t border-[var(--color-border-soft)] bg-[var(--color-panel2)]/50 p-3">
+        <span className="mono self-center pl-1 text-[var(--color-accent)]">❯</span>
         <Input
           value={cmd}
           onChange={(e) => setCmd(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder={connState === 'open' ? 'Type a command…' : 'Console not connected'}
+          onKeyDown={onKeyDown}
+          placeholder={connState === 'open' ? 'Type a command… (↑ for history)' : 'Console not connected'}
           disabled={connState !== 'open'}
-          className="font-mono"
+          className="mono"
+          autoFocus
         />
         <Button variant="primary" onClick={send} disabled={connState !== 'open'}>Send</Button>
       </div>
@@ -199,6 +410,8 @@ function FilesTab({ server }: { server: Server }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
   const [newFolder, setNewFolder] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const loadDir = useCallback((p: string) => {
     setLoading(true);
@@ -211,14 +424,21 @@ function FilesTab({ server }: { server: Server }) {
 
   useEffect(() => { loadDir('.'); }, [loadDir]);
 
+  const joinPath = (p: string, name: string) => (p === '.' ? name : `${p}/${name}`);
+  const parentOf = (p: string) => {
+    if (!p.includes('/')) return '.';
+    const parts = p.split('/').slice(0, -1);
+    return parts.join('/') || '.';
+  };
+  const crumbs = path === '.' ? [] : path.split('/');
+
   const openFile = async (name: string) => {
-    const p = path === '.' ? name : `${path}/${name}`;
+    const p = joinPath(path, name);
     try {
       const r = await api.get<{ data: { content: string } }>(
         `/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}&read=1`);
-      const text = atob(r.data.content);
       setEditing(p);
-      setEditContent(text);
+      setEditContent(atob(r.data.content));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to read file');
     }
@@ -236,7 +456,7 @@ function FilesTab({ server }: { server: Server }) {
   };
 
   const deleteEntry = async (name: string) => {
-    const p = path === '.' ? name : `${path}/${name}`;
+    const p = joinPath(path, name);
     if (!window.confirm(`Delete ${p}?`)) return;
     try {
       await api.del(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}`);
@@ -248,9 +468,8 @@ function FilesTab({ server }: { server: Server }) {
 
   const createFolder = async () => {
     if (!newFolder.trim()) return;
-    const p = path === '.' ? newFolder.trim() : `${path}/${newFolder.trim()}`;
     try {
-      await api.post(`/api/v1/servers/${server.id}/files/mkdir?path=${encodeURIComponent(p)}`);
+      await api.post(`/api/v1/servers/${server.id}/files/mkdir?path=${encodeURIComponent(joinPath(path, newFolder.trim()))}`);
       setNewFolder('');
       loadDir(path);
     } catch (e) {
@@ -258,71 +477,120 @@ function FilesTab({ server }: { server: Server }) {
     }
   };
 
+  const uploadFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setUploading(true);
+    setError('');
+    try {
+      const buf = await f.arrayBuffer();
+      let bin = '';
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const b64 = btoa(unescape(encodeURIComponent(bin)));
+      await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, f.name))}`, { content: b64 });
+      loadDir(path);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  };
+
   const download = (name: string) => {
-    const p = path === '.' ? name : `${path}/${name}`;
+    const p = joinPath(path, name);
     window.open(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}&download=1`, '_blank');
   };
 
   if (editing !== null) {
     return (
-      <Card className="p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="font-mono text-sm">{editing}</span>
+      <Card className="overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-4 py-3">
+          <span className="mono flex items-center gap-2 text-sm"><IconEdit width={14} height={14} className="text-[var(--color-accent)]" />{editing}</span>
           <div className="flex gap-2">
             <Button onClick={() => setEditing(null)}>Cancel</Button>
             <Button variant="primary" onClick={saveFile}>Save</Button>
           </div>
         </div>
-        <textarea
-          value={editContent}
-          onChange={(e) => setEditContent(e.target.value)}
-          className="h-[500px] w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-3 font-mono text-xs"
-          spellCheck={false}
-        />
+        <Textarea value={editContent} onChange={(e) => setEditContent(e.target.value)}
+          className="h-[540px] resize-none rounded-none border-0 text-[13px]" spellCheck={false} />
       </Card>
     );
   }
 
   return (
-    <Card>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)] p-3">
-        <Button variant="ghost" onClick={() => {
-          const parent = path.includes('/') ? path.split('/').slice(0, -1).join('/') || '.' : '.';
-          loadDir(parent);
-        }}>↑ Up</Button>
-        <span className="font-mono text-sm text-[var(--color-muted)]">/{path}</span>
-        <div className="ml-auto flex gap-2">
-          <Input placeholder="new folder" value={newFolder} onChange={(e) => setNewFolder(e.target.value)} className="w-36" />
-          <Button onClick={createFolder}>+ Folder</Button>
+    <Card className="overflow-hidden">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-3">
+        <Button variant="ghost" className="btn-sm" onClick={() => loadDir(parentOf(path))} disabled={path === '.'}>
+          ↑ Up
+        </Button>
+        {/* Breadcrumb */}
+        <nav className="mono flex items-center gap-1 text-sm">
+          <button onClick={() => loadDir('.')} className={`hover:text-[var(--color-accent)] ${path === '.' ? 'text-[var(--color-text)]' : 'text-[var(--color-muted)]'}`}>root</button>
+          {crumbs.map((c, i) => {
+            const p = crumbs.slice(0, i + 1).join('/');
+            return (
+              <span key={p} className="flex items-center gap-1">
+                <IconChevronRight width={12} height={12} className="text-[var(--color-faint)]" />
+                <button onClick={() => loadDir(p)} className="hover:text-[var(--color-accent)]">{c}</button>
+              </span>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <Input placeholder="new folder" value={newFolder} onChange={(e) => setNewFolder(e.target.value)}
+            className="w-36" onKeyDown={(e) => e.key === 'Enter' && createFolder()} />
+          <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> Folder</Button>
+          <Button className="btn-sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
+            <IconUpload width={13} height={13} /> {uploading ? 'Uploading…' : 'Upload'}
+          </Button>
+          <input ref={fileInput} type="file" className="hidden" onChange={uploadFile} />
         </div>
       </div>
-      {error && <div className="p-3"><ErrorBox message={error} /></div>}
+
+      {error && <div className="px-4 pt-3"><ErrorBox message={error} /></div>}
       {loading ? <div className="p-6"><Loading /></div> : (
         <table className="w-full text-sm">
           <tbody>
-            {entries.map((e) => (
-              <tr key={e.name} className="border-b border-[var(--color-border)]/50 hover:bg-[var(--color-panel2)]">
-                <td className="px-4 py-2">
+            {[...entries].sort((a, b) => Number(b.is_dir) - Number(a.is_dir) || a.name.localeCompare(b.name)).map((e) => (
+              <tr key={e.name} className="border-b border-[var(--color-border-soft)]/60 transition-colors hover:bg-[var(--color-panel2)]/50">
+                <td className="td w-full">
                   {e.is_dir ? (
-                    <button className="text-[var(--color-accent)] hover:underline" onClick={() => loadDir(path === '.' ? e.name : `${path}/${e.name}`)}>
-                      📁 {e.name}/
+                    <button className="flex items-center gap-2.5 text-[var(--color-accent-bright)] hover:underline"
+                      onClick={() => loadDir(joinPath(path, e.name))}>
+                      <IconFolder width={16} height={16} className="text-[var(--color-warn)]" />
+                      <span>{e.name}/</span>
                     </button>
                   ) : (
-                    <button className="hover:text-[var(--color-accent)]" onClick={() => openFile(e.name)}>{e.name}</button>
+                    <button className="flex items-center gap-2.5 hover:text-[var(--color-accent-bright)]"
+                      onClick={() => openFile(e.name)}>
+                      <IconFile width={16} height={16} className="text-[var(--color-faint)]" />
+                      <span>{e.name}</span>
+                    </button>
                   )}
                 </td>
-                <td className="px-4 py-2 text-right text-xs text-[var(--color-muted)]">
+                <td className="td w-28 text-right text-xs text-[var(--color-muted)]">
                   {e.is_dir ? '—' : formatSize(e.size)}
                 </td>
-                <td className="px-4 py-2 text-right">
+                <td className="td w-24 text-right text-xs text-[var(--color-faint)]">
+                  {e.is_dir ? '' : new Date(e.modified * 1000).toLocaleDateString()}
+                </td>
+                <td className="td w-44">
                   <div className="flex justify-end gap-1">
-                    {!e.is_dir && <Button variant="ghost" onClick={() => download(e.name)}>Download</Button>}
-                    <Button variant="ghost" onClick={() => deleteEntry(e.name)}>Delete</Button>
+                    {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => download(e.name)} title="Download"><IconDownload width={13} height={13} /></Button>}
+                    {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => openFile(e.name)} title="Edit"><IconEdit width={13} height={13} /></Button>}
+                    <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => deleteEntry(e.name)} title="Delete"><IconTrash width={13} height={13} /></Button>
                   </div>
                 </td>
               </tr>
             ))}
-            {entries.length === 0 && <tr><td className="px-4 py-8 text-center text-[var(--color-muted)]">Empty directory</td></tr>}
+            {entries.length === 0 && (
+              <tr><td className="px-4 py-10 text-center text-[var(--color-faint)]">This directory is empty</td></tr>
+            )}
           </tbody>
         </table>
       )}
@@ -339,7 +607,7 @@ function formatSize(n: number): string {
 
 // ---- Backups ---------------------------------------------------------------
 
-function BackupsTab({ server, onChanged }: { server: Server; onChanged: () => void }) {
+function BackupsTab({ server }: { server: Server }) {
   const [backups, setBackups] = useState<Backup[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -351,7 +619,6 @@ function BackupsTab({ server, onChanged }: { server: Server; onChanged: () => vo
   }, [server.id]);
 
   useEffect(load, [load]);
-  // Poll while a backup is in progress.
   useEffect(() => {
     if (!backups?.some((b) => b.status === 'creating' || b.status === 'restoring')) return;
     const t = setInterval(load, 3000);
@@ -363,7 +630,6 @@ function BackupsTab({ server, onChanged }: { server: Server; onChanged: () => vo
     try {
       await api.post(`/api/v1/servers/${server.id}/backups`, {});
       load();
-      onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Backup failed');
     } finally {
@@ -397,40 +663,37 @@ function BackupsTab({ server, onChanged }: { server: Server; onChanged: () => vo
   if (!backups) return <Loading />;
 
   return (
-    <Card>
-      <div className="flex items-center justify-between border-b border-[var(--color-border)] p-3">
-        <span className="text-sm text-[var(--color-muted)]">Backups</span>
-        <Button variant="primary" onClick={create} disabled={busy === 'create'}>
+    <Card className="overflow-hidden">
+      <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-3">
+        <span className="text-sm font-medium">Backups</span>
+        <Button variant="primary" className="btn-sm" onClick={create} disabled={!!busy}>
           {busy === 'create' ? 'Creating…' : 'Create backup'}
         </Button>
       </div>
-      {error && <div className="p-3"><ErrorBox message={error} /></div>}
+      {error && <div className="px-4 pt-3"><ErrorBox message={error} /></div>}
       {backups.length === 0 ? (
         <Empty title="No backups" hint="Create a backup to snapshot the server's files" />
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[var(--color-border)] text-left text-xs text-[var(--color-muted)]">
-              <th className="px-4 py-2">Name</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">Size</th>
-              <th className="px-4 py-2">Created</th>
-              <th className="px-4 py-2"></th>
+            <tr>
+              <th className="th">Name</th><th className="th">Status</th><th className="th">Size</th>
+              <th className="th">Created</th><th className="th"></th>
             </tr>
           </thead>
           <tbody>
             {backups.map((b) => (
-              <tr key={b.id} className="border-b border-[var(--color-border)]/50">
-                <td className="px-4 py-2">{b.name}</td>
-                <td className="px-4 py-2"><Badge tone={b.status === 'ready' ? 'ok' : b.status === 'failed' ? 'danger' : 'info'}>{b.status}</Badge></td>
-                <td className="px-4 py-2 text-[var(--color-muted)]">{b.size_bytes ? formatSize(b.size_bytes) : '—'}</td>
-                <td className="px-4 py-2 text-[var(--color-muted)]">{new Date(b.created_at).toLocaleString()}</td>
-                <td className="px-4 py-2 text-right">
+              <tr key={b.id} className="hover:bg-[var(--color-panel2)]/50">
+                <td className="td font-medium">{b.name}</td>
+                <td className="td"><Badge tone={statusTone(b.status)}>{b.status}</Badge></td>
+                <td className="td text-[var(--color-muted)]">{b.size_bytes ? formatSize(b.size_bytes) : '—'}</td>
+                <td className="td text-[var(--color-muted)]">{new Date(b.created_at).toLocaleString()}</td>
+                <td className="td">
                   <div className="flex justify-end gap-1">
                     {b.status === 'ready' && (
-                      <Button variant="ghost" disabled={!!busy} onClick={() => restore(b)}>Restore</Button>
+                      <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => restore(b)}>Restore</Button>
                     )}
-                    <Button variant="ghost" onClick={() => remove(b)}>Delete</Button>
+                    <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => remove(b)}><IconTrash width={13} height={13} /></Button>
                   </div>
                 </td>
               </tr>
@@ -448,46 +711,54 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   const [name, setName] = useState(server.name);
   const [description, setDescription] = useState(server.description);
   const [memory, setMemory] = useState(String(server.memory_mb));
-  const [msg, setMsg] = useState('');
+  const [envText, setEnvText] = useState(JSON.stringify(server.env ?? {}, null, 2));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const save = async () => {
+  const save = async (e?: FormEvent) => {
+    e?.preventDefault();
     setBusy(true);
-    setMsg('');
+    setMsg(null);
     try {
+      let env: Record<string, string> | undefined;
+      try { env = JSON.parse(envText); } catch { throw new Error('Environment must be valid JSON'); }
       await api.patch(`/api/v1/servers/${server.id}`, {
-        name, description, memory_mb: parseInt(memory, 10),
+        name, description, memory_mb: parseInt(memory, 10), env,
       });
-      setMsg('Saved');
+      setMsg({ ok: true, text: 'Saved' });
       onSaved();
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Save failed');
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Save failed' });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Card className="max-w-lg p-6">
-      <h3 className="mb-4 text-sm font-medium">General</h3>
-      <div className="space-y-3">
-        <div>
-          <label className="mb-1 block text-xs text-[var(--color-muted)]">Name</label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card className="p-5">
+        <h3 className="mb-4 text-sm font-semibold">General</h3>
+        <form onSubmit={save} className="space-y-3.5">
+          <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
+          <Field label="Description"><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+          <Field label="Memory (MB)" hint="Applied on next start/restart">
+            <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
+          </Field>
+          <div className="flex items-center gap-3 pt-1">
+            <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
+            {msg && (msg.ok ? <SuccessBox message={msg.text} /> : <ErrorBox message={msg.text} />)}
+          </div>
+        </form>
+      </Card>
+
+      <Card className="p-5">
+        <h3 className="mb-1 text-sm font-semibold">Environment variables</h3>
+        <p className="mb-3 text-xs text-[var(--color-faint)]">JSON object passed to the server process. Changes apply on next start.</p>
+        <Textarea value={envText} onChange={(e) => setEnvText(e.target.value)} className="h-56 text-[12.5px]" spellCheck={false} />
+        <div className="mt-3 flex items-center gap-2 text-xs text-[var(--color-faint)]">
+          <IconClock width={13} height={13} /> Restart the server for env changes to take effect.
         </div>
-        <div>
-          <label className="mb-1 block text-xs text-[var(--color-muted)]">Description</label>
-          <Input value={description} onChange={(e) => setDescription(e.target.value)} />
-        </div>
-        <div>
-          <label className="mb-1 block text-xs text-[var(--color-muted)]">Memory (MB)</label>
-          <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
-        </div>
-        <div className="flex items-center gap-3 pt-2">
-          <Button variant="primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
-          {msg && <span className={`text-sm ${msg === 'Saved' ? 'text-[var(--color-ok)]' : 'text-[var(--color-danger)]'}`}>{msg}</span>}
-        </div>
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

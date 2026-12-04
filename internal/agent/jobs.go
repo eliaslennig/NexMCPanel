@@ -118,14 +118,15 @@ func (a *Agent) jobInstall(ctx context.Context, job *agentprotocol.Job) error {
 	a.reportStatus(spec.ID, "installing", "")
 	a.reportProgress(job.ID, 5, "preparing directory")
 
-	if len(spec.InstallSteps) == 0 {
-		return errors.New("template has no install steps")
-	}
-	if err := runInstallSteps(ctx, dir, spec.InstallSteps, spec.Env, func(pct int, msg string) {
-		a.reportProgress(job.ID, pct, msg)
-	}); err != nil {
-		a.reportStatus(spec.ID, "error", "")
-		return err
+	// Image-based templates (e.g. itzg/*, lloesche/*) ship a ready server in
+	// the image and have no install steps; the bind-mounted dir is enough.
+	if len(spec.InstallSteps) > 0 {
+		if err := runInstallSteps(ctx, dir, spec.InstallSteps, spec.Env, func(pct int, msg string) {
+			a.reportProgress(job.ID, pct, msg)
+		}); err != nil {
+			a.reportStatus(spec.ID, "error", "")
+			return err
+		}
 	}
 
 	a.reportProgress(job.ID, 95, "install complete")
@@ -161,6 +162,7 @@ func containerSpec(spec *agentprotocol.ServerSpec, dir string) *runtime.Spec {
 		MemoryMB:   memMB,
 		CPUPercent: spec.CPUPercent,
 		Ports:      ports,
+		UDPPorts:   spec.UDPPorts,
 		Command:    spec.Startup,
 	}
 }

@@ -571,9 +571,10 @@ func (d *deps) buildServerSpec(ctx context.Context, s *serverView) (*agentprotoc
 	}
 	var image, startup string
 	var installSteps []byte
+	var udpPorts []int32
 	err := d.pool.QueryRow(ctx,
-		`SELECT image, startup, install_steps FROM templates WHERE id=$1`, s.TemplateID).
-		Scan(&image, &startup, &installSteps)
+		`SELECT image, startup, install_steps, udp_ports FROM templates WHERE id=$1`, s.TemplateID).
+		Scan(&image, &startup, &installSteps, &udpPorts)
 	if err != nil {
 		return nil, fmt.Errorf("template lookup: %w", err)
 	}
@@ -601,7 +602,8 @@ func (d *deps) buildServerSpec(ctx context.Context, s *serverView) (*agentprotoc
 		DiskMB: s.DiskMB, Ports: s.Ports,
 		Startup: startup, Image: image, Dir: "",
 		ContainerID: "", InstallSteps: steps, WorkDir: "/data",
-		Env: env,
+		UDPPorts: intSlice(udpPorts),
+		Env:      env,
 	}, nil
 }
 
@@ -753,6 +755,40 @@ func (d *deps) handleFileOp(w http.ResponseWriter, r *http.Request, op string) {
 	default:
 		WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 	}
+}
+
+// ---- stats ------------------------------------------------------------------
+
+// handleServerStats returns the latest agent-reported resource usage plus the
+// server's lifecycle state. Used by the panel overview tab.
+func (d *deps) handleServerStats(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "viewer")
+	if !ok {
+		return
+	}
+	out := map[string]any{
+		"status": s.Status, "ports": s.Ports,
+	}
+	var containerID string
+	_ = d.pool.QueryRow(r.Context(),
+		`SELECT COALESCE(container_id,'') FROM servers WHERE id=$1`, s.ID).Scan(&containerID)
+	out["container_id"] = containerID
+	if st, ok := d.hub.LatestServerStats(s.ID); ok {
+		out["stats"] = st
+	}
+	WriteJSON(w, http.StatusOK, out)
+}
+
+// intSlice converts a pgx int32 slice (e.g. INTEGER[]) to []int.
+func intSlice(in []int32) []int {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]int, len(in))
+	for i, v := range in {
+		out[i] = int(v)
+	}
+	return out
 }
 
 // ---- helpers used by other handler files ------------------------------------

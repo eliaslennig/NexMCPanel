@@ -1,72 +1,130 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
-import { Badge, Card, Empty, ErrorBox, Loading, PageHeader } from '../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader } from '../components/ui';
+import {
+  IconActivity, IconCpu, IconGamepad, IconMemory, IconNode, IconPlus, IconServer,
+} from '../components/icons';
 
 interface Dash {
   servers: { total: number; running: number; stopped: number; installing: number; unhealthy: number };
   nodes: { total: number; online: number; offline: number };
   recent_jobs: { id: string; type: string; status: string; created_at: string; server_id?: string }[];
+  recent_servers: { id: string; name: string; game: string; version: string; status: string; updated_at: string }[];
   activity: { action: string; resource_id?: string; created_at: string }[];
+}
+
+function StatCard({ icon, label, value, sub, tone }: {
+  icon: ReactNode; label: string; value: ReactNode; sub?: string; tone?: string;
+}) {
+  return (
+    <Card className="card-hover relative overflow-hidden p-4">
+      <div className="absolute -right-3 -top-3 opacity-[0.07]">{icon}</div>
+      <div className="flex items-center gap-2 text-[var(--color-muted)]">
+        <span className="text-[var(--color-accent)]">{icon}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider">{label}</span>
+      </div>
+      <div className={`mt-2 text-[1.7rem] font-bold leading-none tracking-tight ${tone ?? ''}`}>{value}</div>
+      {sub && <div className="mt-1.5 text-xs text-[var(--color-faint)]">{sub}</div>}
+    </Card>
+  );
 }
 
 export default function Dashboard() {
   const [data, setData] = useState<Dash | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = () => {
     api.get<{ data: Dash }>('/api/v1/dashboard')
       .then((r) => setData(r.data))
       .catch((e) => setError(e.message));
+  };
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 15000);
+    return () => clearInterval(t);
   }, []);
 
   if (error) return <ErrorBox message={error} />;
   if (!data) return <Loading />;
 
-  const stat = (label: string, value: ReactNode, tone = '') => (
-    <Card className="p-4">
-      <div className="text-sm text-[var(--color-muted)]">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold ${tone}`}>{value}</div>
-    </Card>
-  );
+  const s = data.servers;
+  const runningPct = s.total ? Math.round((s.running / s.total) * 100) : 0;
 
   return (
-    <div>
-      <PageHeader title="Overview" subtitle="Infrastructure at a glance" />
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {stat('Total servers', data.servers.total)}
-        {stat('Running', data.servers.running, 'text-[var(--color-ok)]')}
-        {stat('Stopped', data.servers.stopped)}
-        {stat('Unhealthy', data.servers.unhealthy, data.servers.unhealthy ? 'text-[var(--color-danger)]' : '')}
-        {stat('Nodes online', `${data.nodes.online}/${data.nodes.total}`)}
+    <div className="fade-in">
+      <PageHeader
+        title="Overview"
+        subtitle="Live infrastructure status"
+        actions={<Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> New server</Button></Link>}
+      />
+
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <StatCard icon={<IconGamepad width={22} height={22} />} label="Servers" value={s.total}
+          sub={`${s.running} running · ${runningPct}% uptime`} />
+        <StatCard icon={<IconServer width={22} height={22} />} label="Running" value={s.running} tone="text-[var(--color-ok)]" />
+        <StatCard icon={<IconActivity width={22} height={22} />} label="Stopped" value={s.stopped} />
+        <StatCard icon={<IconCpu width={22} height={22} />} label="Installing" value={s.installing} tone={s.installing ? 'text-[var(--color-accent-bright)]' : ''} />
+        <StatCard icon={<IconNode width={22} height={22} />} label="Nodes" value={`${data.nodes.online}/${data.nodes.total}`}
+          sub={data.nodes.offline ? `${data.nodes.offline} offline` : 'all connected'}
+          tone={data.nodes.offline ? 'text-[var(--color-warn)]' : 'text-[var(--color-ok)]'} />
+        <StatCard icon={<IconMemory width={22} height={22} />} label="Unhealthy" value={s.unhealthy}
+          tone={s.unhealthy ? 'text-[var(--color-danger)]' : ''} />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Card className="p-4">
-          <h3 className="mb-3 text-sm font-medium text-[var(--color-muted)]">Recent jobs</h3>
-          {data.recent_jobs.length === 0 ? (
-            <Empty title="No jobs yet" hint="Create a server to see activity" />
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        {/* Recent servers */}
+        <Card className="lg:col-span-2">
+          <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-3.5">
+            <h3 className="text-sm font-semibold">Game servers</h3>
+            <Link to="/servers" className="text-xs font-medium text-[var(--color-accent)] hover:underline">View all</Link>
+          </div>
+          {data.recent_servers.length === 0 ? (
+            <Empty title="No servers yet"
+              hint="Create your first game server — it takes about a minute."
+              action={<Link to="/servers"><Button variant="primary" className="btn-sm"><IconPlus width={13} height={13} /> Create server</Button></Link>} />
           ) : (
-            <ul className="space-y-2">
-              {data.recent_jobs.slice(0, 8).map((j) => (
-                <li key={j.id} className="flex items-center justify-between text-sm">
-                  <span className="font-mono text-xs">{j.type}</span>
-                  <Badge tone={j.status === 'succeeded' ? 'ok' : j.status === 'failed' ? 'danger' : 'info'}>{j.status}</Badge>
+            <ul className="divide-y divide-[var(--color-border-soft)]">
+              {data.recent_servers.map((srv) => (
+                <li key={srv.id}>
+                  <Link to={`/servers/${srv.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-[var(--color-panel2)]/60">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-panel3)] text-[var(--color-accent)]">
+                      <IconGamepad width={17} height={17} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{srv.name}</div>
+                      <div className="text-xs text-[var(--color-faint)]">{srv.game} · v{srv.version}</div>
+                    </div>
+                    <Badge tone={srv.status === 'running' ? 'ok' : srv.status === 'stopped' ? 'muted' : srv.status === 'error' || srv.status === 'crashed' ? 'danger' : 'info'}>
+                      {srv.status}
+                    </Badge>
+                    <span className="hidden w-28 text-right text-xs text-[var(--color-faint)] sm:block">
+                      {new Date(srv.updated_at).toLocaleString()}
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
         </Card>
-        <Card className="p-4">
-          <h3 className="mb-3 text-sm font-medium text-[var(--color-muted)]">Recent activity</h3>
+
+        {/* Activity feed */}
+        <Card>
+          <div className="flex items-center gap-2 border-b border-[var(--color-border-soft)] px-5 py-3.5">
+            <IconActivity width={15} height={15} className="text-[var(--color-accent)]" />
+            <h3 className="text-sm font-semibold">Recent activity</h3>
+          </div>
           {data.activity.length === 0 ? (
             <Empty title="No activity yet" />
           ) : (
-            <ul className="space-y-2">
-              {data.activity.slice(0, 8).map((e, i) => (
-                <li key={i} className="flex items-center justify-between text-sm">
-                  <span className="font-mono text-xs">{e.action}</span>
-                  <span className="text-xs text-[var(--color-muted)]">{new Date(e.created_at).toLocaleString()}</span>
+            <ul className="max-h-[380px] divide-y divide-[var(--color-border-soft)] overflow-y-auto">
+              {data.activity.slice(0, 15).map((e, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                  <div className="min-w-0">
+                    <div className="mono truncate text-xs font-medium">{e.action}</div>
+                    {e.resource_id && <div className="mono truncate text-[10px] text-[var(--color-faint)]">{e.resource_id}</div>}
+                  </div>
+                  <span className="shrink-0 text-[11px] text-[var(--color-faint)]">{new Date(e.created_at).toLocaleTimeString()}</span>
                 </li>
               ))}
             </ul>
@@ -74,11 +132,38 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="mt-6">
-        <Link to="/servers" className="text-sm text-[var(--color-accent)] hover:underline">
-          Manage game servers →
-        </Link>
-      </div>
+      {/* Recent jobs */}
+      <Card className="mt-4">
+        <div className="border-b border-[var(--color-border-soft)] px-5 py-3.5">
+          <h3 className="text-sm font-semibold">Recent jobs</h3>
+        </div>
+        {data.recent_jobs.length === 0 ? (
+          <Empty title="No jobs yet" hint="Server installs, backups and lifecycle actions appear here" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="th">Job</th>
+                  <th className="th">Type</th>
+                  <th className="th">Status</th>
+                  <th className="th">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.recent_jobs.slice(0, 8).map((j) => (
+                  <tr key={j.id} className="hover:bg-[var(--color-panel2)]/50">
+                    <td className="td mono text-xs text-[var(--color-faint)]">{j.id.slice(0, 8)}</td>
+                    <td className="td mono text-xs">{j.type}</td>
+                    <td className="td"><Badge tone={j.status === 'succeeded' ? 'ok' : j.status === 'failed' ? 'danger' : 'info'}>{j.status}</Badge></td>
+                    <td className="td text-xs text-[var(--color-muted)]">{new Date(j.created_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
