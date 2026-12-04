@@ -62,6 +62,7 @@ func main() {
 
 	sessions := auth.NewSessionStore(pool)
 	hub := nodes.NewHub(pool)
+	api.StartBackupScheduler(ctx, pool)
 
 	if *withScheduler {
 		go scheduler.Run(ctx, pool, hub)

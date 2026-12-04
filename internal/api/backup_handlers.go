@@ -68,16 +68,21 @@ func (d *deps) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Name string `json:"name"`
+		Name      string `json:"name"`
+		WorldOnly bool   `json:"world_only"`
 	}
 	_ = DecodeJSON(r, &req)
 	if req.Name == "" {
 		req.Name = "backup-" + time.Now().UTC().Format("20060102-150405")
+		if req.WorldOnly {
+			req.Name += "-world"
+		}
 	}
 	if len(req.Name) > 128 {
 		WriteError(w, http.StatusBadRequest, "name too long")
 		return
 	}
+	params := map[string]string{"backup_id": ""}
 	var backupID string
 	err := d.pool.QueryRow(r.Context(),
 		`INSERT INTO backups (server_id, name, status, created_by)
@@ -87,8 +92,12 @@ func (d *deps) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to create backup record")
 		return
 	}
+	params["backup_id"] = backupID
+	if req.WorldOnly {
+		params["world_only"] = "1"
+	}
 	job, err := d.enqueueServerJob(r.Context(), jobs.TypeBackupCreate, s.ID, s.NodeID,
-		auth.FromContext(r.Context()).UserID, map[string]string{"backup_id": backupID})
+		auth.FromContext(r.Context()).UserID, params)
 	if err != nil {
 		_, _ = d.pool.Exec(r.Context(), `UPDATE backups SET status='failed', error='enqueue failed' WHERE id=$1`, backupID)
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue backup job")

@@ -38,7 +38,7 @@ func (a *Agent) backupCreateJob(ctx context.Context, job *agentprotocol.Job) (an
 	if backupID == "" {
 		backupID = job.ID
 	}
-	res, err := a.createBackup(ctx, spec.ID, dir, backupID, func(pct int, msg string) {
+	res, err := a.createBackup(ctx, spec.ID, dir, backupID, job.Params["world_only"] == "1", func(pct int, msg string) {
 		a.reportProgress(job.ID, pct, msg)
 	})
 	if err != nil {
@@ -77,8 +77,31 @@ func (a *Agent) backupRestoreJob(ctx context.Context, job *agentprotocol.Job) er
 	})
 }
 
+// worldIncludeRoots returns the top-level entries a world-only backup keeps:
+// the level world directory plus player list files.
+func worldIncludeRoots(serverDir string) map[string]bool {
+	level := "world"
+	if data, err := os.ReadFile(filepath.Join(serverDir, "server.properties")); err == nil {
+		for _, line := range strings.Split(string(data), "\n") {
+			line = strings.TrimSpace(line)
+			if strings.HasPrefix(line, "level-name=") {
+				if v := strings.TrimSpace(strings.TrimPrefix(line, "level-name=")); v != "" {
+					level = v
+				}
+				break
+			}
+		}
+	}
+	roots := map[string]bool{level: true}
+	for _, f := range []string{"ops.json", "whitelist.json", "usercache.json", "banned-players.json", "banned-ips.json"} {
+		roots[f] = true
+	}
+	return roots
+}
+
 // createBackup tars.gz the server directory into the agent backups dir.
-func (a *Agent) createBackup(ctx context.Context, serverID, serverDir, backupID string, progress func(int, string)) (*backupResult, error) {
+// When worldOnly is set, only the world directory and player lists are stored.
+func (a *Agent) createBackup(ctx context.Context, serverID, serverDir, backupID string, worldOnly bool, progress func(int, string)) (*backupResult, error) {
 	if backupID == "" {
 		return nil, errors.New("backup id required")
 	}
@@ -97,6 +120,11 @@ func (a *Agent) createBackup(ctx context.Context, serverID, serverDir, backupID 
 	gw := gzip.NewWriter(mw)
 	tw := tar.NewWriter(gw)
 
+	var include map[string]bool
+	if worldOnly {
+		include = worldIncludeRoots(serverDir)
+	}
+
 	err = filepath.WalkDir(serverDir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -110,6 +138,15 @@ func (a *Agent) createBackup(ctx context.Context, serverID, serverDir, backupID 
 		}
 		if rel == "." {
 			return nil
+		}
+		if include != nil {
+			top := strings.SplitN(filepath.ToSlash(rel), "/", 2)[0]
+			if !include[top] {
+				if d.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
 		}
 		// Never follow symlinks out of the tree.
 		info, err := d.Info()

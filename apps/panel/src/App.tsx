@@ -9,6 +9,7 @@ import Setup from './pages/Setup';
 import Dashboard from './pages/Dashboard';
 import Servers from './pages/Servers';
 import ServerDetail from './pages/ServerDetail';
+import Networks from './pages/Networks';
 import Nodes from './pages/Nodes';
 import Templates from './pages/Templates';
 import Activity from './pages/Activity';
@@ -62,6 +63,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="servers" element={<Servers />} />
         <Route path="servers/:id" element={<ServerDetail />} />
+        <Route path="networks" element={<Networks />} />
         <Route path="nodes" element={<Nodes />} />
         <Route path="templates" element={<Templates />} />
         <Route path="users" element={<Users />} />

@@ -357,5 +357,3 @@ func (d *deps) handleRevokeServerAccess(w http.ResponseWriter, r *http.Request) 
 		map[string]any{"user": userID})
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }
-
-

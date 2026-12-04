@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, ThemeToggle } from './ui';
 import {
-  IconActivity, IconDashboard, IconGamepad, IconLogout, IconNode,
+  IconActivity, IconDashboard, IconGamepad, IconLogout, IconNetwork, IconNode,
   IconSettings, IconTemplate, IconUsers,
 } from './icons';
 
@@ -10,6 +10,7 @@ const nav = [
   { to: '/', label: 'Overview', icon: IconDashboard, end: true, section: 'manage' },
   { to: '/servers', label: 'Minecraft Servers', icon: IconGamepad, section: 'manage' },
   { to: '/nodes', label: 'Nodes', icon: IconNode, section: 'manage' },
+  { to: '/networks', label: 'Networks', icon: IconNetwork, section: 'manage' },
   { to: '/templates', label: 'Server Types', icon: IconTemplate, section: 'manage' },
   { to: '/users', label: 'User Accounts', icon: IconUsers, section: 'system', adminOnly: true },
   { to: '/activity', label: 'Activity', icon: IconActivity, section: 'system' },

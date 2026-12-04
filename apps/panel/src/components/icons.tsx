@@ -28,6 +28,7 @@ import {
   Mail,
   MemoryStick,
   Moon,
+  Network,
   Play,
   Plus,
   RotateCcw,
@@ -36,10 +37,12 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Square,
   SquarePen,
   SquareTerminal,
   Sun,
+  Zap,
   Terminal,
   Trash2,
   Upload,
@@ -56,6 +59,7 @@ export const IconTemplate = LayoutTemplate;
 export const IconUsers = Users;
 export const IconActivity = Activity;
 export const IconSettings = Settings;
+export const IconSliders = SlidersHorizontal;
 export const IconPlus = Plus;
 export const IconPlay = Play;
 export const IconStop = Square;
@@ -75,6 +79,7 @@ export const IconCheck = Check;
 export const IconX = X;
 export const IconChevronRight = ChevronRight;
 export const IconChevronLeft = ChevronLeft;
+export const IconNetwork = Network;
 export const IconChevronDown = ChevronDown;
 export const IconClock = Clock;
 export const IconKey = KeyRound;
@@ -93,5 +98,6 @@ export const IconLock = Lock;
 export const IconUser = User;
 export const IconEyeOff = EyeOff;
 export const IconSun = Sun;
+export const IconBolt = Zap;
 export const IconMoon = Moon;
 export const IconBackups = Archive;

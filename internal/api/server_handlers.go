@@ -21,30 +21,35 @@ import (
 )
 
 type serverView struct {
-	ID          string            `json:"id"`
-	NodeID      string            `json:"node_id,omitempty"`
-	OwnerID     string            `json:"owner_id"`
-	Name        string            `json:"name"`
-	Description string            `json:"description"`
-	Game        string            `json:"game"`
-	Version     string            `json:"version"`
-	Status      string            `json:"status"`
-	MemoryMB    int               `json:"memory_mb"`
-	MemoryMinMB int               `json:"memory_min_mb"`
-	CPUPercent  int               `json:"cpu_percent"`
-	DiskMB      int               `json:"disk_mb"`
-	Ports       []int             `json:"ports"`
-	Env         map[string]string `json:"env"`
-	TemplateID  string            `json:"template_id,omitempty"`
-	CreatedAt   time.Time         `json:"created_at"`
-	UpdatedAt   time.Time         `json:"updated_at"`
-	StartedAt   *time.Time        `json:"started_at,omitempty"`
-	StoppedAt   *time.Time        `json:"stopped_at,omitempty"`
+	ID                string            `json:"id"`
+	NodeID            string            `json:"node_id,omitempty"`
+	OwnerID           string            `json:"owner_id"`
+	Name              string            `json:"name"`
+	Description       string            `json:"description"`
+	Game              string            `json:"game"`
+	Version           string            `json:"version"`
+	Status            string            `json:"status"`
+	MemoryMB          int               `json:"memory_mb"`
+	MemoryMinMB       int               `json:"memory_min_mb"`
+	CPUPercent        int               `json:"cpu_percent"`
+	DiskMB            int               `json:"disk_mb"`
+	Ports             []int             `json:"ports"`
+	Env               map[string]string `json:"env"`
+	TemplateID        string            `json:"template_id,omitempty"`
+	Network           string            `json:"network"`
+	BackupIntervalMin int               `json:"backup_interval_min"`
+	BackupKeep        int               `json:"backup_keep"`
+	BackupWorldOnly   bool              `json:"backup_world_only"`
+	CreatedAt         time.Time         `json:"created_at"`
+	UpdatedAt         time.Time         `json:"updated_at"`
+	StartedAt         *time.Time        `json:"started_at,omitempty"`
+	StoppedAt         *time.Time        `json:"stopped_at,omitempty"`
 }
 
 const serverColumns = `id, COALESCE(node_id::text,''), owner_id, name, description,
 	game, version, status, memory_mb, memory_min_mb, cpu_percent, disk_mb, ports, env,
-	COALESCE(template_id::text,''), created_at, updated_at, started_at, stopped_at`
+	COALESCE(template_id::text,''), network, backup_interval_min, backup_keep, backup_world_only,
+	created_at, updated_at, started_at, stopped_at`
 
 func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
 	s := &serverView{}
@@ -52,7 +57,8 @@ func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
 	var envJSON []byte
 	err := row.Scan(&s.ID, &s.NodeID, &s.OwnerID, &s.Name, &s.Description,
 		&s.Game, &s.Version, &s.Status, &s.MemoryMB, &s.MemoryMinMB, &s.CPUPercent, &s.DiskMB,
-		&ports, &envJSON, &s.TemplateID, &s.CreatedAt, &s.UpdatedAt, &s.StartedAt, &s.StoppedAt)
+		&ports, &envJSON, &s.TemplateID, &s.Network, &s.BackupIntervalMin, &s.BackupKeep, &s.BackupWorldOnly,
+		&s.CreatedAt, &s.UpdatedAt, &s.StartedAt, &s.StoppedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -358,11 +364,15 @@ func (d *deps) handleGetServer(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateServerRequest struct {
-	Name        *string            `json:"name"`
-	Description *string            `json:"description"`
-	MemoryMB    *int               `json:"memory_mb"`
-	MemoryMinMB *int               `json:"memory_min_mb"`
-	Env         *map[string]string `json:"env"`
+	Name              *string            `json:"name"`
+	Description       *string            `json:"description"`
+	Network           *string            `json:"network"`
+	MemoryMB          *int               `json:"memory_mb"`
+	MemoryMinMB       *int               `json:"memory_min_mb"`
+	BackupIntervalMin *int               `json:"backup_interval_min"`
+	BackupKeep        *int               `json:"backup_keep"`
+	BackupWorldOnly   *bool              `json:"backup_world_only"`
+	Env               *map[string]string `json:"env"`
 }
 
 func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
@@ -400,6 +410,33 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET memory_mb=$2, updated_at=now() WHERE id=$1`, s.ID, *req.MemoryMB)
+	}
+	if req.Network != nil {
+		net := strings.TrimSpace(*req.Network)
+		if len(net) > 64 {
+			WriteError(w, http.StatusBadRequest, "network name too long")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET network=$2, updated_at=now() WHERE id=$1`, s.ID, net)
+	}
+	if req.BackupIntervalMin != nil {
+		v := *req.BackupIntervalMin
+		if v != 0 && (v < 60 || v > 525600) {
+			WriteError(w, http.StatusBadRequest, "backup_interval_min must be 0 (off) or 60-525600")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET backup_interval_min=$2, updated_at=now() WHERE id=$1`, s.ID, v)
+	}
+	if req.BackupKeep != nil {
+		v := *req.BackupKeep
+		if v < 0 || v > 365 {
+			WriteError(w, http.StatusBadRequest, "backup_keep must be 0-365")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET backup_keep=$2, updated_at=now() WHERE id=$1`, s.ID, v)
+	}
+	if req.BackupWorldOnly != nil {
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET backup_world_only=$2, updated_at=now() WHERE id=$1`, s.ID, *req.BackupWorldOnly)
 	}
 	if req.MemoryMinMB != nil {
 		min := *req.MemoryMinMB
