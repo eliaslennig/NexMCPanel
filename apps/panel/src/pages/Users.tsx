@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, PageHeader, Select } from '../components/ui';
 import { IconPlus, IconUsers, IconX } from '../components/icons';
+import { useToast } from '../components/Toast';
 
 interface Org { id: string; name: string; slug: string; role: string; }
 interface Member { user_id: string; username: string; role: string; }
@@ -11,6 +12,7 @@ const ROLE_TONE: Record<string, 'accent' | 'info' | 'muted'> = { owner: 'accent'
 
 export default function Users() {
   const { me } = useAuth();
+  const toast = useToast();
   const [orgs, setOrgs] = useState<Org[] | null>(null);
   const [selected, setSelected] = useState<string>('');
   const [members, setMembers] = useState<Member[] | null>(null);
@@ -43,10 +45,11 @@ export default function Users() {
     setError('');
     try {
       await api.post(`/api/v1/organizations/${selected}/members`, { username: newUser, role: newRole });
+      toast.success(`Added ${newUser} as ${newRole}`);
       setNewUser('');
       loadMembers(selected);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add member');
+      toast.error(err instanceof Error ? err.message : 'Failed to add member');
     } finally {
       setBusy(false);
     }
@@ -56,9 +59,10 @@ export default function Users() {
     if (!window.confirm('Remove this member from the organization?')) return;
     try {
       await api.del(`/api/v1/organizations/${selected}/members/${userId}`);
+      toast.success('Member removed');
       loadMembers(selected);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Remove failed');
+      toast.error(e instanceof Error ? e.message : 'Remove failed');
     }
   };
 

@@ -102,6 +102,10 @@ export function SuccessBox({ message }: { message: string }) {
   );
 }
 
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div className={`skeleton ${className}`} />;
+}
+
 export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="fade-in flex flex-col items-center justify-center gap-2 py-14 text-center">

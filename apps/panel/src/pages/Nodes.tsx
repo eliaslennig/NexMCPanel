@@ -5,6 +5,7 @@ import {
   Badge, Button, Card, CopyButton, Empty, ErrorBox, Field, Input, Loading,
   Modal, PageHeader, Progress, Select, Sparkline, statusTone,
 } from '../components/ui';
+import { useToast } from '../components/Toast';
 import {
   IconCheck, IconClock, IconCpu, IconHardDrive, IconKey, IconMemory,
   IconNode, IconPlus, IconRefresh, IconServer, IconTerminal, IconTrash,
@@ -22,6 +23,7 @@ interface EnrollInfo {
 
 export default function Nodes() {
   const { me } = useAuth();
+  const toast = useToast();
   const [nodes, setNodes] = useState<Node[] | null>(null);
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -42,9 +44,10 @@ export default function Nodes() {
     if (!window.confirm(`Remove node "${n.name}"? Its servers will lose their agent connection.`)) return;
     try {
       await api.del(`/api/v1/nodes/${n.id}`);
+      toast.success(`Node "${n.name}" removed`);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : 'Delete failed');
     }
   };
 
@@ -52,9 +55,10 @@ export default function Nodes() {
     try {
       const r = await api.post<{ data: { agent_token: string } }>(`/api/v1/nodes/${n.id}/token`);
       setRotateTarget(null);
+      toast.success('New agent token generated — update the agent on the node');
       setEnroll({ id: n.id, name: n.name, token: r.data.agent_token, url: '', dataDir: '' });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Rotate failed');
+      toast.error(e instanceof Error ? e.message : 'Rotate failed');
     }
   };
 
@@ -82,7 +86,7 @@ export default function Nodes() {
         <CreateNodeModal
           orgId={me.organizations[0].id}
           onClose={() => setShowCreate(false)}
-          onCreated={(data) => { setShowCreate(false); setEnroll(data); load(); }}
+          onCreated={(data) => { setShowCreate(false); setEnroll(data); load(); toast.success(`Node "${data.name}" created`); }}
         />
       )}
       {rotateTarget && (

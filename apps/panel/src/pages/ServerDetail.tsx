@@ -11,6 +11,7 @@ import {
   IconRefresh, IconServer, IconSettings, IconStop, IconTrash, IconUpload,
 } from '../components/icons';
 import { gameBadgeClass } from './Servers';
+import { useToast } from '../components/Toast';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
@@ -42,6 +43,7 @@ export default function ServerDetail() {
   const [actionBusy, setActionBusy] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [jobProgress, setJobProgress] = useState<number | null>(null);
+  const toast = useToast();
 
   const load = useCallback(() => {
     api.get<{ data: Server }>(`/api/v1/servers/${id}`)
@@ -82,9 +84,10 @@ export default function ServerDetail() {
     setActionBusy(name);
     try {
       await api.post(`/api/v1/servers/${id}/${name}`);
+      toast.success(`${name[0].toUpperCase() + name.slice(1)} request sent`);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Action failed');
+      toast.error(e instanceof Error ? e.message : 'Action failed');
     } finally {
       setActionBusy('');
     }
@@ -94,9 +97,10 @@ export default function ServerDetail() {
     setActionBusy('delete');
     try {
       await api.del(`/api/v1/servers/${id}?confirm=${encodeURIComponent(server!.name)}`);
+      toast.success(`Server "${server!.name}" deleted`);
       window.location.href = '/servers';
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : 'Delete failed');
       setActionBusy('');
       setConfirmDelete(false);
     }
@@ -312,6 +316,86 @@ function fmtDuration(ms: number): string {
   return `${m}m ${s % 60}s`;
 }
 
+// ---- console color rendering -------------------------------------------------
+
+// Maps Minecraft § color codes to our ansi-* classes (approximation of the
+// classic 16-color palette).
+const MC_COLORS: Record<string, string> = {
+  '0': 'ansi-black', '1': 'ansi-blue', '2': 'ansi-green', '3': 'ansi-cyan',
+  '4': 'ansi-red', '5': 'ansi-magenta', '6': 'ansi-yellow', '7': 'ansi-white',
+  '8': 'ansi-bright-black', '9': 'ansi-bright-blue', a: 'ansi-bright-green',
+  b: 'ansi-bright-cyan', c: 'ansi-bright-red', d: 'ansi-bright-magenta',
+  e: 'ansi-bright-yellow', f: 'ansi-bright-white',
+};
+const ANSI_FG: Record<string, string> = {
+  '30': 'ansi-black', '31': 'ansi-red', '32': 'ansi-green', '33': 'ansi-yellow',
+  '34': 'ansi-blue', '35': 'ansi-magenta', '36': 'ansi-cyan', '37': 'ansi-white',
+  '90': 'ansi-bright-black', '91': 'ansi-bright-red', '92': 'ansi-bright-green',
+  '93': 'ansi-bright-yellow', '94': 'ansi-bright-blue', '95': 'ansi-bright-magenta',
+  '96': 'ansi-bright-cyan', '97': 'ansi-bright-white',
+};
+const ANSI_ATTR: Record<string, string> = { '1': 'ansi-bold', '3': 'ansi-italic', '4': 'ansi-underline' };
+const ANSI_RESET_ATTR = new Set(['22', '23', '24', '29']);
+
+interface StyledSpan { text: string; cls: string }
+
+// renderConsoleLine parses ANSI escape sequences and Minecraft § codes into
+// styled spans. Unknown/malformed sequences are passed through as text.
+function renderConsoleLine(input: string): StyledSpan[] {
+  const spans: StyledSpan[] = [];
+  let cls = '';
+  let buf = '';
+  const push = () => { if (buf) { spans.push({ text: buf, cls }); buf = ''; } };
+  const setCls = (add: string[], remove: string[]) => {
+    const parts = cls.split(' ').filter(Boolean);
+    for (const r of remove) {
+      const i = parts.indexOf(r);
+      if (i >= 0) parts.splice(i, 1);
+    }
+    for (const a of add) if (!parts.includes(a)) parts.push(a);
+    cls = parts.join(' ');
+  };
+
+  const re = /(\x1b\[[0-9;]*m)|(§([0-9a-fk-or]))/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(input)) !== null) {
+    buf += input.slice(last, m.index);
+    last = m.index + m[0].length;
+
+    if (m[1]) {
+      // ANSI SGR
+      push();
+      const codes = m[1].slice(2, -1).split(';').filter(Boolean);
+      if (codes.length === 0 || codes.includes('0')) { cls = ''; continue; }
+      const add: string[] = [];
+      const rem: string[] = [];
+      for (const c of codes) {
+        if (ANSI_FG[c]) { rem.push(...Object.values(ANSI_FG)); add.push(ANSI_FG[c]); }
+        else if (ANSI_ATTR[c]) add.push(ANSI_ATTR[c]);
+        else if (ANSI_RESET_ATTR.has(c)) rem.push('ansi-bold', 'ansi-italic', 'ansi-underline');
+        else if (c === '39') rem.push(...Object.values(ANSI_FG));
+      }
+      setCls(add, rem);
+    } else if (m[3]) {
+      // Minecraft § code
+      push();
+      const c = m[3].toLowerCase();
+      if (c === 'r') { cls = ''; continue; }
+      if (c === 'l') { setCls(['ansi-bold'], []); continue; }
+      if (c === 'o') { setCls(['ansi-italic'], []); continue; }
+      if (c === 'n') { setCls(['ansi-underline'], []); continue; }
+      if (c === 'k' || c === 'm') continue; // obfuscated/strikethrough: skip styling
+      if (MC_COLORS[c]) {
+        setCls([MC_COLORS[c]], Object.values(MC_COLORS));
+      }
+    }
+  }
+  buf += input.slice(last);
+  push();
+  return spans;
+}
+
 // ---- Console ---------------------------------------------------------------
 
 function ConsoleTab({ server }: { server: Server }) {
@@ -429,7 +513,13 @@ function ConsoleTab({ server }: { server: Server }) {
         {lines.map((l, i) => (
           <div key={i} className="console-line">
             <span className="select-none text-[#3d4a63]">[{l.ts}]</span>{' '}
-            <span className={l.line.startsWith('[error]') ? 'text-[var(--color-danger)]' : ''}>{l.line}</span>
+            {l.line.startsWith('[error]') ? (
+              <span className="text-[var(--color-danger)]">{l.line}</span>
+            ) : (
+              renderConsoleLine(l.line).map((s, j) =>
+                s.cls ? <span key={j} className={s.cls}>{s.text}</span> : <span key={j}>{s.text}</span>
+              )
+            )}
           </div>
         ))}
       </div>
@@ -661,6 +751,7 @@ function BackupsTab({ server }: { server: Server }) {
   const [backups, setBackups] = useState<Backup[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const toast = useToast();
 
   const load = useCallback(() => {
     api.get<{ data: Backup[] }>(`/api/v1/servers/${server.id}/backups`)
@@ -679,9 +770,10 @@ function BackupsTab({ server }: { server: Server }) {
     setBusy('create');
     try {
       await api.post(`/api/v1/servers/${server.id}/backups`, {});
+      toast.success('Backup creation started');
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Backup failed');
+      toast.error(e instanceof Error ? e.message : 'Backup failed');
     } finally {
       setBusy('');
     }
@@ -692,9 +784,10 @@ function BackupsTab({ server }: { server: Server }) {
     setBusy(b.id);
     try {
       await api.post(`/api/v1/backups/${b.id}/restore`);
+      toast.success(`Restoring "${b.name}"…`);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Restore failed');
+      toast.error(e instanceof Error ? e.message : 'Restore failed');
     } finally {
       setBusy('');
     }
@@ -704,9 +797,10 @@ function BackupsTab({ server }: { server: Server }) {
     if (!window.confirm(`Delete backup "${b.name}"?`)) return;
     try {
       await api.del(`/api/v1/backups/${b.id}`);
+      toast.success(`Backup "${b.name}" deleted`);
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : 'Delete failed');
     }
   };
 
@@ -759,6 +853,7 @@ function BackupsTab({ server }: { server: Server }) {
 
 function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void }) {
   const [name, setName] = useState(server.name);
+  const toast = useToast();
   const [description, setDescription] = useState(server.description);
   const [memory, setMemory] = useState(String(server.memory_mb));
   const [envText, setEnvText] = useState(JSON.stringify(server.env ?? {}, null, 2));
@@ -776,9 +871,11 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         name, description, memory_mb: parseInt(memory, 10), env,
       });
       setMsg({ ok: true, text: 'Saved' });
+      toast.success('Server settings saved');
       onSaved();
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Save failed' });
+      toast.error(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setBusy(false);
     }

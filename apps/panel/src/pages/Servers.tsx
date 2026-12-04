@@ -4,11 +4,12 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
   Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal,
-  PageHeader, Select, statusTone,
+  PageHeader, Select, Skeleton, statusTone,
 } from '../components/ui';
 import {
-  IconGamepad, IconGrid, IconList, IconPlus, IconSearch, IconServer,
+  IconGamepad, IconGrid, IconList, IconPlay, IconPlus, IconRefresh, IconSearch, IconServer, IconStop,
 } from '../components/icons';
+import { useToast } from '../components/Toast';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
@@ -45,6 +46,7 @@ export function gameBadgeClass(game: string): string {
 
 export default function Servers() {
   const { me } = useAuth();
+  const toast = useToast();
   const [servers, setServers] = useState<Server[] | null>(null);
   const [error, setError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -110,7 +112,26 @@ export default function Servers() {
       )}
 
       {error && <ErrorBox message={error} />}
-      {!servers || !filtered ? <Loading /> : filtered.length === 0 ? (
+      {!servers || !filtered ? (
+        view === 'grid' ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Card key={i} className="p-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-10 w-10 rounded-xl" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-3.5 w-2/3" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  <Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" />
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : <Loading />
+      ) : filtered.length === 0 ? (
         <Card><Empty
           title={servers.length === 0 ? 'No servers yet' : 'No matching servers'}
           hint={servers.length === 0 ? 'Create your first game server to get started' : 'Try a different search or filter'}
@@ -118,7 +139,7 @@ export default function Servers() {
         /></Card>
       ) : view === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((s) => <ServerCard key={s.id} server={s} />)}
+          {filtered.map((s) => <ServerCard key={s.id} server={s} onChanged={load} toast={toast} />)}
         </div>
       ) : (
         <Card className="overflow-hidden">
@@ -149,16 +170,33 @@ export default function Servers() {
       )}
 
       {showCreate && org && (
-        <CreateServerModal orgId={org.id} onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); }} />
+        <CreateServerModal orgId={org.id} onClose={() => setShowCreate(false)} onCreated={(name) => { setShowCreate(false); load(); toast.success(`Server "${name}" created — install started`); }} />
       )}
     </div>
   );
 }
 
-function ServerCard({ server: s }: { server: Server }) {
+function ServerCard({ server: s, onChanged, toast }: { server: Server; onChanged: () => void; toast: ReturnType<typeof useToast> }) {
   const nav = useNavigate();
+  const [busy, setBusy] = useState('');
+
+  const quick = async (e: React.MouseEvent, action: 'start' | 'stop' | 'restart') => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBusy(action);
+    try {
+      await api.post(`/api/v1/servers/${s.id}/${action}`);
+      toast.success(`${action[0].toUpperCase() + action.slice(1)} request sent for "${s.name}"`);
+      onChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setBusy('');
+    }
+  };
+
   return (
-    <Card className="card-hover cursor-pointer p-4" >
+    <Card className="card-hover group relative cursor-pointer overflow-hidden p-4">
       <div onClick={() => nav(`/servers/${s.id}`)}>
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
@@ -171,6 +209,27 @@ function ServerCard({ server: s }: { server: Server }) {
             </div>
           </div>
           <Badge tone={statusTone(s.status)}>{s.status}</Badge>
+        </div>
+        {/* Quick actions on hover */}
+        <div className="absolute right-3 top-12 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          {['stopped', 'crashed', 'error'].includes(s.status) && (
+            <button title="Start" disabled={!!busy} onClick={(e) => quick(e, 'start')}
+              className="rounded-lg border border-[rgba(63,185,80,0.35)] bg-[rgba(63,185,80,0.1)] p-1.5 text-[var(--color-ok)] hover:bg-[rgba(63,185,80,0.2)] disabled:opacity-50">
+              <IconPlay width={13} height={13} />
+            </button>
+          )}
+          {['running', 'starting'].includes(s.status) && (
+            <button title="Stop" disabled={!!busy} onClick={(e) => quick(e, 'stop')}
+              className="rounded-lg border border-[rgba(210,153,34,0.35)] bg-[rgba(210,153,34,0.1)] p-1.5 text-[var(--color-warn)] hover:bg-[rgba(210,153,34,0.2)] disabled:opacity-50">
+              <IconStop width={13} height={13} />
+            </button>
+          )}
+          {['running', 'stopped'].includes(s.status) && (
+            <button title="Restart" disabled={!!busy} onClick={(e) => quick(e, 'restart')}
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)] p-1.5 text-[var(--color-muted)] hover:text-[var(--color-text)] disabled:opacity-50">
+              <IconRefresh width={13} height={13} />
+            </button>
+          )}
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg bg-[var(--color-panel2)]/60 py-1.5">
@@ -193,7 +252,7 @@ function ServerCard({ server: s }: { server: Server }) {
 
 // ---- Create modal -----------------------------------------------------------
 
-function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClose: () => void; onCreated: () => void }) {
+function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClose: () => void; onCreated: (name: string) => void }) {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [nodes, setNodes] = useState<Node[]>([]);
   const [name, setName] = useState('');
@@ -227,7 +286,7 @@ function CreateServerModal({ orgId, onClose, onCreated }: { orgId: string; onClo
         name, org_id: orgId, template_id: templateId, version,
         node_id: nodeId, memory_mb: parseInt(memory, 10) || undefined,
       });
-      onCreated();
+      onCreated(name);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create server');
     } finally {

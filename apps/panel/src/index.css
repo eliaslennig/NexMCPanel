@@ -292,3 +292,35 @@ input[type='checkbox'] { accent-color: var(--color-accent); }
 [data-theme='light'] .input:focus-visible { box-shadow: 0 0 0 3px rgba(91,140,255,0.15); }
 
 .console-line { white-space: pre-wrap; word-break: break-all; line-height: 1.55; }
+
+.toast-in { animation: toastIn 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  background: linear-gradient(90deg, var(--color-panel2) 25%, var(--color-panel3) 50%, var(--color-panel2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease infinite;
+  border-radius: 8px;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Console ANSI / Minecraft § color codes */
+.ansi-black { color: #6b7280; } .ansi-red { color: #f87171; } .ansi-green { color: #4ade80; }
+.ansi-yellow { color: #facc15; } .ansi-blue { color: #60a5fa; } .ansi-magenta { color: #c084fc; }
+.ansi-cyan { color: #22d3ee; } .ansi-white { color: #e5e7eb; } .ansi-bright-black { color: #9ca3af; }
+.ansi-bright-red { color: #fca5a5; } .ansi-bright-green { color: #86efac; } .ansi-bright-yellow { color: #fde047; }
+.ansi-bright-blue { color: #93c5fd; } .ansi-bright-magenta { color: #d8b4fe; } .ansi-bright-cyan { color: #67e8f9; }
+.ansi-bright-white { color: #ffffff; font-weight: 600; } .ansi-bold { font-weight: 700; } .ansi-italic { font-style: italic; }
+.ansi-underline { text-decoration: underline; }
+[data-theme='light'] .ansi-black { color: #4b5563; } [data-theme='light'] .ansi-white { color: #374151; }
+[data-theme='light'] .ansi-bright-black { color: #6b7280; } [data-theme='light'] .ansi-bright-white { color: #111827; }
+[data-theme='light'] .ansi-red { color: #dc2626; } [data-theme='light'] .ansi-green { color: #16a34a; }
+[data-theme='light'] .ansi-yellow { color: #ca8a04; } [data-theme='light'] .ansi-blue { color: #2563eb; }
+[data-theme='light'] .ansi-magenta { color: #9333ea; } [data-theme='light'] .ansi-cyan { color: #0891b2; }
+[data-theme='light'] .ansi-bright-red { color: #ef4444; } [data-theme='light'] .ansi-bright-green { color: #22c55e; }
+[data-theme='light'] .ansi-bright-yellow { color: #eab308; } [data-theme='light'] .ansi-bright-blue { color: #3b82f6; }
+[data-theme='light'] .ansi-bright-magenta { color: #a855f7; } [data-theme='light'] .ansi-bright-cyan { color: #06b6d4; }

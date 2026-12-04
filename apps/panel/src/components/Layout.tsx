@@ -58,7 +58,9 @@ export default function Layout() {
             <Avatar name={displayName} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-semibold">{displayName}</div>
-              <div className="truncate text-[11px] text-[var(--color-faint)]">{me?.email}</div>
+              <div className="truncate text-[11px] text-[var(--color-faint)]">
+                {me?.organizations?.[0]?.name ?? me?.email}
+              </div>
             </div>
             <button
               onClick={logout}

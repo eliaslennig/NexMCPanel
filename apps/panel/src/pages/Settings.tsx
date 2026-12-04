@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, Badge, Button, Card, CopyButton, ErrorBox, Field, Input, PageHeader, SuccessBox, Tabs } from '../components/ui';
 import { IconKey, IconShield, IconUsers, IconX } from '../components/icons';
+import { useToast } from '../components/Toast';
 
 interface Token {
   id: string; name: string; scopes: string[]; created_at: string;
@@ -33,6 +34,7 @@ export default function Settings() {
 
 function ProfileTab({ onSaved }: { onSaved: () => void }) {
   const { me } = useAuth();
+  const toast = useToast();
   const [displayName, setDisplayName] = useState(me?.display_name ?? '');
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -51,10 +53,12 @@ function ProfileTab({ onSaved }: { onSaved: () => void }) {
       }
       await api.patch('/api/v1/me', body);
       setMsg({ ok: true, text: 'Profile saved' });
+      toast.success('Profile saved');
       setCurrentPw(''); setNewPw('');
       onSaved();
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Save failed' });
+      toast.error(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setBusy(false);
     }
@@ -93,6 +97,7 @@ function ProfileTab({ onSaved }: { onSaved: () => void }) {
 }
 
 function TokensTab() {
+  const toast = useToast();
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [newTokenName, setNewTokenName] = useState('');
   const [newToken, setNewToken] = useState('');
@@ -109,9 +114,10 @@ function TokensTab() {
       const r = await api.post<{ data: { token: string } }>('/api/v1/tokens', { name: newTokenName, scopes: ['*'] });
       setNewToken(r.data.token);
       setNewTokenName('');
+      toast.success('API token created');
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create token');
+      toast.error(e instanceof Error ? e.message : 'Failed to create token');
     }
   };
 
@@ -119,9 +125,10 @@ function TokensTab() {
     if (!window.confirm('Revoke this token? Applications using it will lose access.')) return;
     try {
       await api.del(`/api/v1/tokens/${id}`);
+      toast.success('Token revoked');
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Revoke failed');
+      toast.error(e instanceof Error ? e.message : 'Revoke failed');
     }
   };
 

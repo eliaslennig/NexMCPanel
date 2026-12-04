@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
+import { ToastProvider } from './components/Toast';
 import { Login } from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
@@ -30,7 +31,9 @@ export default function App() {
         path="/"
         element={
           <Protected>
-            <Layout />
+            <ToastProvider>
+              <Layout />
+            </ToastProvider>
           </Protected>
         }
       >

@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../api/client';
-import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader } from '../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, PageHeader, Skeleton } from '../components/ui';
 import {
   IconActivity, IconCpu, IconGamepad, IconMemory, IconNode, IconPlay, IconPlus, IconServer, IconStop,
 } from '../components/icons';
@@ -59,18 +59,50 @@ export default function Dashboard() {
   };
 
   if (error) return <ErrorBox message={error} />;
-  if (!data) return <Loading />;
+  if (!data) {
+    return (
+      <div className="fade-in space-y-4">
+        <Skeleton className="h-10 w-72" />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-24" />)}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Skeleton className="h-80 lg:col-span-2" />
+          <Skeleton className="h-80" />
+        </div>
+      </div>
+    );
+  }
 
   const s = data.servers;
   const runningPct = s.total ? Math.round((s.running / s.total) * 100) : 0;
 
   return (
     <div className="fade-in">
-      <PageHeader
-        title={greeting}
-        subtitle="Here's what's happening across your infrastructure"
-        actions={<Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> New server</Button></Link>}
-      />
+      {/* Hero strip */}
+      <div className="card relative mb-6 overflow-hidden p-6">
+        <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[var(--color-accent)] opacity-[0.12] blur-3xl" />
+        <div className="absolute -bottom-24 right-40 h-48 w-48 rounded-full bg-[var(--color-purple)] opacity-[0.08] blur-3xl" />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-faint)]">
+              {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </div>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">{greeting}</h1>
+            <p className="mt-1 text-sm text-[var(--color-muted)]">
+              {s.running} of {s.total} servers running
+              {s.unhealthy > 0 && <span className="text-[var(--color-danger)]"> · {s.unhealthy} need attention</span>}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to="/nodes"><Badge tone={data.nodes.offline ? 'warn' : 'ok'}>{data.nodes.online}/{data.nodes.total} nodes online</Badge></Link>
+            <Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> New server</Button></Link>
+          </div>
+        </div>
+      </div>
+
+      <PageHeader title="Infrastructure" subtitle="Live status and recent activity" />
+
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <StatCard icon={<IconGamepad width={22} height={22} />} label="Servers" value={s.total}
