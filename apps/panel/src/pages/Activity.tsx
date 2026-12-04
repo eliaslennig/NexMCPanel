@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, Progress, Tabs, statusTone } from '../components/ui';
 import { IconActivity, IconRefresh } from '../components/icons';
@@ -13,6 +14,7 @@ interface Job {
 }
 
 export default function Activity() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState('audit');
   const [audit, setAudit] = useState<AuditEvent[] | null>(null);
   const [jobs, setJobs] = useState<Job[] | null>(null);
@@ -34,28 +36,28 @@ export default function Activity() {
   return (
     <div className="fade-in">
       <PageHeader
-        title="Activity"
-        subtitle="Audit log and job history"
-        actions={<button onClick={load} className="btn btn-ghost btn-sm"><IconRefresh width={14} height={14} /> Refresh</button>}
+        title={t('activity.title')}
+        subtitle={t('activity.subtitle')}
+        actions={<button onClick={load} className="btn btn-ghost btn-sm"><IconRefresh width={14} height={14} />{t('common.refresh')}</button>}
       />
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <Tabs
         active={tab}
         onChange={setTab}
         tabs={[
-          { id: 'audit', label: 'Audit log', icon: <IconActivity width={14} height={14} /> },
+          { id: 'audit', label: t('activity.auditLog'), icon: <IconActivity width={14} height={14} /> },
           { id: 'jobs', label: 'Jobs', icon: <IconRefresh width={14} height={14} /> },
         ]}
       />
 
       {tab === 'audit' ? (
-        !audit ? <Loading /> : audit.length === 0 ? <Card><Empty title="No audit events" /></Card> : (
+        !audit ? <Loading /> : audit.length === 0 ? <Card><Empty title={t('activity.noAudit')} hint={t('activity.noAuditHint')} /></Card> : (
           <Card className="overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr>
-                  <th className="th">Time</th><th className="th">Action</th>
-                  <th className="th">Resource</th><th className="th">IP</th>
+                  <th className="th">{t('common.time')}</th><th className="th">{t('common.action')}</th>
+                  <th className="th">{t('common.resource')}</th><th className="th">IP</th>
                 </tr>
               </thead>
               <tbody>
@@ -72,13 +74,13 @@ export default function Activity() {
           </Card>
         )
       ) : (
-        !jobs ? <Loading /> : jobs.length === 0 ? <Card><Empty title="No jobs" hint="Server installs, backups and lifecycle actions appear here" /></Card> : (
+        !jobs ? <Loading /> : jobs.length === 0 ? <Card><Empty title={t('activity.noJobs')} hint={t('activity.noJobsHint')} /></Card> : (
           <Card className="overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr>
-                  <th className="th">Job</th><th className="th">Type</th><th className="th">Status</th>
-                  <th className="th w-40">Progress</th><th className="th">Attempts</th><th className="th">Created</th><th className="th">Error</th>
+                  <th className="th">{t('common.job')}</th><th className="th">{t('common.type')}</th><th className="th">{t('common.status')}</th>
+                  <th className="th w-40">{t('common.progress')}</th><th className="th">{t('common.attempts')}</th><th className="th">{t('common.created')}</th><th className="th">{t('common.error')}</th>
                 </tr>
               </thead>
               <tbody>

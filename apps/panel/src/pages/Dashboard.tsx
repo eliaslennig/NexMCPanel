@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../api/client';
 import { Badge, Button, Card, Empty, ErrorBox, PageHeader, Skeleton } from '../components/ui';
@@ -33,6 +34,7 @@ function StatCard({ icon, label, value, sub, tone }: {
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const { me } = useAuth();
   const [data, setData] = useState<Dash | null>(null);
   const [error, setError] = useState('');
@@ -41,7 +43,7 @@ export default function Dashboard() {
     const h = new Date().getHours();
     const part = h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
     const name = me?.display_name?.split(' ')[0] || me?.username || '';
-    return `Good ${part}${name ? `, ${name}` : ''}`;
+    return t(`dashboard.greeting.${part}`, { name });
   })();
 
   const load = () => {
@@ -91,30 +93,30 @@ export default function Dashboard() {
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">{greeting}</h1>
             <p className="mt-1 text-sm text-[var(--color-muted)]">
-              {s.running} of {s.total} servers running
-              {s.unhealthy > 0 && <span className="text-[var(--color-danger)]"> · {s.unhealthy} need attention</span>}
+              {t('dashboard.serversRunning', { running: s.running, total: s.total })}
+              {s.unhealthy > 0 && <span className="text-[var(--color-danger)]"> · {t('dashboard.needAttention', { count: s.unhealthy })}</span>}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Link to="/nodes"><Badge tone={data.nodes.offline ? 'warn' : 'ok'}>{data.nodes.online}/{data.nodes.total} nodes online</Badge></Link>
-            <Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> New server</Button></Link>
+            <Link to="/nodes"><Badge tone={data.nodes.offline ? 'warn' : 'ok'}>{t('dashboard.nodesOnline', { online: data.nodes.online, total: data.nodes.total })}</Badge></Link>
+            <Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> {t('common.newServer')}</Button></Link>
           </div>
         </div>
       </div>
 
-      <PageHeader title="Infrastructure" subtitle="Live status and recent activity" />
+      <PageHeader title={t('dashboard.title')} subtitle={t('dashboard.subtitle')} />
 
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <StatCard icon={<IconGamepad width={22} height={22} />} label="Servers" value={s.total}
-          sub={`${s.running} running · ${runningPct}% uptime`} />
-        <StatCard icon={<IconServer width={22} height={22} />} label="Running" value={s.running} tone="text-[var(--color-ok)]" />
-        <StatCard icon={<IconActivity width={22} height={22} />} label="Stopped" value={s.stopped} />
-        <StatCard icon={<IconCpu width={22} height={22} />} label="Installing" value={s.installing} tone={s.installing ? 'text-[var(--color-accent-bright)]' : ''} />
-        <StatCard icon={<IconNode width={22} height={22} />} label="Nodes" value={`${data.nodes.online}/${data.nodes.total}`}
-          sub={data.nodes.offline ? `${data.nodes.offline} offline` : 'all connected'}
+        <StatCard icon={<IconGamepad width={22} height={22} />} label={t('dashboard.stat.servers')} value={s.total}
+          sub={t('dashboard.stat.runningSub', { running: s.running, pct: runningPct })} />
+        <StatCard icon={<IconServer width={22} height={22} />} label={t('dashboard.stat.running')} value={s.running} tone="text-[var(--color-ok)]" />
+        <StatCard icon={<IconActivity width={22} height={22} />} label={t('dashboard.stat.stopped')} value={s.stopped} />
+        <StatCard icon={<IconCpu width={22} height={22} />} label={t('dashboard.stat.installing')} value={s.installing} tone={s.installing ? 'text-[var(--color-accent-bright)]' : ''} />
+        <StatCard icon={<IconNode width={22} height={22} />} label={t('dashboard.stat.nodes')} value={`${data.nodes.online}/${data.nodes.total}`}
+          sub={data.nodes.offline ? t('dashboard.nodesOffline', { count: data.nodes.offline }) : t('dashboard.nodesAllConnected')}
           tone={data.nodes.offline ? 'text-[var(--color-warn)]' : 'text-[var(--color-ok)]'} />
-        <StatCard icon={<IconMemory width={22} height={22} />} label="Unhealthy" value={s.unhealthy}
+        <StatCard icon={<IconMemory width={22} height={22} />} label={t('dashboard.stat.unhealthy')} value={s.unhealthy}
           tone={s.unhealthy ? 'text-[var(--color-danger)]' : ''} />
       </div>
 
@@ -122,13 +124,13 @@ export default function Dashboard() {
         {/* Recent servers */}
         <Card className="lg:col-span-2">
           <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-3.5">
-            <h3 className="text-sm font-semibold">Game servers</h3>
-            <Link to="/servers" className="text-xs font-medium text-[var(--color-accent)] hover:underline">View all</Link>
+            <h3 className="text-sm font-semibold">{t('dashboard.gameServers')}</h3>
+            <Link to="/servers" className="text-xs font-medium text-[var(--color-accent)] hover:underline">{t('common.viewAll')}</Link>
           </div>
           {data.recent_servers.length === 0 ? (
-            <Empty title="No servers yet"
-              hint="Create your first game server. It takes about a minute."
-              action={<Link to="/servers"><Button variant="primary" className="btn-sm"><IconPlus width={13} height={13} /> Create server</Button></Link>} />
+            <Empty title={t('dashboard.emptyServers')}
+              hint={t('dashboard.emptyServersHint')}
+              action={<Link to="/servers"><Button variant="primary" className="btn-sm"><IconPlus width={13} height={13} />{t('common.createServer')}</Button></Link>} />
           ) : (
             <ul className="divide-y divide-[var(--color-border-soft)]">
               {data.recent_servers.map((srv) => (
@@ -148,11 +150,11 @@ export default function Dashboard() {
                   </Link>
                   <div className="flex shrink-0 gap-1 pr-4 opacity-0 transition-opacity group-hover:opacity-100">
                     {['stopped', 'crashed', 'error'].includes(srv.status) && (
-                      <button title="Start" onClick={(e) => { e.preventDefault(); e.stopPropagation(); quickAction(srv.id, 'start'); }}
+                      <button title={t('common.start')} onClick={(e) => { e.preventDefault(); e.stopPropagation(); quickAction(srv.id, 'start'); }}
                         className="rounded-md p-1.5 text-[var(--color-ok)] hover:bg-[rgba(63,185,80,0.12)]"><IconPlay width={14} height={14} /></button>
                     )}
                     {['running', 'starting'].includes(srv.status) && (
-                      <button title="Stop" onClick={(e) => { e.preventDefault(); e.stopPropagation(); quickAction(srv.id, 'stop'); }}
+                      <button title={t('common.stop')} onClick={(e) => { e.preventDefault(); e.stopPropagation(); quickAction(srv.id, 'stop'); }}
                         className="rounded-md p-1.5 text-[var(--color-warn)] hover:bg-[rgba(210,153,34,0.12)]"><IconStop width={14} height={14} /></button>
                     )}
                   </div>
@@ -166,10 +168,10 @@ export default function Dashboard() {
         <Card>
           <div className="flex items-center gap-2 border-b border-[var(--color-border-soft)] px-5 py-3.5">
             <IconActivity width={15} height={15} className="text-[var(--color-accent)]" />
-            <h3 className="text-sm font-semibold">Recent activity</h3>
+            <h3 className="text-sm font-semibold">{t('dashboard.recentActivity')}</h3>
           </div>
           {data.activity.length === 0 ? (
-            <Empty title="No activity yet" />
+            <Empty title={t('dashboard.noActivity')} />
           ) : (
             <ul className="max-h-[380px] divide-y divide-[var(--color-border-soft)] overflow-y-auto">
               {data.activity.slice(0, 15).map((e, i) => (
@@ -189,19 +191,19 @@ export default function Dashboard() {
       {/* Recent jobs */}
       <Card className="mt-4">
         <div className="border-b border-[var(--color-border-soft)] px-5 py-3.5">
-          <h3 className="text-sm font-semibold">Recent jobs</h3>
+          <h3 className="text-sm font-semibold">{t('dashboard.recentJobs')}</h3>
         </div>
         {data.recent_jobs.length === 0 ? (
-          <Empty title="No jobs yet" hint="Server installs, backups and lifecycle actions appear here" />
+          <Empty title={t('dashboard.noJobs')} hint={t('dashboard.noJobsHint')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
-                  <th className="th">Job</th>
-                  <th className="th">Type</th>
-                  <th className="th">Status</th>
-                  <th className="th">Created</th>
+                  <th className="th">{t('common.job')}</th>
+                  <th className="th">{t('common.type')}</th>
+                  <th className="th">{t('common.status')}</th>
+                  <th className="th">{t('common.created')}</th>
                 </tr>
               </thead>
               <tbody>

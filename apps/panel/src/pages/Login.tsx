@@ -1,5 +1,6 @@
 import { FormEvent, ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Button, ErrorBox, Field, Input } from '../components/ui';
@@ -10,6 +11,7 @@ import { IconEye, IconEyeOff, IconLock, IconUser } from '../components/icons';
 export function AuthShell({ title, subtitle, children, footer }: {
   title: string; subtitle: string; children: ReactNode; footer: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="relative flex h-full items-center justify-center overflow-hidden p-6">
       {/* ambient orbs */}
@@ -24,7 +26,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
           </div>
           <div className="text-center">
             <div className="text-xl font-bold tracking-[0.14em]">NexMCPanel</div>
-            <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">Minecraft server panel</div>
+            <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">{t('brand.tagline')}</div>
           </div>
         </div>
 
@@ -45,6 +47,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
 export function AuthInput({ icon, type = 'text', ...props }: {
   icon: ReactNode; type?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
   const isPw = type === 'password';
   return (
@@ -56,7 +59,7 @@ export function AuthInput({ icon, type = 'text', ...props }: {
       />
       {isPw && (
         <button type="button" className="input-icon-right" onClick={() => setShow(!show)} tabIndex={-1}
-          aria-label={show ? 'Hide password' : 'Show password'}>
+          aria-label={show ? t('auth.hidePassword') : t('auth.showPassword')}>
           {show ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
         </button>
       )}
@@ -67,6 +70,7 @@ export function AuthInput({ icon, type = 'text', ...props }: {
 // ---- pages -------------------------------------------------------------------
 
 export function Login() {
+  const { t } = useTranslation();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -83,7 +87,7 @@ export function Login() {
       await refresh();
       nav('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : t('auth.loginFailed'));
     } finally {
       setBusy(false);
     }
@@ -91,22 +95,22 @@ export function Login() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to manage your Minecraft servers"
-      footer={<>Accounts are managed by your administrator.</>}
+      title={t('auth.welcomeBack')}
+      subtitle={t('auth.loginSubtitle')}
+      footer={t('auth.managedByAdmin')}
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Username">
-          <AuthInput icon={<IconUser width={16} height={16} />} placeholder="username"
+        <Field label={t('auth.username')}>
+          <AuthInput icon={<IconUser width={16} height={16} />} placeholder={t('auth.usernamePlaceholder')}
             value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus autoComplete="username" />
         </Field>
-        <Field label="Password">
+        <Field label={t('auth.password')}>
           <AuthInput icon={<IconLock width={16} height={16} />} type="password" placeholder="••••••••"
             value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
         </Field>
         <Button type="submit" variant="primary" disabled={busy} className="w-full !py-2.5 text-[15px]">
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('auth.signingIn') : t('auth.signIn')}
         </Button>
       </form>
     </AuthShell>

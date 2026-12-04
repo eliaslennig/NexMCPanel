@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { Button, ErrorBox, Field, Input, Modal, Select } from './ui';
 import { IconCheck, IconGamepad, IconPlus, IconServer } from './icons';
@@ -19,6 +20,7 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
   onCreated: (name: string) => void;
   initialGame?: string;
 }) {
+  const { t } = useTranslation();
   const [templates, setTemplates] = useState<ServerTemplate[]>([]);
   const [nodes, setNodes] = useState<Node[]>([]);
   const [name, setName] = useState('');
@@ -100,7 +102,7 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
       });
       onCreated(name);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create server');
+      setError(err instanceof Error ? err.message : t('create.failed'));
     } finally {
       setBusy(false);
     }
@@ -109,21 +111,21 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
   return (
     <Modal
       open onClose={onClose} wide
-      title="Create Minecraft server"
-      subtitle="Pick a server type, name it and choose where it runs"
+      title={t('create.title')}
+      subtitle={t('create.subtitle')}
       icon={<IconGamepad width={18} height={18} />}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form="create-server-form" variant="primary" disabled={busy || !nodeId || !name.trim() || !templateId}>
-            {busy ? 'Creating…' : 'Create server'}
+            {busy ? t('common.creating') : t('common.createServer')}
           </Button>
         </>
       }
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form id="create-server-form" onSubmit={submit} className="space-y-5">
-        <Field label="Server type">
+        <Field label={t('create.serverType')}>
           <div className="grid max-h-44 grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-5">
             {templates.map((t) => (
               <button
@@ -140,22 +142,22 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
           </div>
         </Field>
 
-        <Field label="Server name">
-          <Input placeholder="e.g. Survival World" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+        <Field label={t('create.serverName')}>
+          <Input placeholder={t('create.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Version" hint={versionsLoading ? 'Loading versions…' : undefined}>
+          <Field label={t('create.version')} hint={versionsLoading ? t('create.loadingVersions') : undefined}>
             {versions.length > 0 ? (
               <Select value={version} onChange={(e) => setVersion(e.target.value)}>
-                <option value="">Latest ({tpl?.version ?? 'default'})</option>
+                <option value="">{t('create.latest', { version: tpl?.version ?? t('create.defaultVersion') })}</option>
                 {versions.map((v) => <option key={v} value={v}>{v}</option>)}
               </Select>
             ) : (
               <Input placeholder={tpl?.version ?? 'latest'} value={version} onChange={(e) => setVersion(e.target.value)} />
             )}
           </Field>
-          <Field label="Node">
+          <Field label={t('create.node')}>
             <Select value={nodeId} onChange={(e) => setNodeId(e.target.value)}>
               {nodes.map((n) => <option key={n.id} value={n.id}>{n.name} ({n.status})</option>)}
             </Select>
@@ -163,11 +165,11 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
         </div>
         {nodes.length === 0 && (
           <p className="-mt-2 text-xs text-[var(--color-danger)]">
-            No nodes available. <Link to="/nodes" className="underline">Register one first</Link>.
+            {t('create.noNodes')} <Link to="/nodes" className="underline">{t('create.registerNode')}</Link>.
           </p>
         )}
 
-        <Field label="Memory" hint={tpl ? `default max: ${tpl.memory_mb} MB` : undefined}>
+        <Field label={t('create.memory')} hint={tpl ? t('create.memoryDefault', { mb: tpl.memory_mb }) : undefined}>
           <div className="flex items-center gap-2">
             <div className="flex shrink-0 rounded-lg border border-[var(--color-border)] p-0.5">
               {(['MB', 'GB'] as const).map((u) => (
@@ -179,15 +181,15 @@ export default function CreateServerModal({ onClose, onCreated, initialGame }: {
                 </button>
               ))}
             </div>
-            <Input type="number" placeholder="min" value={memMin} onChange={(e) => setMemMin(e.target.value)} min={0} step={memUnit === 'GB' ? '0.5' : '128'} title="Minimum reserved memory (0 = no reservation)" />
-            <span className="shrink-0 text-xs text-[var(--color-faint)]">to</span>
-            <Input type="number" placeholder="max" value={memMax} onChange={(e) => setMemMax(e.target.value)} min={128} step={memUnit === 'GB' ? '0.5' : '128'} title="Maximum memory the server may use" />
+            <Input type="number" placeholder="min" value={memMin} onChange={(e) => setMemMin(e.target.value)} min={0} step={memUnit === 'GB' ? '0.5' : '128'} title={t('create.memMinTitle')} />
+            <span className="shrink-0 text-xs text-[var(--color-faint)]">{t('create.memTo')}</span>
+            <Input type="number" placeholder="max" value={memMax} onChange={(e) => setMemMax(e.target.value)} min={128} step={memUnit === 'GB' ? '0.5' : '128'} title={t('create.memMaxTitle')} />
             <span className="shrink-0 text-xs text-[var(--color-faint)]">{memUnit}</span>
           </div>
         </Field>
-        <Field label="Ports">
+        <Field label={t('common.ports')}>
           <div className="flex h-[34px] items-center rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-soft)] px-3 text-sm text-[var(--color-muted)]">
-            {tpl ? `TCP ${tpl.default_port}${tpl.udp_ports?.length ? ` · UDP ${tpl.udp_ports.join(', ')}` : ''}` : 'auto'}
+            {tpl ? `TCP ${tpl.default_port}${tpl.udp_ports?.length ? ` · UDP ${tpl.udp_ports.join(', ')}` : ''}` : t('create.portsAuto')}
           </div>
         </Field>
       </form>

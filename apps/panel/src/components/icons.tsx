@@ -17,6 +17,7 @@ import {
   File,
   Folder,
   Gamepad2,
+  Languages,
   HardDrive,
   KeyRound,
   LayoutDashboard,
@@ -101,5 +102,6 @@ export const IconEyeOff = EyeOff;
 export const IconSun = Sun;
 export const IconBolt = Zap;
 export const IconPackage = Package;
+export const IconLanguages = Languages;
 export const IconMoon = Moon;
 export const IconBackups = Archive;

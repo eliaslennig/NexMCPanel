@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, ThemeToggle } from './ui';
 import {
@@ -7,17 +8,18 @@ import {
 } from './icons';
 
 const nav = [
-  { to: '/', label: 'Overview', icon: IconDashboard, end: true, section: 'manage' },
-  { to: '/servers', label: 'Minecraft Servers', icon: IconGamepad, section: 'manage' },
-  { to: '/nodes', label: 'Nodes', icon: IconNode, section: 'manage' },
-  { to: '/networks', label: 'Networks', icon: IconNetwork, section: 'manage' },
-  { to: '/templates', label: 'Server Types', icon: IconTemplate, section: 'manage' },
-  { to: '/users', label: 'User Accounts', icon: IconUsers, section: 'system', adminOnly: true },
-  { to: '/activity', label: 'Activity', icon: IconActivity, section: 'system' },
-  { to: '/settings', label: 'Settings', icon: IconSettings, section: 'system' },
-];
+  { to: '/', key: 'nav.overview', icon: IconDashboard, end: true, section: 'manage' },
+  { to: '/servers', key: 'nav.servers', icon: IconGamepad, section: 'manage' },
+  { to: '/nodes', key: 'nav.nodes', icon: IconNode, section: 'manage' },
+  { to: '/networks', key: 'nav.networks', icon: IconNetwork, section: 'manage' },
+  { to: '/templates', key: 'nav.templates', icon: IconTemplate, section: 'manage' },
+  { to: '/users', key: 'nav.users', icon: IconUsers, section: 'system', adminOnly: true },
+  { to: '/activity', key: 'nav.activity', icon: IconActivity, section: 'system' },
+  { to: '/settings', key: 'nav.settings', icon: IconSettings, section: 'system' },
+] as const;
 
 export default function Layout() {
+  const { t } = useTranslation();
   const { me, logout } = useAuth();
   const displayName = me?.display_name || me?.username || '';
   return (
@@ -30,7 +32,7 @@ export default function Layout() {
           </div>
           <div className="-mt-0.5">
             <div className="text-[14px] font-bold leading-tight tracking-wide">NexMCPanel</div>
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-faint)]">Minecraft panel</div>
+            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--color-faint)]">{t('brand.tagline')}</div>
           </div>
           <div className="ml-auto"><ThemeToggle /></div>
         </div>
@@ -43,12 +45,12 @@ export default function Layout() {
             return (
               <div key={section}>
                 <div className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-faint)] ${si === 0 ? 'pt-1' : 'pt-4'}`}>
-                  {section === 'manage' ? 'Manage' : 'System'}
+                  {section === 'manage' ? t('nav.sectionManage') : t('nav.sectionSystem')}
                 </div>
                 {items.map((n) => (
                   <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : undefined}
                     className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-                    <n.icon width={17} height={17} /> {n.label}
+                    <n.icon width={17} height={17} /> {t(n.key)}
                   </NavLink>
                 ))}
               </div>
@@ -68,7 +70,7 @@ export default function Layout() {
             </div>
             <button
               onClick={logout}
-              title="Sign out"
+              title={t('common.signOut')}
               className="rounded-md p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-danger)]"
             >
               <IconLogout width={16} height={16} />

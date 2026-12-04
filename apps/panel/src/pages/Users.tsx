@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
@@ -19,18 +20,10 @@ interface Server { id: string; name: string; game: string; status: string; owner
 interface Grant { server_id: string; name: string; game: string; status: string; role: string; permissions: string[] }
 
 // Permission catalog mirrored from the backend (internal/api/server_perms.go).
-const SERVER_PERMS: { id: string; label: string; hint: string }[] = [
-  { id: 'view', label: 'View', hint: 'see server, stats, console output, read files' },
-  { id: 'console', label: 'Console', hint: 'send commands to the console' },
-  { id: 'power', label: 'Power', hint: 'start, stop, restart' },
-  { id: 'files', label: 'Files', hint: 'create, edit, upload, delete files' },
-  { id: 'backups', label: 'Backups', hint: 'create, restore, delete backups' },
-  { id: 'players', label: 'Players', hint: 'edit ops.json and whitelist.json' },
-  { id: 'settings', label: 'Settings', hint: 'rename, memory, env vars' },
-  { id: 'delete', label: 'Delete', hint: 'delete the whole server' },
-];
+const SERVER_PERMS = ['view', 'console', 'power', 'files', 'backups', 'players', 'settings', 'delete'] as const;
 
 export default function Users() {
+  const { t } = useTranslation();
   const { me } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState<User[] | null>(null);
@@ -51,19 +44,19 @@ export default function Users() {
     if (!delUser) return;
     try {
       await api.del(`/api/v1/users/${delUser.id}`);
-      toast.success(`User "${delUser.username}" deleted`);
+      toast.success(t('users.deletedToast', { name: delUser.username }));
       setDelUser(null);
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : t('common.deleteFailed'));
     }
   };
 
   if (me && !me.is_admin) {
     return (
       <div className="fade-in">
-        <PageHeader title="User accounts" />
-        <Card><Empty title="Admin access required" hint="Only administrators can manage user accounts" /></Card>
+        <PageHeader title={t('users.title')} />
+        <Card><Empty title={t('users.adminRequired')} hint={t('users.adminRequiredHint')} /></Card>
       </div>
     );
   }
@@ -71,20 +64,20 @@ export default function Users() {
   return (
     <div className="fade-in">
       <PageHeader
-        title="User accounts"
-        subtitle="Create accounts, grant admin rights and control which servers each user can access"
-        actions={<Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} /> New user</Button>}
+        title={t('users.title')}
+        subtitle={t('users.subtitle')}
+        actions={<Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} />{t('users.newUser')}</Button>}
       />
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       {!users ? <Loading /> : users.length === 0 ? (
-        <Card><Empty title="No users" hint="Create the first additional account" /></Card>
+        <Card><Empty title={t('users.empty')} hint={t('users.emptyHint')} /></Card>
       ) : (
         <Card className="overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className="th">User</th><th className="th">Status</th><th className="th">Created</th>
-                <th className="th">Last login</th><th className="th text-right">Actions</th>
+                <th className="th">{t('common.user')}</th><th className="th">{t('common.status')}</th><th className="th">{t('common.created')}</th>
+                <th className="th">{t('users.lastLogin')}</th><th className="th text-right">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -108,18 +101,18 @@ export default function Users() {
                   <td className="td"><Badge tone={u.status === 'active' ? 'ok' : 'warn'}>{u.status}</Badge></td>
                   <td className="td text-xs text-[var(--color-muted)]">{new Date(u.created_at).toLocaleDateString()}</td>
                   <td className="td text-xs text-[var(--color-muted)]">
-                    {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'never'}
+                    {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : t('users.never')}
                   </td>
                   <td className="td">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" className="btn-sm" title="Server access" onClick={() => setAccessTarget(u)}>
+                      <Button variant="ghost" className="btn-sm" title={t('users.serverAccess')} onClick={() => setAccessTarget(u)}>
                         <IconKey width={13} height={13} />
                       </Button>
-                      <Button variant="ghost" className="btn-sm" title="Edit" onClick={() => setEditTarget(u)}>
+                      <Button variant="ghost" className="btn-sm" title={t('common.edit')} onClick={() => setEditTarget(u)}>
                         <IconEdit width={13} height={13} />
                       </Button>
                       {u.id !== me?.id && (
-                        <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" title="Delete" onClick={() => setDelUser(u)}>
+                        <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" title={t('common.delete')} onClick={() => setDelUser(u)}>
                           <IconTrash width={13} height={13} />
                         </Button>
                       )}
@@ -132,17 +125,17 @@ export default function Users() {
         </Card>
       )}
 
-      {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); toast.success('User created'); }} />}
-      {editTarget && <EditUserModal user={editTarget} onClose={() => setEditTarget(null)} onSaved={() => { setEditTarget(null); load(); toast.success('User updated'); }} />}
+      {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); toast.success(t('users.createdToast')); }} />}
+      {editTarget && <EditUserModal user={editTarget} onClose={() => setEditTarget(null)} onSaved={() => { setEditTarget(null); load(); toast.success(t('users.updatedToast')); }} />}
       {accessTarget && <AccessModal user={accessTarget} onClose={() => setAccessTarget(null)} />}
       <ConfirmDialog
         open={!!delUser}
         onClose={() => setDelUser(null)}
         onConfirm={remove}
-        title={`Delete account "${delUser?.username ?? ''}"`}
-        confirmText="Delete account"
+        title={t('users.deleteTitle', { name: delUser?.username ?? '' })}
+        confirmText={t('users.deleteAccount')}
       >
-        The account and its sessions are removed permanently. This cannot be undone.
+        {t('users.deleteBody')}
       </ConfirmDialog>
     </div>
   );
@@ -151,6 +144,7 @@ export default function Users() {
 // ---- create -----------------------------------------------------------------
 
 function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -166,7 +160,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
       await api.post('/api/v1/users', { username, display_name: displayName, password, is_admin: isAdmin });
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create user');
+      setError(err instanceof Error ? err.message : t('users.createFailed'));
     } finally {
       setBusy(false);
     }
@@ -174,31 +168,31 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
   return (
     <Modal
-      open onClose={onClose} title="New user account"
-      subtitle="They can sign in right away, server access is granted per server"
+      open onClose={onClose} title={t('users.newAccount')}
+      subtitle={t('users.newAccountSubtitle')}
       icon={<IconUser width={17} height={17} />}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="new-user-form" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create user'}</Button>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="new-user-form" variant="primary" disabled={busy}>{busy ? t('common.creating') : t('users.createUser')}</Button>
         </>
       }
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form id="new-user-form" onSubmit={submit} className="space-y-4">
-        <Field label="Username">
+        <Field label={t('auth.username')}>
           <Input placeholder="playername" value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus />
         </Field>
-        <Field label="Display name" hint="Optional">
+        <Field label={t('auth.displayName')} hint={t('common.optional')}>
           <Input placeholder="Steve" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
-        <Field label="Password">
-          <Input type="password" placeholder="Min. 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+        <Field label={t('auth.password')}>
+          <Input type="password" placeholder={t('auth.minChars')} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
         </Field>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)]/50 px-3.5 py-2.5 text-sm">
           <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
-          <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" /> Administrator</span>
-          <span className="ml-auto text-xs text-[var(--color-faint)]">full access to everything</span>
+          <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" />{t('users.administrator')}</span>
+          <span className="ml-auto text-xs text-[var(--color-faint)]">{t('users.adminFullAccess')}</span>
         </label>
       </form>
     </Modal>
@@ -208,6 +202,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
 // ---- edit -------------------------------------------------------------------
 
 function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation();
   const [displayName, setDisplayName] = useState(user.display_name);
   const [isAdmin, setIsAdmin] = useState(user.is_admin);
   const [status, setStatus] = useState(user.status);
@@ -226,7 +221,7 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
       });
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed');
+      setError(err instanceof Error ? err.message : t('common.updateFailed'));
     } finally {
       setBusy(false);
     }
@@ -234,36 +229,36 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
 
   return (
     <Modal
-      open onClose={onClose} title={`Edit ${user.username}`}
-      subtitle={user.display_name || 'Account settings'}
+      open onClose={onClose} title={t('users.editTitle', { name: user.username })}
+      subtitle={user.display_name || t('users.accountSettings')}
       icon={<IconEdit width={17} height={17} />}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="edit-user-form" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="edit-user-form" variant="primary" disabled={busy}>{busy ? t('common.saving') : t('common.saveChanges')}</Button>
         </>
       }
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form id="edit-user-form" onSubmit={submit} className="space-y-4">
-        <Field label="Display name">
+        <Field label={t('auth.displayName')}>
           <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Status">
+          <Field label={t('common.status')}>
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="active">active</option>
-              <option value="suspended">suspended</option>
-              <option value="disabled">disabled</option>
+              <option value="active">{t('common.active')}</option>
+              <option value="suspended">{t('common.suspended')}</option>
+              <option value="disabled">{t('common.disabled')}</option>
             </Select>
           </Field>
-          <Field label="Reset password" hint="Leave empty to keep">
-            <Input type="password" placeholder="New password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={password ? 8 : undefined} autoComplete="new-password" />
+          <Field label={t('users.resetPassword')} hint={t('users.resetPasswordHint')}>
+            <Input type="password" placeholder={t('users.newPassword')} value={password} onChange={(e) => setPassword(e.target.value)} minLength={password ? 8 : undefined} autoComplete="new-password" />
           </Field>
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)]/50 px-3.5 py-2.5 text-sm">
           <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
-          <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" /> Administrator</span>
+          <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" />{t('users.administrator')}</span>
         </label>
       </form>
     </Modal>
@@ -273,6 +268,7 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
 // ---- per-server access ------------------------------------------------------
 
 function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [servers, setServers] = useState<Server[] | null>(null);
   const [grants, setGrants] = useState<Record<string, Grant>>({});
@@ -308,10 +304,10 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
     try {
       if (perms === null) {
         await api.del(`/api/v1/users/${user.id}/servers/${serverId}`);
-        toast.success('Access revoked');
+        toast.success(t('users.accessRevoked'));
       } else {
         await api.put(`/api/v1/users/${user.id}/servers/${serverId}`, { permissions: perms });
-        toast.success('Permissions updated');
+        toast.success(t('users.permsUpdated'));
       }
     } catch (e) {
       setGrants((g) => {
@@ -319,7 +315,7 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
         if (prev) n[serverId] = prev; else delete n[serverId];
         return n;
       });
-      toast.error(e instanceof Error ? e.message : 'Update failed');
+      toast.error(e instanceof Error ? e.message : t('common.updateFailed'));
     }
   };
 
@@ -329,20 +325,20 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
     <>
       <Modal
         open={!permServer} onClose={onClose}
-        title={`Server access: ${user.username}`}
-        subtitle="Select a server to configure its permissions"
+        title={t('users.accessTitle', { name: user.username })}
+        subtitle={t('users.accessSubtitle')}
         icon={<IconShield width={17} height={17} />}
         wide
       >
         {error && <div className="mb-4"><ErrorBox message={error} /></div>}
         {!servers ? <Loading /> : servers.length === 0 ? (
-          <Empty title="No servers" hint="Create a server first, then grant access here" />
+          <Empty title={t('common.noServers')} hint={t('users.noServersHint')} />
         ) : (
           <>
             <p className="mb-3 text-sm text-[var(--color-muted)]">
               {granted === 0
-                ? `${user.username} has no granted server access. Owners always have full access to their own servers.`
-                : `${granted} server${granted === 1 ? '' : 's'} granted to ${user.username}.`}
+                ? t('users.noGrants', { name: user.username })
+                : t('users.grantsCount', { count: granted, name: user.username })}
             </p>
             <div className="max-h-[55vh] space-y-1.5 overflow-y-auto pr-1">
               {servers.map((s) => {
@@ -364,11 +360,11 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
                       <div className="text-[11px] text-[var(--color-faint)]">{s.game} · {s.status}</div>
                     </div>
                     {isOwner ? (
-                      <Badge tone="accent">owner · full access</Badge>
+                      <Badge tone="accent">{t('users.ownerFullAccess')}</Badge>
                     ) : hasAccess ? (
-                      <Badge tone="accent">{perms.length} permission{perms.length === 1 ? '' : 's'}</Badge>
+                      <Badge tone="accent">{t('users.permCount', { count: perms.length })}</Badge>
                     ) : (
-                      <Badge tone="muted">no access</Badge>
+                      <Badge tone="muted">{t('users.noAccess')}</Badge>
                     )}
                     {!isOwner && <IconChevronRight width={15} height={15} className="shrink-0 text-[var(--color-faint)]" />}
                   </button>
@@ -378,7 +374,7 @@ function AccessModal({ user, onClose }: { user: User; onClose: () => void }) {
           </>
         )}
         <div className="mt-4 flex justify-end">
-          <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} /> Done</Button>
+          <Button variant="primary" onClick={onClose}><IconCheck width={15} height={15} />{t('common.done')}</Button>
         </div>
       </Modal>
 
@@ -403,6 +399,7 @@ function ServerPermsModal({ server, perms, hasGrant, onBack, onSave }: {
   onBack: () => void;
   onSave: (perms: string[] | null) => void;
 }) {
+  const { t } = useTranslation();
   const [sel, setSel] = useState<Set<string>>(new Set(['view', ...perms]));
 
   const toggle = (id: string) => {
@@ -431,22 +428,22 @@ function ServerPermsModal({ server, perms, hasGrant, onBack, onSave }: {
         <>
           {hasGrant && (
             <Button variant="danger" className="mr-auto" onClick={removeAll}>
-              <IconTrash width={14} height={14} /> Remove access
+              <IconTrash width={14} height={14} />{t('users.removeAccess')}
             </Button>
           )}
-          <Button variant="primary" onClick={onBack}><IconCheck width={15} height={15} /> Done</Button>
+          <Button variant="primary" onClick={onBack}><IconCheck width={15} height={15} />{t('common.done')}</Button>
         </>
       }
     >
       <div className="space-y-1.5">
-        {SERVER_PERMS.map((p) => {
-          const on = sel.has(p.id);
-          const locked = p.id === 'view';
+        {SERVER_PERMS.map((pid) => {
+          const on = sel.has(pid);
+          const locked = pid === 'view';
           return (
             <button
-              key={p.id} type="button"
+              key={pid} type="button"
               disabled={locked}
-              onClick={() => toggle(p.id)}
+              onClick={() => toggle(pid)}
               className={`flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
                 on
                   ? 'border-[var(--color-accent)]/50 bg-[rgba(91,140,255,0.07)]'
@@ -454,8 +451,8 @@ function ServerPermsModal({ server, perms, hasGrant, onBack, onSave }: {
               } ${locked ? 'cursor-default' : ''}`}
             >
               <span className="min-w-0 flex-1">
-                <span className={`block text-sm font-medium ${on ? 'text-[var(--color-text)]' : 'text-[var(--color-muted)]'}`}>{p.label}</span>
-                <span className="block text-[11px] text-[var(--color-faint)]">{p.hint}</span>
+                <span className={`block text-sm font-medium ${on ? 'text-[var(--color-text)]' : 'text-[var(--color-muted)]'}`}>{t(`users.perms.${pid}.label`)}</span>
+                <span className="block text-[11px] text-[var(--color-faint)]">{t(`users.perms.${pid}.hint`)}</span>
               </span>
               <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-panel3)]'}`}>
                 <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />

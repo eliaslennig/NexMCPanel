@@ -1,8 +1,10 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { IconCheck, IconChevronLeft, IconCopy, IconMoon, IconSun, IconTrash, IconX } from './icons';
 
 export function ThemeToggle() {
+  const { t } = useTranslation();
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark');
   useEffect(() => {
@@ -12,7 +14,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
       className="rounded-md p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]"
     >
       {theme === 'dark' ? <IconSun width={16} height={16} /> : <IconMoon width={16} height={16} />}
@@ -80,10 +82,11 @@ export function Spinner({ size = 18 }: { size?: number }) {
   );
 }
 
-export function Loading({ label = 'Loading…' }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3 py-10 text-sm text-[var(--color-muted)]">
-      <Spinner /> {label}
+      <Spinner /> {label ?? t('common.loading')}
     </div>
   );
 }
@@ -141,6 +144,7 @@ export function Modal({ open, onClose, onBack, title, subtitle, icon, children, 
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -158,7 +162,7 @@ export function Modal({ open, onClose, onBack, title, subtitle, icon, children, 
       >
         <div className="flex items-start gap-3 border-b border-[var(--color-border-soft)] px-5 pb-4 pt-5">
           {onBack && (
-            <button onClick={onBack} title="Back"
+            <button onClick={onBack} title={t('common.back')}
               className="mt-0.5 rounded-lg p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]">
               <IconChevronLeft width={17} height={17} />
             </button>
@@ -172,7 +176,7 @@ export function Modal({ open, onClose, onBack, title, subtitle, icon, children, 
             <h2 className="text-[15px] font-semibold leading-tight">{title}</h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-[var(--color-muted)]">{subtitle}</p>}
           </div>
-          <button onClick={onClose} title="Close"
+          <button onClick={onClose} title={t('common.close')}
             className="rounded-lg p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]">
             <IconX width={16} height={16} />
           </button>
@@ -190,7 +194,7 @@ export function Modal({ open, onClose, onBack, title, subtitle, icon, children, 
 }
 
 // Standard destructive/confirm dialog built on Modal. Replaces window.confirm.
-export function ConfirmDialog({ open, onClose, onConfirm, title, children, confirmText = 'Confirm', busy, danger = true }: {
+export function ConfirmDialog({ open, onClose, onConfirm, title, children, confirmText, busy, danger = true }: {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -200,16 +204,17 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
   busy?: boolean;
   danger?: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <Modal
       open={open} onClose={onClose} title={title}
-      subtitle={danger ? 'This action cannot be undone' : undefined}
+      subtitle={danger ? t('common.cannotBeUndone') : undefined}
       icon={<IconTrash width={17} height={17} />}
       footer={
         <>
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy}>
-            {busy ? 'Working…' : confirmText}
+            {busy ? t('common.working') : (confirmText ?? t('common.confirm'))}
           </Button>
         </>
       }
@@ -220,6 +225,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
 }
 
 export function CopyButton({ text, label }: { text: string; label?: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -232,7 +238,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
       }}
     >
       {copied ? <IconCheck width={13} height={13} className="text-[var(--color-ok)]" /> : <IconCopy width={13} height={13} />}
-      {label ?? (copied ? 'Copied' : 'Copy')}
+      {label ?? (copied ? t('common.copied') : t('common.copy'))}
     </button>
   );
 }

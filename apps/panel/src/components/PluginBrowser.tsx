@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading } from './ui';
 import { IconChevronLeft, IconDownload, IconPackage, IconRefresh, IconSearch, IconTrash } from './icons';
@@ -27,9 +28,11 @@ function formatSize(b: number): string {
 }
 
 export default function PluginBrowser({ server }: { server: ServerLite }) {
+  const { t } = useTranslation();
   const toast = useToast();
-  const kind = MOD_GAMES.has(server.game) ? 'mod' : 'plugin';
+  const kind = MOD_GAMES.has(server.game) ? t('plugins.kindMod') : t('plugins.kindPlugin');
   const supported = !UNSUPPORTED.has(server.game);
+  const kindKey = MOD_GAMES.has(server.game) ? 'mod' : 'plugin';
 
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
@@ -85,10 +88,10 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
     setInstalling(v.id);
     try {
       await api.post(`/api/v1/servers/${server.id}/plugins/install`, { version_id: v.id });
-      toast.success(`Installed ${v.filename}`);
+      toast.success(t('plugins.installedToast', { file: v.filename }));
       loadInstalled();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Install failed');
+      toast.error(e instanceof Error ? e.message : t('plugins.installFailed'));
     } finally {
       setInstalling('');
     }
@@ -99,17 +102,17 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
     if (!f) return;
     try {
       await api.del(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(`${f.dir}/${f.name}`)}`);
-      toast.success(`Removed ${f.name}`);
+      toast.success(t('plugins.removedToast', { name: f.name }));
       setDelFile(null); loadInstalled();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : t('common.deleteFailed'));
     }
   };
 
   if (!supported) {
     return (
       <Card>
-        <Empty title={`No ${kind} support`} hint="This server type cannot load plugins or mods." />
+        <Empty title={t('plugins.unsupportedTitle', { kind })} hint={t('plugins.unsupportedHint')} />
       </Card>
     );
   }
@@ -126,21 +129,21 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search Modrinth ${kind}s…`}
+              placeholder={t('plugins.searchPlaceholder', { kind })}
               className="w-full pl-8"
               autoFocus
             />
           </div>
           <div className="mt-2 text-[10.5px] text-[var(--color-faint)]">
-            Showing {kind}s compatible with {server.game} · MC {mcLabel}
+            {t('plugins.compatLine', { kind, game: server.game, version: mcLabel })}
           </div>
         </Card>
 
         <Card className="max-h-[560px] overflow-y-auto">
-          {searching && !hits && <Loading label="Searching Modrinth…" />}
+          {searching && !hits && <Loading label={t('plugins.searching')} />}
           {searchError && <div className="p-3"><ErrorBox message={searchError} /></div>}
           {hits && hits.length === 0 && !searching && (
-            <Empty title="No results" hint="Try a different search term" />
+            <Empty title={t('plugins.noResults')} hint={t('plugins.noResultsHint')} />
           )}
           {hits?.map((h) => (
             <button
@@ -158,7 +161,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-medium text-[var(--color-text)]">{h.title}</div>
                 <div className="truncate text-[11px] text-[var(--color-faint)]">
-                  by {h.author} · {h.downloads.toLocaleString()} downloads
+                  by {h.author} · {t('plugins.downloads', { count: h.downloads })}
                 </div>
               </div>
             </button>
@@ -171,7 +174,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
         {selected ? (
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-3">
-              <button onClick={() => setSelected(null)} className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]" title="Back to results">
+              <button onClick={() => setSelected(null)} className="rounded-md p-1 text-[var(--color-muted)] hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]" title={t('plugins.backToResults')}>
                 <IconChevronLeft width={15} height={15} />
               </button>
               {selected.icon_url && <img src={selected.icon_url} alt="" className="h-9 w-9 rounded-lg object-cover" />}
@@ -183,12 +186,12 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
             </div>
             <div className="px-4 py-3">
               <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">
-                Versions for MC {mcLabel} · {server.game}
+                {t('plugins.versionsFor', { version: mcLabel, game: server.game })}
               </div>
               {versionsError && <ErrorBox message={versionsError} />}
-              {!versions && !versionsError && <Loading label="Loading versions…" />}
+              {!versions && !versionsError && <Loading label={t('plugins.loadingVersions')} />}
               {versions && versions.length === 0 && (
-                <Empty title="No compatible versions" hint={`No ${kind} builds support MC ${mcLabel} with this loader`} />
+                <Empty title={t('plugins.noCompatible')} hint={t('plugins.noCompatibleHint', { kind, version: mcLabel })} />
               )}
               {versions && versions.length > 0 && (
                 <div className="divide-y divide-[var(--color-border-soft)]">
@@ -209,7 +212,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
                         onClick={() => install(v)}
                       >
                         <IconDownload width={12} height={12} />
-                        {installing === v.id ? 'Installing…' : 'Install'}
+                        {installing === v.id ? t('plugins.installing') : t('common.install')}
                       </Button>
                     </div>
                   ))}
@@ -225,8 +228,8 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
         ) : (
           <Card>
             <Empty
-              title="Browse Modrinth"
-              hint={`Search on the left, pick a ${kind}, and install a version built for MC ${mcLabel}. Files land in ${MOD_GAMES.has(server.game) ? 'mods/' : 'plugins/'} and load on next restart.`}
+              title={t('plugins.browseTitle')}
+              hint={t('plugins.browseHint', { kind, version: mcLabel, dir: MOD_GAMES.has(server.game) ? 'mods/' : 'plugins/' })}
             />
           </Card>
         )}
@@ -234,13 +237,13 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
         {/* Installed files */}
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-2.5">
-            <span className="text-[12.5px] font-medium">Installed {kind}s</span>
-            <button onClick={loadInstalled} className="text-[var(--color-faint)] hover:text-[var(--color-text)]" title="Refresh">
+            <span className="text-[12.5px] font-medium">{t('plugins.installedTitle', { kind })}</span>
+            <button onClick={loadInstalled} className="text-[var(--color-faint)] hover:text-[var(--color-text)]" title={t('common.refresh')}>
               <IconRefresh width={13} height={13} />
             </button>
           </div>
           {!installed ? <Loading /> : installed.length === 0 ? (
-            <Empty title="Nothing installed" hint={`No .jar files in ${dirs.join(' or ')}/`} />
+            <Empty title={t('plugins.nothingInstalled')} hint={t('plugins.nothingInstalledHint', { dirs: dirs.join(' or ') })} />
           ) : (
             <div className="divide-y divide-[var(--color-border-soft)]">
               {installed.map((f) => (
@@ -264,11 +267,11 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
       {delFile && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setDelFile(null)}>
           <div className="w-[min(420px,100%)] rounded-2xl border border-[var(--color-border)] bg-[var(--color-panel)] p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-[15px] font-semibold text-[var(--color-text)]">Remove {delFile.name}?</h3>
-            <p className="mt-1.5 text-[12.5px] text-[var(--color-muted)]">The file is deleted from {delFile.dir}/ on the server.</p>
+            <h3 className="text-[15px] font-semibold text-[var(--color-text)]">{t('plugins.removeTitle', { name: delFile.name })}</h3>
+            <p className="mt-1.5 text-[12.5px] text-[var(--color-muted)]">{t('plugins.removeBody', { dir: delFile.dir })}</p>
             <div className="mt-4 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setDelFile(null)}>Cancel</Button>
-              <Button variant="primary" className="!bg-[var(--color-danger)]" onClick={remove}>Remove</Button>
+              <Button variant="ghost" onClick={() => setDelFile(null)}>{t('common.cancel')}</Button>
+              <Button variant="primary" className="!bg-[var(--color-danger)]" onClick={remove}>{t('common.remove')}</Button>
             </div>
           </div>
         </div>

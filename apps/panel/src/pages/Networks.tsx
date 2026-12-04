@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, statusTone } from '../components/ui';
 import { IconChevronRight, IconNetwork, IconRefresh, IconServer } from '../components/icons';
@@ -15,6 +16,7 @@ interface Server {
 const PROXY_GAMES = new Set(['velocity', 'waterfall', 'bungeecord', 'travertine']);
 
 export default function Networks() {
+  const { t } = useTranslation();
   const [servers, setServers] = useState<Server[] | null>(null);
   const [error, setError] = useState('');
 
@@ -52,8 +54,8 @@ export default function Networks() {
   return (
     <div className="fade-in space-y-6">
       <PageHeader
-        title="Networks"
-        subtitle="Multi-server setups: proxies and their backends grouped together"
+        title={t('networks.title')}
+        subtitle={t('networks.subtitle')}
         actions={
           <button onClick={load} className="rounded-lg border border-[var(--color-border)] p-2 text-[var(--color-muted)] hover:text-[var(--color-text)]" title="Refresh">
             <IconRefresh width={15} height={15} />
@@ -64,8 +66,8 @@ export default function Networks() {
       {groups.length === 0 ? (
         <Card>
           <Empty
-            title="No networks yet"
-            hint="Set a network name in a server's Settings tab to group it with other servers (e.g. a Velocity proxy plus its backends)"
+            title={t('networks.empty')}
+            hint={t('networks.emptyHint')}
           />
         </Card>
       ) : (
@@ -84,8 +86,8 @@ export default function Networks() {
                     <div>
                       <div className="text-[13.5px] font-semibold text-[var(--color-text)]">{name}</div>
                       <div className="text-[11px] text-[var(--color-faint)]">
-                        {members.length} server{members.length === 1 ? '' : 's'} · {online} online
-                        {proxies.length > 0 && ` · ${proxies.length} proxy`}
+                        {t('networks.serverCount', { count: members.length })} · {t('networks.onlineCount', { count: online })}
+                        {proxies.length > 0 && ` · ${t('networks.proxyCount', { count: proxies.length })}`}
                       </div>
                     </div>
                   </div>
@@ -103,7 +105,7 @@ export default function Networks() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-[13px] font-medium text-[var(--color-text)]">{s.name}</span>
-                            {isProxy && <Badge tone="accent">proxy</Badge>}
+                            {isProxy && <Badge tone="accent">{t('networks.proxy')}</Badge>}
                           </div>
                           <div className="text-[11px] text-[var(--color-faint)]">
                             {s.game} {s.version} · {s.ports.length > 0 ? `:${s.ports.join(', :')}` : 'no ports'}
@@ -124,7 +126,7 @@ export default function Networks() {
       {ungrouped.length > 0 && (
         <Card className="p-4">
           <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-[var(--color-muted)]">
-            <IconServer width={13} height={13} /> Ungrouped servers ({ungrouped.length})
+            <IconServer width={13} height={13} /> {t('networks.ungrouped', { count: ungrouped.length })}
           </div>
           <div className="flex flex-wrap gap-2">
             {ungrouped.map((s) => (

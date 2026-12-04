@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Button, ErrorBox, Field, Input } from '../components/ui';
@@ -9,6 +10,7 @@ import { AuthInput, AuthShell } from './Login';
 // First-run setup: creates the initial admin account. Only shown while the
 // users table is empty; afterwards the panel is login-only.
 export default function Setup() {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +28,7 @@ export default function Setup() {
       await refresh();
       nav('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Setup failed');
+      setError(err instanceof Error ? err.message : t('auth.setupFailed'));
     } finally {
       setBusy(false);
     }
@@ -34,27 +36,27 @@ export default function Setup() {
 
   return (
     <AuthShell
-      title="Initial setup"
-      subtitle="Create the administrator account for this NexMCPanel install"
-      footer={<>This screen only appears on a fresh install. Afterwards the panel is sign-in only.</>}
+      title={t('auth.setupTitle')}
+      subtitle={t('auth.setupSubtitle')}
+      footer={t('auth.setupFooter')}
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Username">
+        <Field label={t('auth.username')}>
           <AuthInput icon={<IconUser width={16} height={16} />} placeholder="admin"
             value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus autoComplete="username" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Display name" hint="Optional">
+          <Field label={t('auth.displayName')} hint={t('common.optional')}>
             <Input placeholder="Administrator" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </Field>
         </div>
-        <Field label="Password">
-          <AuthInput icon={<IconLock width={16} height={16} />} type="password" placeholder="Min. 8 characters"
+        <Field label={t('auth.password')} hint={t('auth.passwordHint')}>
+          <AuthInput icon={<IconLock width={16} height={16} />} type="password" placeholder={t('auth.minChars')}
             value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
         </Field>
         <Button type="submit" variant="primary" disabled={busy} className="w-full !py-2.5 text-[15px]">
-          {busy ? 'Creating admin…' : 'Create admin account'}
+          {busy ? t('auth.creatingAdmin') : t('auth.createAdmin')}
         </Button>
       </form>
     </AuthShell>

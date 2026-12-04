@@ -1,5 +1,6 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api, wsUrl } from '../api/client';
 import {
   Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading, Modal,
@@ -30,17 +31,18 @@ interface ServerStats {
 }
 
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: <IconServer width={14} height={14} /> },
-  { id: 'console', label: 'Console', icon: <IconConsole width={14} height={14} /> },
-  { id: 'players', label: 'Players', icon: <IconUsers width={14} height={14} /> },
-  { id: 'plugins', label: 'Plugins', icon: <IconPackage width={14} height={14} /> },
-  { id: 'properties', label: 'Properties', icon: <IconSliders width={14} height={14} /> },
-  { id: 'files', label: 'Files', icon: <IconFolder width={14} height={14} /> },
-  { id: 'backups', label: 'Backups', icon: <IconDownload width={14} height={14} /> },
-  { id: 'settings', label: 'Settings', icon: <IconSettings width={14} height={14} /> },
-];
+  { id: 'overview', key: 'detail.tabOverview', icon: <IconServer width={14} height={14} /> },
+  { id: 'console', key: 'detail.tabConsole', icon: <IconConsole width={14} height={14} /> },
+  { id: 'players', key: 'detail.tabPlayers', icon: <IconUsers width={14} height={14} /> },
+  { id: 'plugins', key: 'detail.tabPlugins', icon: <IconPackage width={14} height={14} /> },
+  { id: 'properties', key: 'detail.tabProperties', icon: <IconSliders width={14} height={14} /> },
+  { id: 'files', key: 'detail.tabFiles', icon: <IconFolder width={14} height={14} /> },
+  { id: 'backups', key: 'detail.tabBackups', icon: <IconDownload width={14} height={14} /> },
+  { id: 'settings', key: 'detail.tabSettings', icon: <IconSettings width={14} height={14} /> },
+] as const;
 
 export default function ServerDetail() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [server, setServer] = useState<Server | null>(null);
   const [error, setError] = useState('');
@@ -89,10 +91,10 @@ export default function ServerDetail() {
     setActionBusy(name);
     try {
       await api.post(`/api/v1/servers/${id}/${name}`);
-      toast.success(`${name[0].toUpperCase() + name.slice(1)} request sent`);
+      toast.success(t('detail.actionSent', { action: name }));
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Action failed');
+      toast.error(e instanceof Error ? e.message : t('common.actionFailed'));
     } finally {
       setActionBusy('');
     }
@@ -102,10 +104,10 @@ export default function ServerDetail() {
     setActionBusy('delete');
     try {
       await api.del(`/api/v1/servers/${id}?confirm=${encodeURIComponent(server!.name)}`);
-      toast.success(`Server "${server!.name}" deleted`);
+      toast.success(t('detail.deletedToast', { name: server!.name }));
       window.location.href = '/servers';
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : t('common.deleteFailed'));
       setActionBusy('');
       setConfirmDelete(false);
     }
@@ -137,11 +139,11 @@ export default function ServerDetail() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {canStart && <Button variant="success" className="btn-sm" disabled={!!actionBusy} onClick={() => action('start')}><IconPlay width={13} height={13} /> Start</Button>}
-          {canStop && <Button className="btn-sm" disabled={!!actionBusy} onClick={() => action('stop')}><IconStop width={13} height={13} /> Stop</Button>}
-          {canRestart && <Button className="btn-sm" disabled={!!actionBusy} onClick={() => action('restart')}><IconRefresh width={13} height={13} /> Restart</Button>}
-          {canKill && <Button variant="danger" className="btn-sm" disabled={!!actionBusy} onClick={() => action('kill')}>Kill</Button>}
-          {canDelete && <Button variant="danger" className="btn-sm" disabled={!!actionBusy} onClick={() => setConfirmDelete(true)}><IconTrash width={13} height={13} /> Delete</Button>}
+          {canStart && <Button variant="success" className="btn-sm" disabled={!!actionBusy} onClick={() => action('start')}><IconPlay width={13} height={13} />{t('common.start')}</Button>}
+          {canStop && <Button className="btn-sm" disabled={!!actionBusy} onClick={() => action('stop')}><IconStop width={13} height={13} />{t('common.stop')}</Button>}
+          {canRestart && <Button className="btn-sm" disabled={!!actionBusy} onClick={() => action('restart')}><IconRefresh width={13} height={13} />{t('common.restart')}</Button>}
+          {canKill && <Button variant="danger" className="btn-sm" disabled={!!actionBusy} onClick={() => action('kill')}>{t('common.kill')}</Button>}
+          {canDelete && <Button variant="danger" className="btn-sm" disabled={!!actionBusy} onClick={() => setConfirmDelete(true)}><IconTrash width={13} height={13} />{t('common.delete')}</Button>}
         </div>
       </div>
 
@@ -149,7 +151,7 @@ export default function ServerDetail() {
         <Card className="mb-5 flex items-center gap-4 p-4">
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="font-medium text-[var(--color-muted)]">{server.status === 'installing' ? 'Installing…' : `${server.status}…`}</span>
+              <span className="font-medium text-[var(--color-muted)]">{server.status === 'installing' ? t('common.installing') : `${server.status}…`}</span>
               <span className="mono text-[var(--color-faint)]">{jobProgress}%</span>
             </div>
             <Progress value={jobProgress} />
@@ -157,9 +159,12 @@ export default function ServerDetail() {
         </Card>
       )}
 
-      <Tabs tabs={TABS.map((t) => t.id === 'plugins'
-        ? { ...t, label: ['fabric', 'forge', 'neoforge', 'quilt'].includes(server.game) ? 'Mods' : 'Plugins' }
-        : t)} active={tab} onChange={setTab} />
+      <Tabs tabs={TABS.map((tb) => ({
+        ...tb,
+        label: tb.id === 'plugins'
+          ? (['fabric', 'forge', 'neoforge', 'quilt'].includes(server.game) ? t('detail.tabMods') : t('detail.tabPluginsLabel'))
+          : t(tb.key),
+      }))} active={tab} onChange={setTab} />
 
       {tab === 'overview' && <OverviewTab server={server} />}
       {tab === 'console' && <ConsoleTab server={server} />}
@@ -172,20 +177,20 @@ export default function ServerDetail() {
 
       <Modal
         open={confirmDelete} onClose={() => setConfirmDelete(false)}
-        title="Delete server"
-        subtitle="This cannot be undone"
+        title={t('detail.deleteTitle')}
+        subtitle={t('common.cannotBeUndone')}
         icon={<IconTrash width={17} height={17} />}
         footer={
           <>
-            <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button onClick={() => setConfirmDelete(false)}>{t('common.cancel')}</Button>
             <Button variant="danger" disabled={!!actionBusy} onClick={doDelete}>
-              {actionBusy === 'delete' ? 'Deleting…' : 'Delete permanently'}
+              {actionBusy === 'delete' ? t('common.deleting') : t('detail.deletePermanently')}
             </Button>
           </>
         }
       >
         <p className="text-sm text-[var(--color-muted)]">
-          This will permanently delete <span className="font-semibold text-[var(--color-text)]">{server.name}</span> and all of its files and backups.
+          {t('detail.deleteBody')} <span className="font-semibold text-[var(--color-text)]">{server.name}</span> {t('detail.deleteBody2')}
         </p>
       </Modal>
     </div>
@@ -195,6 +200,7 @@ export default function ServerDetail() {
 // ---- Overview ---------------------------------------------------------------
 
 function OverviewTab({ server }: { server: Server }) {
+  const { t } = useTranslation();
   const [stats, setStats] = useState<ServerStats | null>(null);
 
   useEffect(() => {
@@ -227,52 +233,52 @@ function OverviewTab({ server }: { server: Server }) {
       {/* Live resource gauges */}
       <Card className="p-5 lg:col-span-2">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Resource usage</h3>
+          <h3 className="text-sm font-semibold">{t('detail.resourceUsage')}</h3>
           <Badge tone={statusTone(stats?.status ?? server.status)}>{stats?.status ?? server.status}</Badge>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Gauge icon={<IconCpu width={16} height={16} />} label="CPU" value={cpuPct} display={`${cpuPct.toFixed(1)}%`} />
-          <Gauge icon={<IconMemory width={16} height={16} />} label="Memory" value={memPct}
+          <Gauge icon={<IconMemory width={16} height={16} />} label={t('common.memory')} value={memPct}
             display={`${memUsedMB.toFixed(0)} / ${memLimitMB} MB`} />
         </div>
         {cpuHist.length > 1 && (
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-lg bg-[var(--color-panel2)]/60 p-2.5">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">CPU history</div>
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('detail.cpuHistory')}</div>
               <div className="h-10"><Sparkline values={cpuHist} color="var(--color-accent)" height={40} /></div>
             </div>
             <div className="rounded-lg bg-[var(--color-panel2)]/60 p-2.5">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Memory history</div>
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('detail.memHistory')}</div>
               <div className="h-10"><Sparkline values={memHist} color="var(--color-purple)" height={40} /></div>
             </div>
           </div>
         )}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <MiniStat label="Uptime" value={uptime} />
-          <MiniStat label="Ports" value={server.ports?.join(', ') || '·'} mono />
-          <MiniStat label="Disk limit" value={`${server.disk_mb} MB`} />
-          <MiniStat label="CPU limit" value={`${server.cpu_percent}%`} />
+          <MiniStat label={t('detail.uptime')} value={uptime} />
+          <MiniStat label={t('common.ports')} value={server.ports?.join(', ') || '·'} mono />
+          <MiniStat label={t('detail.diskLimit')} value={`${server.disk_mb} MB`} />
+          <MiniStat label={t('detail.cpuLimit')} value={`${server.cpu_percent}%`} />
         </div>
         {!st && (
           <p className="mt-4 text-xs text-[var(--color-faint)]">
-            {server.status === 'running' ? 'Waiting for metrics from the node agent…' : 'Start the server to see live resource usage.'}
+            {server.status === 'running' ? t('detail.waitingMetrics') : t('detail.startForMetrics')}
           </p>
         )}
       </Card>
 
       {/* Details */}
       <Card className="p-5">
-        <h3 className="mb-3 text-sm font-semibold">Details</h3>
+        <h3 className="mb-3 text-sm font-semibold">{t('common.details')}</h3>
         <dl className="space-y-2.5 text-sm">
-          <DetailRow label="Game" value={`${server.game} · v${server.version}`} />
-          <DetailRow label="Node" value={server.node_id ? server.node_id.slice(0, 8) + '…' : '·'} />
-          <DetailRow label="Created" value={new Date(server.created_at).toLocaleString()} />
-          {server.started_at && <DetailRow label="Last start" value={new Date(server.started_at).toLocaleString()} />}
-          {server.stopped_at && <DetailRow label="Last stop" value={new Date(server.stopped_at).toLocaleString()} />}
+          <DetailRow label={t('common.game')} value={`${server.game} · v${server.version}`} />
+          <DetailRow label={t('common.node')} value={server.node_id ? server.node_id.slice(0, 8) + '…' : '·'} />
+          <DetailRow label={t('common.created')} value={new Date(server.created_at).toLocaleString()} />
+          {server.started_at && <DetailRow label={t('detail.lastStart')} value={new Date(server.started_at).toLocaleString()} />}
+          {server.stopped_at && <DetailRow label={t('detail.lastStop')} value={new Date(server.stopped_at).toLocaleString()} />}
         </dl>
         {Object.keys(server.env ?? {}).length > 0 && (
           <>
-            <h4 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[var(--color-faint)]">Environment</h4>
+            <h4 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('detail.environment')}</h4>
             <div className="space-y-1">
               {Object.entries(server.env).slice(0, 8).map(([k, v]) => (
                 <div key={k} className="mono flex justify-between gap-2 truncate text-xs">
@@ -442,30 +448,11 @@ function QuickCommands({ disabled, onRun }: { disabled: boolean; onRun: (cmd: st
 
 // Commands shown in the Ctrl+K palette. Entries ending in a space take a
 // player/argument; the palette fills the input without sending.
-const PALETTE_COMMANDS: { cmd: string; desc: string }[] = [
-  { cmd: 'say ', desc: 'Broadcast a message to all players' },
-  { cmd: 'tellraw ', desc: 'Send a raw JSON message' },
-  { cmd: 'msg ', desc: 'Private message a player' },
-  { cmd: 'op ', desc: 'Grant operator permissions' },
-  { cmd: 'deop ', desc: 'Revoke operator permissions' },
-  { cmd: 'kick ', desc: 'Kick a player' },
-  { cmd: 'ban ', desc: 'Ban a player' },
-  { cmd: 'pardon ', desc: 'Unban a player' },
-  { cmd: 'whitelist ', desc: 'Whitelist add/remove/toggle' },
-  { cmd: 'gamemode ', desc: 'Set gamemode (survival/creative/etc)' },
-  { cmd: 'difficulty ', desc: 'Set difficulty' },
-  { cmd: 'time set ', desc: 'Set the world time' },
-  { cmd: 'weather ', desc: 'Set weather' },
-  { cmd: 'tp ', desc: 'Teleport a player' },
-  { cmd: 'give ', desc: 'Give an item' },
-  { cmd: 'enchant ', desc: 'Enchant an item' },
-  { cmd: 'effect ', desc: 'Apply a potion effect' },
-  { cmd: 'execute ', desc: 'Run an execute command' },
-  { cmd: 'save-all', desc: 'Save all worlds' },
-  { cmd: 'save-off', desc: 'Disable autosave' },
-  { cmd: 'save-on', desc: 'Enable autosave' },
-  { cmd: 'list', desc: 'List online players' },
-  { cmd: 'stop', desc: 'Stop the server' },
+const PALETTE_COMMANDS = [
+  'say ', 'tellraw ', 'msg ', 'op ', 'deop ', 'kick ', 'ban ', 'pardon ',
+  'whitelist ', 'gamemode ', 'difficulty ', 'time set ', 'weather ', 'tp ',
+  'give ', 'enchant ', 'effect ', 'execute ',
+  'save-all', 'save-off', 'save-on', 'list', 'stop',
 ];
 
 // Tracks "<name> joined the game" / "left the game" / "lost connection".
@@ -473,6 +460,7 @@ const JOIN_RE = /([A-Za-z0-9_]{3,16}) joined the game/;
 const LEAVE_RE = /([A-Za-z0-9_]{3,16}) (?:left the game|lost connection)/;
 
 function ConsoleTab({ server }: { server: Server }) {
+  const { t } = useTranslation();
   const [lines, setLines] = useState<{ ts: string; line: string }[]>([]);
   const [players, setPlayers] = useState<string[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -549,9 +537,9 @@ function ConsoleTab({ server }: { server: Server }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const paletteItems = PALETTE_COMMANDS.filter((c) =>
-    c.cmd.toLowerCase().includes(paletteQuery.toLowerCase()) ||
-    c.desc.toLowerCase().includes(paletteQuery.toLowerCase())
+  const paletteItems = PALETTE_COMMANDS.filter((cmd) =>
+    cmd.toLowerCase().includes(paletteQuery.toLowerCase()) ||
+    t(`detail.palette.${cmd.trim().replace(/ /g, '_')}`, '').toLowerCase().includes(paletteQuery.toLowerCase())
   ).slice(0, 12);
 
   const pickPalette = (c: string) => {
@@ -598,10 +586,10 @@ function ConsoleTab({ server }: { server: Server }) {
       <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/50 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className={`h-2 w-2 rounded-full ${connState === 'open' ? 'bg-[var(--color-ok)] pulse-dot' : 'bg-[var(--color-warn)]'}`} />
-          <span className="text-xs font-medium text-[var(--color-muted)]">{connState === 'open' ? 'Connected' : `Console ${connState}`}</span>
-          {lines.length > 0 && <span className="text-[11px] text-[var(--color-faint)]">{lines.length} lines</span>}
+          <span className="text-xs font-medium text-[var(--color-muted)]">{connState === 'open' ? t('detail.consoleConnected') : t('detail.consoleState', { state: connState })}</span>
+          {lines.length > 0 && <span className="text-[11px] text-[var(--color-faint)]">{t('detail.linesCount', { count: lines.length })}</span>}
           {players.length > 0 && (
-            <span className="flex items-center gap-1 text-[11px] text-[var(--color-ok)]" title="Online players (tracked from log)">
+            <span className="flex items-center gap-1 text-[11px] text-[var(--color-ok)]" title={t('detail.onlinePlayersHint')}>
               <IconUsers width={11} height={11} />{players.length}
             </span>
           )}
@@ -611,8 +599,8 @@ function ConsoleTab({ server }: { server: Server }) {
             <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} className="accent-[var(--color-accent)]" />
             Auto-scroll
           </label>
-          <Button variant="ghost" className="btn-sm" onClick={copyAll} title="Copy console output"><IconCopy width={13} height={13} /></Button>
-          <Button variant="ghost" className="btn-sm" onClick={() => setLines([])} title="Clear"><IconTrash width={13} height={13} /></Button>
+          <Button variant="ghost" className="btn-sm" onClick={copyAll} title={t('detail.copyOutput')}><IconCopy width={13} height={13} /></Button>
+          <Button variant="ghost" className="btn-sm" onClick={() => setLines([])} title={t('common.clear')}><IconTrash width={13} height={13} /></Button>
         </div>
       </div>
       <div ref={scrollRef} onScroll={(e) => {
@@ -622,7 +610,7 @@ function ConsoleTab({ server }: { server: Server }) {
         className="mono flex-1 overflow-y-auto bg-[#070a0f] p-4 text-[12.5px] leading-[1.6]">
         {lines.length === 0 && (
           <div className="flex h-full items-center justify-center text-[var(--color-faint)]">
-            {connState === 'open' ? 'Waiting for output…' : 'Connecting to console…'}
+            {connState === 'open' ? t('detail.waitingOutput') : t('detail.connecting')}
           </div>
         )}
         {lines.map((l, i) => (
@@ -640,12 +628,12 @@ function ConsoleTab({ server }: { server: Server }) {
       </div>
       {players.length > 0 && (
         <div className="flex flex-wrap items-center gap-1 border-t border-[var(--color-border-soft)] bg-[var(--color-panel2)]/30 px-3 py-1.5">
-          <span className="self-center pr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Online</span>
+          <span className="self-center pr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('detail.online')}</span>
           {players.map((p) => (
             <button
               key={p}
               onClick={() => { setCmd(`msg ${p} `); requestAnimationFrame(() => document.getElementById('mc-console-input')?.focus()); }}
-              title={`Message ${p}`}
+              title={t('detail.messagePlayer', { name: p })}
               className="rounded-md border border-[var(--color-border)] bg-[var(--color-panel2)]/60 px-1.5 py-0.5 text-[10.5px] text-[var(--color-muted)] transition-colors hover:border-[var(--color-accent)]/50 hover:text-[var(--color-text)]"
             >
               {p}
@@ -673,7 +661,7 @@ function ConsoleTab({ server }: { server: Server }) {
           value={cmd}
           onChange={(e) => setCmd(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={connState === 'open' ? 'Type a command… (↑ history, Ctrl+K palette)' : 'Console not connected'}
+          placeholder={connState === 'open' ? t('detail.commandPlaceholder') : t('detail.consoleNotConnected')}
           disabled={connState !== 'open'}
           className="mono"
           autoFocus
@@ -682,8 +670,8 @@ function ConsoleTab({ server }: { server: Server }) {
         <datalist id="mc-players">
           {players.map((p) => <option key={p} value={p} />)}
         </datalist>
-        <Button variant="ghost" className="btn-sm" onClick={() => setPaletteOpen(true)} title="Command palette (Ctrl+K)"><IconBolt width={13} height={13} /></Button>
-        <Button variant="primary" onClick={send} disabled={connState !== 'open'}>Send</Button>
+        <Button variant="ghost" className="btn-sm" onClick={() => setPaletteOpen(true)} title={t('detail.commandPalette')}><IconBolt width={13} height={13} /></Button>
+        <Button variant="primary" onClick={send} disabled={connState !== 'open'}>{t('common.send')}</Button>
       </div>
 
       {paletteOpen && (
@@ -701,32 +689,32 @@ function ConsoleTab({ server }: { server: Server }) {
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowDown') { e.preventDefault(); setPaletteIdx((i) => Math.min(i + 1, paletteItems.length - 1)); }
                   else if (e.key === 'ArrowUp') { e.preventDefault(); setPaletteIdx((i) => Math.max(i - 1, 0)); }
-                  else if (e.key === 'Enter' && paletteItems[paletteIdx]) { e.preventDefault(); pickPalette(paletteItems[paletteIdx].cmd); }
+                  else if (e.key === 'Enter' && paletteItems[paletteIdx]) { e.preventDefault(); pickPalette(paletteItems[paletteIdx]); }
                   else if (e.key === 'Escape') setPaletteOpen(false);
                 }}
-                placeholder="Type a command…"
+                placeholder={t('detail.palettePlaceholder')}
                 className="mono w-full bg-transparent text-[13px] text-[var(--color-text)] outline-none placeholder:text-[var(--color-faint)]"
               />
               <kbd className="rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] text-[var(--color-faint)]">esc</kbd>
             </div>
             <div className="max-h-[300px] overflow-y-auto py-1">
               {paletteItems.length === 0 && (
-                <div className="px-4 py-6 text-center text-[12px] text-[var(--color-faint)]">No matching commands</div>
+                <div className="px-4 py-6 text-center text-[12px] text-[var(--color-faint)]">{t('detail.noMatchingCommands')}</div>
               )}
               {paletteItems.map((c, i) => (
                 <button
-                  key={c.cmd}
+                  key={c}
                   onMouseEnter={() => setPaletteIdx(i)}
-                  onClick={() => pickPalette(c.cmd)}
+                  onClick={() => pickPalette(c)}
                   className={`flex w-full items-center gap-3 px-3.5 py-2 text-left ${i === paletteIdx ? 'bg-[var(--color-accent)]/10' : ''}`}
                 >
-                  <span className="mono w-[110px] shrink-0 text-[12px] font-medium text-[var(--color-text)]">{c.cmd.trim()}</span>
-                  <span className="truncate text-[11.5px] text-[var(--color-muted)]">{c.desc}</span>
+                  <span className="mono w-[110px] shrink-0 text-[12px] font-medium text-[var(--color-text)]">{c.trim()}</span>
+                  <span className="truncate text-[11.5px] text-[var(--color-muted)]">{t(`detail.palette.${c.trim().replace(/ /g, '_')}`)}</span>
                 </button>
               ))}
               {players.length > 0 && (
                 <div className="border-t border-[var(--color-border-soft)] px-3.5 py-2">
-                  <div className="pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Online players</div>
+                  <div className="pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('detail.onlinePlayers')}</div>
                   <div className="flex flex-wrap gap-1">
                     {players.map((p) => (
                       <button
@@ -752,54 +740,54 @@ function ConsoleTab({ server }: { server: Server }) {
 
 // Well-known server.properties keys rendered with labels and proper inputs.
 // Anything else found in the file is shown under "Other" as a plain text field.
-const PROP_GROUPS: { title: string; keys: { key: string; label: string; hint?: string; type?: 'bool' | 'number' | 'select' | 'textarea'; options?: string[] }[] }[] = [
+const PROP_GROUPS: { titleKey: string; keys: { key: string; labelKey: string; hintKey?: string; type?: 'bool' | 'number' | 'select' | 'textarea'; options?: string[] }[] }[] = [
   {
-    title: 'Server',
+    titleKey: 'props.groupServer',
     keys: [
-      { key: 'motd', label: 'MOTD', hint: 'Server list message. § color codes supported.', type: 'textarea' },
-      { key: 'max-players', label: 'Max players', type: 'number' },
-      { key: 'online-mode', label: 'Online mode', hint: 'Verify player accounts with Mojang', type: 'bool' },
-      { key: 'server-port', label: 'Server port', type: 'number' },
-      { key: 'server-ip', label: 'Bind address', hint: 'Leave empty for all interfaces' },
-      { key: 'hide-online-players', label: 'Hide player list', hint: 'hide-online-players in server list ping', type: 'bool' },
+      { key: 'motd', labelKey: 'props.motd', hintKey: 'props.motdHint', type: 'textarea' },
+      { key: 'max-players', labelKey: 'props.maxPlayers', type: 'number' },
+      { key: 'online-mode', labelKey: 'props.onlineMode', hintKey: 'props.onlineModeHint', type: 'bool' },
+      { key: 'server-port', labelKey: 'props.serverPort', type: 'number' },
+      { key: 'server-ip', labelKey: 'props.serverIp', hintKey: 'props.serverIpHint' },
+      { key: 'hide-online-players', labelKey: 'props.hideOnlinePlayers', hintKey: 'props.hideOnlinePlayersHint', type: 'bool' },
     ],
   },
   {
-    title: 'Gameplay',
+    titleKey: 'props.groupGameplay',
     keys: [
-      { key: 'gamemode', label: 'Gamemode', type: 'select', options: ['survival', 'creative', 'adventure', 'spectator'] },
-      { key: 'difficulty', label: 'Difficulty', type: 'select', options: ['peaceful', 'easy', 'normal', 'hard'] },
-      { key: 'hardcore', label: 'Hardcore', type: 'bool' },
-      { key: 'force-gamemode', label: 'Force gamemode', hint: 'Ignore per-player gamemode', type: 'bool' },
-      { key: 'pvp', label: 'PvP', type: 'bool' },
-      { key: 'allow-flight', label: 'Allow flight', type: 'bool' },
-      { key: 'spawn-monsters', label: 'Spawn monsters', type: 'bool' },
-      { key: 'spawn-animals', label: 'Spawn animals', type: 'bool' },
-      { key: 'spawn-npcs', label: 'Spawn NPCs', type: 'bool' },
-      { key: 'spawn-protection', label: 'Spawn protection', hint: 'Blocks in radius', type: 'number' },
+      { key: 'gamemode', labelKey: 'props.gamemode', type: 'select', options: ['survival', 'creative', 'adventure', 'spectator'] },
+      { key: 'difficulty', labelKey: 'props.difficulty', type: 'select', options: ['peaceful', 'easy', 'normal', 'hard'] },
+      { key: 'hardcore', labelKey: 'props.hardcore', type: 'bool' },
+      { key: 'force-gamemode', labelKey: 'props.forceGamemode', hintKey: 'props.forceGamemodeHint', type: 'bool' },
+      { key: 'pvp', labelKey: 'props.pvp', type: 'bool' },
+      { key: 'allow-flight', labelKey: 'props.allowFlight', type: 'bool' },
+      { key: 'spawn-monsters', labelKey: 'props.spawnMonsters', type: 'bool' },
+      { key: 'spawn-animals', labelKey: 'props.spawnAnimals', type: 'bool' },
+      { key: 'spawn-npcs', labelKey: 'props.spawnNpcs', type: 'bool' },
+      { key: 'spawn-protection', labelKey: 'props.spawnProtection', hintKey: 'props.spawnProtectionHint', type: 'number' },
     ],
   },
   {
-    title: 'World',
+    titleKey: 'props.groupWorld',
     keys: [
-      { key: 'level-name', label: 'World name' },
-      { key: 'level-seed', label: 'World seed' },
-      { key: 'level-type', label: 'World type', type: 'select', options: ['minecraft:normal', 'minecraft:flat', 'minecraft:large_biomes', 'minecraft:amplified', 'minecraft:single_biome_surface'] },
-      { key: 'generate-structures', label: 'Generate structures', type: 'bool' },
-      { key: 'view-distance', label: 'View distance', hint: 'Chunks', type: 'number' },
-      { key: 'simulation-distance', label: 'Simulation distance', hint: 'Chunks', type: 'number' },
-      { key: 'max-world-size', label: 'Max world size', type: 'number' },
+      { key: 'level-name', labelKey: 'props.levelName' },
+      { key: 'level-seed', labelKey: 'props.levelSeed' },
+      { key: 'level-type', labelKey: 'props.levelType', type: 'select', options: ['minecraft:normal', 'minecraft:flat', 'minecraft:large_biomes', 'minecraft:amplified', 'minecraft:single_biome_surface'] },
+      { key: 'generate-structures', labelKey: 'props.generateStructures', type: 'bool' },
+      { key: 'view-distance', labelKey: 'props.viewDistance', hintKey: 'props.chunksHint', type: 'number' },
+      { key: 'simulation-distance', labelKey: 'props.simulationDistance', hintKey: 'props.chunksHint', type: 'number' },
+      { key: 'max-world-size', labelKey: 'props.maxWorldSize', type: 'number' },
     ],
   },
   {
-    title: 'Network',
+    titleKey: 'props.groupNetwork',
     keys: [
-      { key: 'enable-query', label: 'Enable query', hint: 'GameSpy4 protocol for server lists', type: 'bool' },
-      { key: 'query.port', label: 'Query port', type: 'number' },
-      { key: 'enable-rcon', label: 'Enable RCON', type: 'bool' },
-      { key: 'rcon.port', label: 'RCON port', type: 'number' },
-      { key: 'broadcast-rcon-to-ops', label: 'Broadcast RCON to ops', type: 'bool' },
-      { key: 'network-compression-threshold', label: 'Compression threshold', hint: 'Bytes, -1 disables', type: 'number' },
+      { key: 'enable-query', labelKey: 'props.enableQuery', hintKey: 'props.enableQueryHint', type: 'bool' },
+      { key: 'query.port', labelKey: 'props.queryPort', type: 'number' },
+      { key: 'enable-rcon', labelKey: 'props.enableRcon', type: 'bool' },
+      { key: 'rcon.port', labelKey: 'props.rconPort', type: 'number' },
+      { key: 'broadcast-rcon-to-ops', labelKey: 'props.broadcastRcon', type: 'bool' },
+      { key: 'network-compression-threshold', labelKey: 'props.compressionThreshold', hintKey: 'props.compressionHint', type: 'number' },
     ],
   },
 ];
@@ -808,6 +796,7 @@ const KNOWN_KEYS = new Set(PROP_GROUPS.flatMap((g) => g.keys.map((k) => k.key)))
 const PROP_FILE = 'server.properties';
 
 function PropertiesTab({ server }: { server: Server }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -866,26 +855,26 @@ function PropertiesTab({ server }: { server: Server }) {
       await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(PROP_FILE)}`,
         { content: b64encode(out.join('\n') + '\n') });
       setDirty(false);
-      toast.success('server.properties saved');
+      toast.success(t('props.saved'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Save failed');
+      setError(e instanceof Error ? e.message : t('common.saveFailed'));
     } finally { setSaving(false); }
   };
 
-  if (loading) return <Card><Loading label="Loading server.properties…" /></Card>;
+  if (loading) return <Card><Loading label={t('props.loading')} /></Card>;
 
   const motd = values['motd'] ?? '';
   const otherKeys = order.filter((k) => !KNOWN_KEYS.has(k));
   // keys known in groups but missing from the file still get rendered (empty)
   const missingKnown = PROP_GROUPS.flatMap((g) => g.keys.map((k) => k.key)).filter((k) => !(k in values));
 
-  const renderField = (f: { key: string; label: string; hint?: string; type?: string; options?: string[] }) => {
+  const renderField = (f: { key: string; labelKey: string; hintKey?: string; type?: string; options?: string[] }) => {
     const val = values[f.key] ?? '';
     const isMotd = f.key === 'motd';
     return (
       <div key={f.key} className={isMotd ? 'md:col-span-2' : ''}>
         <div className="mb-1 flex items-baseline justify-between gap-2">
-          <label className="text-[12px] font-medium text-[var(--color-text)]">{f.label}</label>
+          <label className="text-[12px] font-medium text-[var(--color-text)]">{t(f.labelKey)}</label>
           <span className="mono text-[10px] text-[var(--color-faint)]">{f.key}</span>
         </div>
         {f.type === 'bool' ? (
@@ -896,7 +885,7 @@ function PropertiesTab({ server }: { server: Server }) {
           </label>
         ) : f.type === 'select' ? (
           <Select value={val} onChange={(e) => set(f.key, e.target.value)} className="w-full">
-            <option value="">(unset)</option>
+            <option value="">{t('props.unset')}</option>
             {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
           </Select>
         ) : f.type === 'textarea' ? (
@@ -905,10 +894,10 @@ function PropertiesTab({ server }: { server: Server }) {
           <Input type={f.type === 'number' ? 'number' : 'text'} value={val}
             onChange={(e) => set(f.key, e.target.value)} className="w-full" />
         )}
-        {f.hint && !isMotd && <div className="mt-0.5 text-[10.5px] text-[var(--color-faint)]">{f.hint}</div>}
+        {f.hintKey && !isMotd && <div className="mt-0.5 text-[10.5px] text-[var(--color-faint)]">{t(f.hintKey)}</div>}
         {isMotd && (
           <div className="mt-2 rounded-lg border border-[var(--color-border-soft)] bg-[#070a0f] p-3">
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Preview</div>
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('props.preview')}</div>
             <div className="text-[15px] font-medium leading-snug text-white">
               {renderConsoleLine(motd || 'A Minecraft Server').map((s, i) =>
                 s.cls ? <span key={i} className={s.cls}>{s.text}</span> : <span key={i}>{s.text}</span>)}
@@ -925,21 +914,21 @@ function PropertiesTab({ server }: { server: Server }) {
         <div className="mb-3 flex items-center justify-between">
           <div>
             <div className="text-[13px] font-semibold text-[var(--color-text)]">server.properties</div>
-            <div className="text-[11.5px] text-[var(--color-muted)]">Live server configuration. Changes apply on next restart.</div>
+            <div className="text-[11.5px] text-[var(--color-muted)]">{t('props.subtitle')}</div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" className="btn-sm" onClick={load} title="Reload"><IconRefresh width={13} height={13} /></Button>
+            <Button variant="ghost" className="btn-sm" onClick={load} title={t('common.reload')}><IconRefresh width={13} height={13} /></Button>
             <Button variant="primary" className="btn-sm" onClick={save} disabled={saving || !dirty}>
-              {saving ? 'Saving…' : 'Save changes'}
+              {saving ? t('common.saving') : t('common.saveChanges')}
             </Button>
           </div>
         </div>
         {error && <ErrorBox message={error} />}
-        {dirty && <div className="mb-3 rounded-lg border border-[var(--color-warn)]/30 bg-[var(--color-warn)]/10 px-3 py-2 text-[11.5px] text-[var(--color-warn)]">Unsaved changes. Restart the server for them to take effect.</div>}
+        {dirty && <div className="mb-3 rounded-lg border border-[var(--color-warn)]/30 bg-[var(--color-warn)]/10 px-3 py-2 text-[11.5px] text-[var(--color-warn)]">{t('props.unsavedWarn')}</div>}
 
         {PROP_GROUPS.map((g) => (
-          <div key={g.title} className="mb-5 last:mb-0">
-            <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{g.title}</div>
+          <div key={t(g.titleKey)} className="mb-5 last:mb-0">
+            <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t(g.titleKey)}</div>
             <div className="grid gap-4 md:grid-cols-2">
               {g.keys.map((f) => {
                 if (!(f.key in values) && missingKnown.includes(f.key)) {
@@ -953,8 +942,8 @@ function PropertiesTab({ server }: { server: Server }) {
 
         {(otherKeys.length > 0 || true) && (
           <div className="mb-5">
-            <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Other properties</div>
-            {otherKeys.length === 0 && <div className="mb-2 text-[11.5px] text-[var(--color-faint)]">No custom properties yet.</div>}
+            <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('props.other')}</div>
+            {otherKeys.length === 0 && <div className="mb-2 text-[11.5px] text-[var(--color-faint)]">{t('props.noCustom')}</div>}
             <div className="grid gap-3 md:grid-cols-[220px_1fr_auto]">
               {otherKeys.map((k) => (
                 <div key={k} className="contents">
@@ -963,7 +952,7 @@ function PropertiesTab({ server }: { server: Server }) {
                     <button onClick={() => {
                       setValues((v) => { const n = { ...v }; delete n[k]; return n; });
                       setOrder((o) => o.filter((x) => x !== k)); setDirty(true);
-                    }} className="ml-1.5 text-[var(--color-faint)] hover:text-[var(--color-danger)]" title="Remove property"><IconTrash width={11} height={11} /></button>
+                    }} className="ml-1.5 text-[var(--color-faint)] hover:text-[var(--color-danger)]" title={t('props.removeProperty')}><IconTrash width={11} height={11} /></button>
                   </div>
                   <Input value={values[k] ?? ''} onChange={(e) => set(k, e.target.value)} className="mono w-full" />
                   <div />
@@ -971,10 +960,10 @@ function PropertiesTab({ server }: { server: Server }) {
               ))}
             </div>
             <div className="mt-3 flex gap-2">
-              <Input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="new.property" className="mono w-[220px]" />
-              <Input value={newVal} onChange={(e) => setNewVal(e.target.value)} placeholder="value" className="mono flex-1"
+              <Input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder={t('props.newKeyPlaceholder')} className="mono w-[220px]" />
+              <Input value={newVal} onChange={(e) => setNewVal(e.target.value)} placeholder={t('props.valuePlaceholder')} className="mono flex-1"
                 onKeyDown={(e) => { if (e.key === 'Enter') addCustom(); }} />
-              <Button variant="default" className="btn-sm" onClick={addCustom} disabled={!newKey.trim()}><IconPlus width={13} height={13} />Add</Button>
+              <Button variant="default" className="btn-sm" onClick={addCustom} disabled={!newKey.trim()}><IconPlus width={13} height={13} />{t('common.add')}</Button>
             </div>
           </div>
         )}
@@ -986,6 +975,7 @@ function PropertiesTab({ server }: { server: Server }) {
 // ---- Files -----------------------------------------------------------------
 
 function FilesTab({ server }: { server: Server }) {
+  const { t } = useTranslation();
   const [path, setPath] = useState('.');
   const [entries, setEntries] = useState<FSEntry[]>([]);
   const [error, setError] = useState('');
@@ -1050,7 +1040,7 @@ function FilesTab({ server }: { server: Server }) {
       setDelFile(null);
       loadDir(path);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Delete failed');
+      setError(e instanceof Error ? e.message : t('common.deleteFailed'));
     }
   };
 
@@ -1081,7 +1071,7 @@ function FilesTab({ server }: { server: Server }) {
       await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, f.name))}`, { content: b64 });
       loadDir(path);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+      setError(err instanceof Error ? err.message : t('detail.uploadFailed'));
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = '';
@@ -1099,8 +1089,8 @@ function FilesTab({ server }: { server: Server }) {
         <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-4 py-3">
           <span className="mono flex items-center gap-2 text-sm"><IconEdit width={14} height={14} className="text-[var(--color-accent)]" />{editing}</span>
           <div className="flex gap-2">
-            <Button onClick={() => setEditing(null)}>Cancel</Button>
-            <Button variant="primary" onClick={saveFile}>Save</Button>
+            <Button onClick={() => setEditing(null)}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={saveFile}>{t('common.save')}</Button>
           </div>
         </div>
         <Textarea value={editContent} onChange={(e) => setEditContent(e.target.value)}
@@ -1130,7 +1120,7 @@ function FilesTab({ server }: { server: Server }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Input placeholder="new folder" value={newFolder} onChange={(e) => setNewFolder(e.target.value)}
+          <Input placeholder={t('detail.newFolderPlaceholder')} value={newFolder} onChange={(e) => setNewFolder(e.target.value)}
             className="w-36" onKeyDown={(e) => e.key === 'Enter' && createFolder()} />
           <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> Folder</Button>
           <Button className="btn-sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
@@ -1169,7 +1159,7 @@ function FilesTab({ server }: { server: Server }) {
                 </td>
                 <td className="td w-44">
                   <div className="flex justify-end gap-1">
-                    {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => download(e.name)} title="Download"><IconDownload width={13} height={13} /></Button>}
+                    {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => download(e.name)} title={t('common.download')}><IconDownload width={13} height={13} /></Button>}
                     {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => openFile(e.name)} title="Edit"><IconEdit width={13} height={13} /></Button>}
                     <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => deleteEntry(e.name)} title="Delete"><IconTrash width={13} height={13} /></Button>
                   </div>
@@ -1186,8 +1176,8 @@ function FilesTab({ server }: { server: Server }) {
         open={!!delFile}
         onClose={() => setDelFile(null)}
         onConfirm={doDeleteFile}
-        title={`Delete ${delFile ?? ''}?`}
-        confirmText="Delete"
+        title={t('detail.deleteFileTitle', { name: delFile ?? '' })}
+        confirmText={t('common.delete')}
       >
         The file or folder is removed permanently from the server.
       </ConfirmDialog>
@@ -1205,6 +1195,7 @@ function formatSize(n: number): string {
 // ---- Backups ---------------------------------------------------------------
 
 function BackupsTab({ server }: { server: Server }) {
+  const { t } = useTranslation();
   const [backups, setBackups] = useState<Backup[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -1229,10 +1220,10 @@ function BackupsTab({ server }: { server: Server }) {
     setBusy('create');
     try {
       await api.post(`/api/v1/servers/${server.id}/backups`, worldOnly ? { world_only: true } : {});
-      toast.success('Backup creation started');
+      toast.success(t('detail.backupStarted'));
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Backup failed');
+      toast.error(e instanceof Error ? e.message : t('detail.backupFailed'));
     } finally {
       setBusy('');
     }
@@ -1244,11 +1235,11 @@ function BackupsTab({ server }: { server: Server }) {
     setBusy(b.id);
     try {
       await api.post(`/api/v1/backups/${b.id}/restore`);
-      toast.success(`Restoring "${b.name}"…`);
+      toast.success(t('detail.restoring', { name: b.name }));
       setConfirmBk(null);
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Restore failed');
+      toast.error(e instanceof Error ? e.message : t('detail.restoreFailed'));
     } finally {
       setBusy('');
     }
@@ -1259,11 +1250,11 @@ function BackupsTab({ server }: { server: Server }) {
     if (!b) return;
     try {
       await api.del(`/api/v1/backups/${b.id}`);
-      toast.success(`Backup "${b.name}" deleted`);
+      toast.success(t('detail.backupDeleted', { name: b.name }));
       setConfirmBk(null);
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Delete failed');
+      toast.error(e instanceof Error ? e.message : t('common.deleteFailed'));
     }
   };
 
@@ -1279,13 +1270,13 @@ function BackupsTab({ server }: { server: Server }) {
             World only
           </label>
           <Button variant="primary" className="btn-sm" onClick={create} disabled={!!busy}>
-            {busy === 'create' ? 'Creating…' : 'Create backup'}
+            {busy === 'create' ? t('common.creating') : t('detail.createBackup')}
           </Button>
         </div>
       </div>
       {error && <div className="px-4 pt-3"><ErrorBox message={error} /></div>}
       {backups.length === 0 ? (
-        <Empty title="No backups" hint="Create a backup to snapshot the server's files" />
+        <Empty title={t('detail.noBackups')} hint={t('detail.noBackupsHint')} />
       ) : (
         <table className="w-full text-sm">
           <thead>
@@ -1304,7 +1295,7 @@ function BackupsTab({ server }: { server: Server }) {
                 <td className="td">
                   <div className="flex justify-end gap-1">
                     {b.status === 'ready' && (
-                      <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => setConfirmBk({ action: 'restore', b })}>Restore</Button>
+                      <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => setConfirmBk({ action: 'restore', b })}>{t('detail.restore')}</Button>
                     )}
                     <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => setConfirmBk({ action: 'delete', b })}><IconTrash width={13} height={13} /></Button>
                   </div>
@@ -1318,14 +1309,14 @@ function BackupsTab({ server }: { server: Server }) {
         open={!!confirmBk}
         onClose={() => setConfirmBk(null)}
         onConfirm={confirmBk?.action === 'restore' ? restore : remove}
-        title={confirmBk?.action === 'restore' ? `Restore "${confirmBk.b.name}"?` : `Delete "${confirmBk?.b.name ?? ''}"?`}
-        confirmText={confirmBk?.action === 'restore' ? 'Restore backup' : 'Delete backup'}
+        title={confirmBk?.action === 'restore' ? t('detail.restoreTitle', { name: confirmBk.b.name }) : t('detail.deleteBkTitle', { name: confirmBk?.b.name ?? '' })}
+        confirmText={confirmBk?.action === 'restore' ? t('detail.restoreBackup') : t('detail.deleteBackup')}
         busy={!!busy}
         danger={confirmBk?.action !== 'restore'}
       >
         {confirmBk?.action === 'restore'
-          ? 'Current server files will be overwritten by this backup.'
-          : 'The backup archive is removed permanently.'}
+          ? t('detail.restoreWarn')
+          : t('detail.deleteBkWarn')}
       </ConfirmDialog>
     </Card>
   );
@@ -1334,6 +1325,7 @@ function BackupsTab({ server }: { server: Server }) {
 // ---- Settings --------------------------------------------------------------
 
 function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void }) {
+  const { t } = useTranslation();
   const [name, setName] = useState(server.name);
   const toast = useToast();
   const [description, setDescription] = useState(server.description);
@@ -1361,12 +1353,12 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         network: network.trim(), backup_interval_min: parseInt(backupInterval, 10) || 0,
         backup_keep: parseInt(backupKeep, 10) || 0, backup_world_only: backupWorldOnly,
       });
-      setMsg({ ok: true, text: 'Saved' });
-      toast.success('Server settings saved');
+      setMsg({ ok: true, text: t('common.saved') });
+      toast.success(t('settingsTab.savedToast'));
       onSaved();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Save failed' });
-      toast.error(err instanceof Error ? err.message : 'Save failed');
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t('common.saveFailed') });
+      toast.error(err instanceof Error ? err.message : t('common.saveFailed'));
     } finally {
       setBusy(false);
     }
@@ -1375,64 +1367,64 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card className="p-5">
-        <h3 className="mb-4 text-sm font-semibold">General</h3>
+        <h3 className="mb-4 text-sm font-semibold">{t('settingsTab.general')}</h3>
         <form onSubmit={save} className="space-y-3.5">
-          <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
-          <Field label="Description"><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+          <Field label={t('common.name')}><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
+          <Field label={t('common.description')}><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Memory max (MB)" hint="Hard limit, applied on next start">
+            <Field label={t('settingsTab.memMax')} hint={t('settingsTab.memMaxHint')}>
               <Input type="number" value={memory} onChange={(e) => setMemory(e.target.value)} min={128} max={65536} />
             </Field>
-            <Field label="Memory min (MB)" hint="Reserved amount, 0 = none">
+            <Field label={t('settingsTab.memMin')} hint={t('settingsTab.memMinHint')}>
               <Input type="number" value={memoryMin} onChange={(e) => setMemoryMin(e.target.value)} min={0} max={65536} placeholder="0" />
             </Field>
           </div>
           <div className="flex items-center gap-3 pt-1">
-            <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
+            <Button type="submit" variant="primary" disabled={busy}>{busy ? t('common.saving') : t('common.saveChanges')}</Button>
             {msg && (msg.ok ? <SuccessBox message={msg.text} /> : <ErrorBox message={msg.text} />)}
           </div>
         </form>
       </Card>
 
       <Card className="p-5">
-        <h3 className="mb-1 text-sm font-semibold">Environment variables</h3>
-        <p className="mb-3 text-xs text-[var(--color-faint)]">JSON object passed to the server process. Changes apply on next start.</p>
+        <h3 className="mb-1 text-sm font-semibold">{t('settingsTab.envVars')}</h3>
+        <p className="mb-3 text-xs text-[var(--color-faint)]">{t('settingsTab.envVarsHint')}</p>
         <Textarea value={envText} onChange={(e) => setEnvText(e.target.value)} className="h-56 text-[12.5px]" spellCheck={false} />
         <div className="mt-3 flex items-center gap-2 text-xs text-[var(--color-faint)]">
-          <IconClock width={13} height={13} /> Restart the server for env changes to take effect.
+          <IconClock width={13} height={13} /> {t('settingsTab.envRestartNote')}
         </div>
       </Card>
 
       <Card className="p-5">
-        <h3 className="mb-1 text-sm font-semibold">Network</h3>
-        <p className="mb-3 text-xs text-[var(--color-faint)]">Group servers into a network (e.g. a Velocity/BungeeCord proxy plus its backends). Shown on the Networks page.</p>
-        <Field label="Network name">
-          <Input value={network} onChange={(e) => setNetwork(e.target.value)} placeholder="e.g. survival-net" />
+        <h3 className="mb-1 text-sm font-semibold">{t('settingsTab.network')}</h3>
+        <p className="mb-3 text-xs text-[var(--color-faint)]">{t('settingsTab.networkHint')}</p>
+        <Field label={t('settingsTab.networkName')}>
+          <Input value={network} onChange={(e) => setNetwork(e.target.value)} placeholder={t('settingsTab.networkPlaceholder')} />
         </Field>
       </Card>
 
       <Card className="p-5">
-        <h3 className="mb-1 text-sm font-semibold">Scheduled backups</h3>
-        <p className="mb-3 text-xs text-[var(--color-faint)]">Automatic backups run while the server exists. Retention deletes the oldest backups beyond the keep count.</p>
+        <h3 className="mb-1 text-sm font-semibold">{t('settingsTab.scheduledBackups')}</h3>
+        <p className="mb-3 text-xs text-[var(--color-faint)]">{t('settingsTab.scheduledBackupsHint')}</p>
         <div className="space-y-3">
-          <Field label="Interval" hint="How often automatic backups run">
+          <Field label={t('settingsTab.interval')} hint={t('settingsTab.intervalHint')}>
             <Select value={backupInterval} onChange={(e) => setBackupInterval(e.target.value)} className="w-full">
-              <option value="0">Off</option>
-              <option value="60">Every hour</option>
-              <option value="360">Every 6 hours</option>
-              <option value="720">Every 12 hours</option>
-              <option value="1440">Daily</option>
+              <option value="0">{t('settingsTab.intervalOff')}</option>
+              <option value="60">{t('settingsTab.intervalHour')}</option>
+              <option value="360">{t('settingsTab.interval6h')}</option>
+              <option value="720">{t('settingsTab.interval12h')}</option>
+              <option value="1440">{t('settingsTab.intervalDaily')}</option>
             </Select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Keep backups" hint="0 = keep all">
+            <Field label={t('settingsTab.keepBackups')} hint={t('settingsTab.keepBackupsHint')}>
               <Input type="number" value={backupKeep} onChange={(e) => setBackupKeep(e.target.value)} min={0} max={365} placeholder="0" />
             </Field>
-            <Field label="Backup contents">
+            <Field label={t('settingsTab.backupContents')}>
               <label className="flex cursor-pointer items-center gap-2 pt-1.5">
                 <input type="checkbox" checked={backupWorldOnly} onChange={(e) => setBackupWorldOnly(e.target.checked)}
                   className="h-4 w-4 accent-[var(--color-accent)]" />
-                <span className="text-[12px] text-[var(--color-muted)]">World folders only</span>
+                <span className="text-[12px] text-[var(--color-muted)]">{t('settingsTab.worldFoldersOnly')}</span>
               </label>
             </Field>
           </div>
@@ -1447,6 +1439,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
 interface PlayerEntry { uuid: string; name: string; level?: number }
 
 function PlayersTab({ server }: { server: Server }) {
+  const { t } = useTranslation();
   const toast = useToast();
   const [ops, setOps] = useState<PlayerEntry[] | null>(null);
   const [wl, setWl] = useState<PlayerEntry[] | null>(null);
@@ -1481,7 +1474,7 @@ function PlayersTab({ server }: { server: Server }) {
       const [o, w] = await Promise.all([readJson('ops.json'), readJson('whitelist.json')]);
       setOps(o); setWl(w);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load player lists');
+      setError(e instanceof Error ? e.message : t('players.loadFailed'));
     }
   }, [server.id]);
 
@@ -1502,9 +1495,9 @@ function PlayersTab({ server }: { server: Server }) {
       await writeJson(file, list);
       if (kind === 'ops') setOps(list); else setWl(list);
       setNewName((n) => ({ ...n, [kind]: '' }));
-      toast.success(`${lu.data.name} added to ${kind === 'ops' ? 'operators' : 'whitelist'}${lu.data.online ? '' : ' (offline-mode UUID)'}`);
+      toast.success(t('players.addedToast', { name: lu.data.name, list: kind === 'ops' ? t('players.operators') : t('players.whitelist'), suffix: lu.data.online ? '' : t('players.offlineUuid') }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to add player');
+      setError(e instanceof Error ? e.message : t('players.addFailed'));
     } finally {
       setBusy('');
     }
@@ -1518,10 +1511,10 @@ function PlayersTab({ server }: { server: Server }) {
     try {
       await writeJson(file, list);
       if (kind === 'ops') setOps(list); else setWl(list);
-      toast.success(`${p.name} removed`);
+      toast.success(t('players.removedToast', { name: p.name }));
       setDelPlayer(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Remove failed');
+      toast.error(e instanceof Error ? e.message : t('common.deleteFailed'));
     }
   };
 
@@ -1538,7 +1531,7 @@ function PlayersTab({ server }: { server: Server }) {
 
       <div className="mb-4 flex gap-2">
         <Input
-          placeholder="Minecraft username"
+          placeholder={t('players.usernamePlaceholder')}
           value={newName[kind]}
           onChange={(e) => setNewName((n) => ({ ...n, [kind]: e.target.value }))}
           onKeyDown={(e) => { if (e.key === 'Enter') add(kind); }}
@@ -1552,12 +1545,12 @@ function PlayersTab({ server }: { server: Server }) {
           </Select>
         )}
         <Button variant="primary" className="btn-sm shrink-0" disabled={busy === kind || !newName[kind]?.trim()} onClick={() => add(kind)}>
-          {busy === kind ? '…' : 'Add'}
+          {busy === kind ? '…' : t('common.add')}
         </Button>
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-lg bg-[var(--color-panel2)]/50 px-3 py-4 text-center text-xs text-[var(--color-faint)]">None</p>
+        <p className="rounded-lg bg-[var(--color-panel2)]/50 px-3 py-4 text-center text-xs text-[var(--color-faint)]">{t('common.none')}</p>
       ) : (
         <ul className="divide-y divide-[var(--color-border-soft)]">
           {list.map((p) => (
@@ -1569,7 +1562,7 @@ function PlayersTab({ server }: { server: Server }) {
               {kind === 'ops' && p.level !== undefined && (
                 <Badge tone={p.level >= 4 ? 'accent' : 'muted'}>Lv {p.level}</Badge>
               )}
-              <button onClick={() => setDelPlayer({ kind, p })} title="Remove"
+              <button onClick={() => setDelPlayer({ kind, p })} title={t('common.remove')}
                 className="rounded-md p-1.5 text-[var(--color-muted)] hover:bg-[rgba(248,81,73,0.1)] hover:text-[var(--color-danger)]">
                 <IconTrash width={14} height={14} />
               </button>
@@ -1584,24 +1577,23 @@ function PlayersTab({ server }: { server: Server }) {
     <div>
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <div className="mb-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)]/50 px-4 py-3 text-xs text-[var(--color-muted)]">
-        Player lists are read from and written to <span className="mono">ops.json</span> and{' '}
-        <span className="mono">whitelist.json</span> in the server directory. UUIDs are resolved via the
-        Mojang API, with an offline-mode fallback for players who never joined online mode. Changes apply on the
-        next server restart (or immediately via console commands).
+        {t('players.infoText')}{' '}<span className="mono">ops.json</span>{' '}
+        {t('players.infoText2')}{' '}<span className="mono">whitelist.json</span>{' '}
+        {t('players.infoText3')}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        {section('ops', 'Operators', 'Players with elevated permissions (ops.json)', ops)}
-        {section('whitelist', 'Whitelist', 'Players allowed to join when whitelist is enabled (whitelist.json)', wl)}
+        {section('ops', t('players.operators'), t('players.operatorsHint'), ops)}
+        {section('whitelist', t('players.whitelist'), t('players.whitelistHint'), wl)}
       </div>
       <ConfirmDialog
         open={!!delPlayer}
         onClose={() => setDelPlayer(null)}
         onConfirm={remove}
-        title={`Remove ${delPlayer?.p.name ?? 'player'}?`}
-        confirmText="Remove"
+        title={t('players.removeTitle', { name: delPlayer?.p.name ?? '' })}
+        confirmText={t('common.remove')}
         danger={false}
       >
-        {delPlayer?.kind === 'ops' ? 'They lose operator permissions on the next restart.' : 'They can no longer join when the whitelist is enabled.'}
+        {delPlayer?.kind === 'ops' ? t('players.removeOpsBody') : t('players.removeWlBody')}
       </ConfirmDialog>
     </div>
   );
