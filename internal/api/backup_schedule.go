@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nex-sh/nex/internal/jobs"
+	"github.com/eliaslennig/NexMCPanel/internal/jobs"
 )
 
 // StartBackupScheduler launches the scheduled-backup loop; only the pool is

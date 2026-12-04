@@ -13,13 +13,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nex-sh/nex/internal/api"
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/internal/config"
-	"github.com/nex-sh/nex/internal/db"
-	"github.com/nex-sh/nex/internal/migrate"
-	"github.com/nex-sh/nex/internal/nodes"
-	"github.com/nex-sh/nex/internal/scheduler"
+	"github.com/eliaslennig/NexMCPanel/internal/api"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/config"
+	"github.com/eliaslennig/NexMCPanel/internal/db"
+	"github.com/eliaslennig/NexMCPanel/internal/migrate"
+	"github.com/eliaslennig/NexMCPanel/internal/nodes"
+	"github.com/eliaslennig/NexMCPanel/internal/scheduler"
 )
 
 func main() {

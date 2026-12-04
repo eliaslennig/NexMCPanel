@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nex-sh/nex/internal/runtime"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/runtime"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // backupResult is returned in JobResult.Data for backup.create jobs.

@@ -14,10 +14,10 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5"
-	"github.com/nex-sh/nex/internal/audit"
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/internal/jobs"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/jobs"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 type serverView struct {

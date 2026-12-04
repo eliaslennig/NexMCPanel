@@ -1,4 +1,4 @@
-module github.com/nex-sh/nex
+module github.com/eliaslennig/NexMCPanel
 
 go 1.26.0
 

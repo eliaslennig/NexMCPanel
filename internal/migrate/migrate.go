@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nex-sh/nex/migrations"
+	"github.com/eliaslennig/NexMCPanel/migrations"
 )
 
 // Run applies all pending migrations in lexical order. Each migration runs

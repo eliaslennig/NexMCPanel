@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nex-sh/nex/internal/files"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/files"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 const (

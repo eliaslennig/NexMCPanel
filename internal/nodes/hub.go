@@ -12,8 +12,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // AgentConn is a live WebSocket connection to a node agent.

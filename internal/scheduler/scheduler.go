@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nex-sh/nex/internal/jobs"
-	"github.com/nex-sh/nex/internal/nodes"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/jobs"
+	"github.com/eliaslennig/NexMCPanel/internal/nodes"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // jobPayload mirrors the payload written by the API when enqueueing.

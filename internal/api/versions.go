@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nex-sh/nex/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
 )
 
 // versionHTTP fetches upstream version catalogs. Short timeout: this is a

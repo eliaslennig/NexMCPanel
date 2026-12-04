@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/nex-sh/nex/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
 )
 
 // Granular per-server permissions enforced by the API. Owners and platform

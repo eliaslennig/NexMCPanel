@@ -10,10 +10,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/nex-sh/nex/internal/config"
-	"github.com/nex-sh/nex/internal/db"
-	"github.com/nex-sh/nex/internal/nodes"
-	"github.com/nex-sh/nex/internal/scheduler"
+	"github.com/eliaslennig/NexMCPanel/internal/config"
+	"github.com/eliaslennig/NexMCPanel/internal/db"
+	"github.com/eliaslennig/NexMCPanel/internal/nodes"
+	"github.com/eliaslennig/NexMCPanel/internal/scheduler"
 )
 
 func main() {

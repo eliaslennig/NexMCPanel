@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/internal/audit"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // Modrinth integration: proxy search/version lookups and install plugin/mod

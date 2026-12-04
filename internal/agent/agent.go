@@ -17,8 +17,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	nextruntime "github.com/nex-sh/nex/internal/runtime"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	nextruntime "github.com/eliaslennig/NexMCPanel/internal/runtime"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // Config configures the agent process.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nex-sh/nex/internal/audit"
-	"github.com/nex-sh/nex/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
 )
 
 // All handlers in this file are platform-admin only: they manage user

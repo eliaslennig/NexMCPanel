@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/nex-sh/nex/internal/audit"
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/internal/nodes"
+	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/nodes"
 )
 
 type nodeView struct {

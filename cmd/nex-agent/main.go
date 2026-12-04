@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/nex-sh/nex/internal/agent"
+	"github.com/eliaslennig/NexMCPanel/internal/agent"
 )
 
 func main() {

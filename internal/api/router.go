@@ -10,9 +10,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/internal/config"
-	"github.com/nex-sh/nex/internal/nodes"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/config"
+	"github.com/eliaslennig/NexMCPanel/internal/nodes"
 )
 
 // deps carries shared handler dependencies.

@@ -8,8 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/nex-sh/nex/internal/audit"
-	"github.com/nex-sh/nex/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
 )
 
 // deps is the shared handler state, defined in router.go.

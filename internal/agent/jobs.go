@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nex-sh/nex/internal/runtime"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/runtime"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // Version is stamped into hello messages; overridable at build time.

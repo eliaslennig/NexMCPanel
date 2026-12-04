@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nex-sh/nex/internal/audit"
-	"github.com/nex-sh/nex/internal/auth"
-	"github.com/nex-sh/nex/internal/jobs"
+	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
+	"github.com/eliaslennig/NexMCPanel/internal/jobs"
 )
 
 // handleListJobs returns recent jobs, optionally filtered by server/status.

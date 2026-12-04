@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nex-sh/nex/internal/files"
-	"github.com/nex-sh/nex/internal/runtime"
-	"github.com/nex-sh/nex/pkg/agentprotocol"
+	"github.com/eliaslennig/NexMCPanel/internal/files"
+	"github.com/eliaslennig/NexMCPanel/internal/runtime"
+	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // serverRoot resolves the on-disk root for a server id without a full spec.
