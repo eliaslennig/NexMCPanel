@@ -117,6 +117,11 @@ func mojangVersions(ctx context.Context) ([]string, error) {
 	}
 	out := make([]string, 0, len(m.Versions))
 	for _, v := range m.Versions {
+		// Snapshots/RCs stay installable via manual entry but are kept out of
+		// the picker list, which is already ~700 release entries long.
+		if v.Type == "snapshot" {
+			continue
+		}
 		out = append(out, v.ID)
 	}
 	return out, nil

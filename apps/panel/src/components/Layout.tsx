@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Avatar, ThemeToggle } from './ui';
 import {
   IconActivity, IconDashboard, IconGamepad, IconLogout, IconNode,
-  IconSettings, IconTemplate, IconUsers,
+  IconSettings, IconTemplate,
 } from './icons';
 
 const nav = [
@@ -11,7 +11,6 @@ const nav = [
   { to: '/servers', label: 'Minecraft Servers', icon: IconGamepad },
   { to: '/nodes', label: 'Nodes', icon: IconNode },
   { to: '/templates', label: 'Server Types', icon: IconTemplate },
-  { to: '/users', label: 'Users & Orgs', icon: IconUsers },
   { to: '/activity', label: 'Activity', icon: IconActivity },
   { to: '/settings', label: 'Settings', icon: IconSettings },
 ];
@@ -59,7 +58,7 @@ export default function Layout() {
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-semibold">{displayName}</div>
               <div className="truncate text-[11px] text-[var(--color-faint)]">
-                {me?.organizations?.[0]?.name ?? me?.email}
+                {me?.email}
               </div>
             </div>
             <button

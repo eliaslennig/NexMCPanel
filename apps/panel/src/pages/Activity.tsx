@@ -64,7 +64,7 @@ export default function Activity() {
                     <td className="td whitespace-nowrap text-xs text-[var(--color-muted)]">{new Date(e.created_at).toLocaleString()}</td>
                     <td className="td mono text-xs font-medium">{e.action}</td>
                     <td className="td text-xs text-[var(--color-muted)]">{e.resource_type} {e.resource_id?.slice(0, 8)}</td>
-                    <td className="td mono text-xs text-[var(--color-faint)]">{e.ip_address || '—'}</td>
+                    <td className="td mono text-xs text-[var(--color-faint)]">{e.ip_address || '·'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -90,7 +90,7 @@ export default function Activity() {
                     <td className="td">
                       {typeof j.progress === 'number' && j.progress > 0 && j.progress < 100
                         ? <Progress value={j.progress} />
-                        : <span className="text-xs text-[var(--color-faint)]">—</span>}
+                        : <span className="text-xs text-[var(--color-faint)]">·</span>}
                     </td>
                     <td className="td text-xs text-[var(--color-muted)]">{j.attempts}</td>
                     <td className="td whitespace-nowrap text-xs text-[var(--color-muted)]">{new Date(j.created_at).toLocaleString()}</td>

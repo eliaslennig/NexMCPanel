@@ -95,17 +95,6 @@ func (d *deps) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Create a personal organization so the user immediately has a workspace.
-	orgName := req.DisplayName
-	if orgName == "" {
-		orgName = req.Username
-	}
-	orgName += "'s Servers"
-	if _, err := createOrg(r.Context(), d.pool, userID, orgName, ""); err != nil {
-		// Non-fatal: user can create orgs later.
-		_ = err
-	}
-
 	token, err := d.sessions.CreateSession(r.Context(), userID, clientIP(r), r.UserAgent())
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to create session")
@@ -151,7 +140,7 @@ func (d *deps) handleLogin(w http.ResponseWriter, r *http.Request) {
 		 WHERE lower(email) = $1 OR lower(username) = $1`, login).
 		Scan(&userID, &hash, &status)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !auth.VerifyPassword(hash, req.Password)) {
-		audit.Record(r.Context(), d.pool, r, "", "", "auth.login_failed", "user", login, nil)
+		audit.Record(r.Context(), d.pool, r, "", "auth.login_failed", "user", login, nil)
 		WriteError(w, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
@@ -170,7 +159,7 @@ func (d *deps) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = d.pool.Exec(r.Context(), `UPDATE users SET last_login_at=now() WHERE id=$1`, userID)
-	audit.Record(r.Context(), d.pool, r, "", userID, "auth.login", "user", userID, nil)
+	audit.Record(r.Context(), d.pool, r, userID, "auth.login", "user", userID, nil)
 
 	auth.SetSessionCookie(w, token, d.cfg.SecureCookies)
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
@@ -195,19 +184,13 @@ func (d *deps) handleMe(w http.ResponseWriter, r *http.Request) {
 	var createdAt time.Time
 	_ = d.pool.QueryRow(r.Context(), `SELECT created_at FROM users WHERE id=$1`, p.UserID).Scan(&createdAt)
 
-	orgs, err := listUserOrgs(r.Context(), d.pool, p.UserID)
-	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "failed to load organizations")
-		return
-	}
 	WriteJSON(w, http.StatusOK, map[string]any{
-		"id":            p.UserID,
-		"username":      p.Username,
-		"email":         p.Email,
-		"display_name":  p.DisplayName,
-		"is_admin":      p.IsAdmin,
-		"created_at":    createdAt,
-		"organizations": orgs,
+		"id":           p.UserID,
+		"username":     p.Username,
+		"email":        p.Email,
+		"display_name": p.DisplayName,
+		"is_admin":     p.IsAdmin,
+		"created_at":   createdAt,
 	})
 }
 
@@ -248,7 +231,7 @@ func (d *deps) handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = d.pool.Exec(r.Context(), `UPDATE users SET password_hash=$2, updated_at=now() WHERE id=$1`,
 			p.UserID, newHash)
-		audit.Record(r.Context(), d.pool, r, "", p.UserID, "auth.password_change", "user", p.UserID, nil)
+		audit.Record(r.Context(), d.pool, r, p.UserID, "auth.password_change", "user", p.UserID, nil)
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }

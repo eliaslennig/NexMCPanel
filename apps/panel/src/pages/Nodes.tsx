@@ -15,7 +15,7 @@ interface Node {
   id: string; name: string; fqdn: string; daemon_port: number; status: string;
   agent_version?: string; os?: string; arch?: string; cpu_cores?: number;
   memory_bytes?: number; disk_bytes?: number; disk_used_bytes?: number;
-  server_count: number; last_seen_at?: string; org_id?: string;
+  server_count: number; last_seen_at?: string;
 }
 interface EnrollInfo {
   id: string; name: string; token: string; url: string; dataDir: string;
@@ -29,7 +29,7 @@ export default function Nodes() {
   const [showCreate, setShowCreate] = useState(false);
   const [enroll, setEnroll] = useState<EnrollInfo | null>(null);
   const [rotateTarget, setRotateTarget] = useState<Node | null>(null);
-  const canManage = me?.is_admin || me?.organizations?.some((o) => ['owner', 'admin'].includes(o.role));
+  const canManage = !!me;
 
   const load = () => {
     api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => setNodes(r.data)).catch((e) => setError(e.message));
@@ -55,7 +55,7 @@ export default function Nodes() {
     try {
       const r = await api.post<{ data: { agent_token: string } }>(`/api/v1/nodes/${n.id}/token`);
       setRotateTarget(null);
-      toast.success('New agent token generated — update the agent on the node');
+      toast.success('New agent token generated. Update the agent on the node');
       setEnroll({ id: n.id, name: n.name, token: r.data.agent_token, url: '', dataDir: '' });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Rotate failed');
@@ -82,15 +82,14 @@ export default function Nodes() {
         </div>
       )}
 
-      {showCreate && me?.organizations?.[0] && (
+      {showCreate && (
         <CreateNodeModal
-          orgId={me.organizations[0].id}
           onClose={() => setShowCreate(false)}
           onCreated={(data) => { setShowCreate(false); setEnroll(data); load(); toast.success(`Node "${data.name}" created`); }}
         />
       )}
       {rotateTarget && (
-        <Modal open onClose={() => setRotateTarget(null)} title={`Rotate token — ${rotateTarget.name}`}>
+        <Modal open onClose={() => setRotateTarget(null)} title={`Rotate token: ${rotateTarget.name}`}>
           <p className="mb-4 text-sm text-[var(--color-muted)]">
             This generates a new agent token. The agent on <span className="font-medium text-[var(--color-text)]">{rotateTarget.fqdn}</span> must be updated with it and restarted.
           </p>
@@ -169,11 +168,11 @@ function NodeCard({ node: n, canManage, onRotate, onRemove }: {
       {/* Resource meters */}
       <div className="mt-4 space-y-2.5">
         <Meter icon={<IconHardDrive width={13} height={13} />} label="Disk"
-          display={n.disk_bytes ? `${formatBytes(n.disk_used_bytes ?? 0)} / ${formatBytes(n.disk_bytes)}` : '—'}
+          display={n.disk_bytes ? `${formatBytes(n.disk_used_bytes ?? 0)} / ${formatBytes(n.disk_bytes)}` : '·'}
           pct={diskPct} />
         <div className="grid grid-cols-3 gap-2 text-center">
-          <Mini icon={<IconCpu width={14} height={14} />} label="CPU" value={n.cpu_cores ? `${n.cpu_cores}` : '—'} sub="cores" />
-          <Mini icon={<IconMemory width={14} height={14} />} label="RAM" value={n.memory_bytes ? formatBytes(n.memory_bytes) : '—'} />
+          <Mini icon={<IconCpu width={14} height={14} />} label="CPU" value={n.cpu_cores ? `${n.cpu_cores}` : '·'} sub="cores" />
+          <Mini icon={<IconMemory width={14} height={14} />} label="RAM" value={n.memory_bytes ? formatBytes(n.memory_bytes) : '·'} />
           <Mini icon={<IconServer width={14} height={14} />} label="Servers" value={String(n.server_count)} />
         </div>
       </div>
@@ -226,8 +225,7 @@ function formatBytes(n: number): string {
 
 // ---- Create node -----------------------------------------------------------
 
-function CreateNodeModal({ orgId, onClose, onCreated }: {
-  orgId: string;
+function CreateNodeModal({ onClose, onCreated }: {
   onClose: () => void;
   onCreated: (data: EnrollInfo) => void;
 }) {
@@ -243,7 +241,7 @@ function CreateNodeModal({ orgId, onClose, onCreated }: {
     setError('');
     try {
       const r = await api.post<{ data: { id: string; name: string; agent_token: string; connect_url: string; data_dir_hint: string } }>(
-        '/api/v1/nodes', { name, org_id: orgId, fqdn, daemon_port: parseInt(port, 10) || 8081 });
+        '/api/v1/nodes', { name, fqdn, daemon_port: parseInt(port, 10) || 8081 });
       onCreated({ id: r.data.id, name: r.data.name, token: r.data.agent_token, url: r.data.connect_url, dataDir: r.data.data_dir_hint });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create node');
@@ -255,7 +253,7 @@ function CreateNodeModal({ orgId, onClose, onCreated }: {
   return (
     <Modal open onClose={onClose} title="Add node">
       <p className="mb-4 text-sm text-[var(--color-muted)]">
-        A node is any machine that will run your game servers — a VPS, dedicated server, or home machine with Docker installed.
+        A node is any machine that will run your game servers: a VPS, dedicated server, or home machine with Docker installed.
       </p>
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-3.5">
@@ -358,7 +356,7 @@ echo "NexMCPanel agent installed and started."
       <div className="mb-4 flex items-start gap-3 rounded-xl border border-[rgba(210,153,34,0.3)] bg-[rgba(210,153,34,0.07)] p-3.5">
         <IconKey width={18} height={18} className="mt-0.5 shrink-0 text-[var(--color-warn)]" />
         <div className="text-sm">
-          <div className="font-semibold text-[var(--color-warn)]">Save this token — it is shown only once.</div>
+          <div className="font-semibold text-[var(--color-warn)]">Save this token, it is shown only once.</div>
           <div className="mono mt-1.5 flex items-center gap-2 break-all rounded-md bg-black/30 px-2.5 py-1.5 text-xs text-[var(--color-ok)]">
             {info.token}
             <CopyButton text={info.token} />

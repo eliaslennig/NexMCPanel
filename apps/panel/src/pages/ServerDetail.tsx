@@ -16,7 +16,7 @@ import { useToast } from '../components/Toast';
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
   memory_mb: number; cpu_percent: number; disk_mb: number; ports: number[];
-  node_id?: string; org_id: string; description: string; env: Record<string, string>;
+  node_id?: string; description: string; env: Record<string, string>;
   created_at: string; started_at?: string; stopped_at?: string;
 }
 interface Backup { id: string; name: string; status: string; size_bytes?: number; created_at: string; }
@@ -205,7 +205,7 @@ function OverviewTab({ server }: { server: Server }) {
 
   const uptime = server.started_at
     ? fmtDuration(Date.now() - new Date(server.started_at).getTime())
-    : '—';
+    : '·';
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -234,7 +234,7 @@ function OverviewTab({ server }: { server: Server }) {
         )}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <MiniStat label="Uptime" value={uptime} />
-          <MiniStat label="Ports" value={server.ports?.join(', ') || '—'} mono />
+          <MiniStat label="Ports" value={server.ports?.join(', ') || '·'} mono />
           <MiniStat label="Disk limit" value={`${server.disk_mb} MB`} />
           <MiniStat label="CPU limit" value={`${server.cpu_percent}%`} />
         </div>
@@ -250,7 +250,7 @@ function OverviewTab({ server }: { server: Server }) {
         <h3 className="mb-3 text-sm font-semibold">Details</h3>
         <dl className="space-y-2.5 text-sm">
           <DetailRow label="Game" value={`${server.game} · v${server.version}`} />
-          <DetailRow label="Node" value={server.node_id ? server.node_id.slice(0, 8) + '…' : '—'} />
+          <DetailRow label="Node" value={server.node_id ? server.node_id.slice(0, 8) + '…' : '·'} />
           <DetailRow label="Created" value={new Date(server.created_at).toLocaleString()} />
           {server.started_at && <DetailRow label="Last start" value={new Date(server.started_at).toLocaleString()} />}
           {server.stopped_at && <DetailRow label="Last stop" value={new Date(server.stopped_at).toLocaleString()} />}
@@ -754,7 +754,7 @@ function FilesTab({ server }: { server: Server }) {
                   )}
                 </td>
                 <td className="td w-28 text-right text-xs text-[var(--color-muted)]">
-                  {e.is_dir ? '—' : formatSize(e.size)}
+                  {e.is_dir ? '·' : formatSize(e.size)}
                 </td>
                 <td className="td w-24 text-right text-xs text-[var(--color-faint)]">
                   {e.is_dir ? '' : new Date(e.modified * 1000).toLocaleDateString()}
@@ -870,7 +870,7 @@ function BackupsTab({ server }: { server: Server }) {
               <tr key={b.id} className="hover:bg-[var(--color-panel2)]/50">
                 <td className="td font-medium">{b.name}</td>
                 <td className="td"><Badge tone={statusTone(b.status)}>{b.status}</Badge></td>
-                <td className="td text-[var(--color-muted)]">{b.size_bytes ? formatSize(b.size_bytes) : '—'}</td>
+                <td className="td text-[var(--color-muted)]">{b.size_bytes ? formatSize(b.size_bytes) : '·'}</td>
                 <td className="td text-[var(--color-muted)]">{new Date(b.created_at).toLocaleString()}</td>
                 <td className="td">
                   <div className="flex justify-end gap-1">

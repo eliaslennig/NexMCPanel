@@ -41,7 +41,7 @@ export default function Templates() {
     <div className="fade-in">
       <PageHeader
         title="Server types"
-        subtitle="Every Minecraft flavor — pick one and choose a version like 1.21.4 or latest"
+        subtitle="Every Minecraft flavor: pick one and choose a version like 1.21.4 or latest"
       />
       {templates.length === 0 ? (
         <Card><Empty title="No templates" hint="Templates are seeded by the administrator" /></Card>

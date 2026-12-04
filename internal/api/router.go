@@ -91,13 +91,6 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			// Dashboard
 			r.Get("/dashboard", d.handleDashboard)
 
-			// Organizations
-			r.Get("/organizations", d.handleListOrgs)
-			r.Post("/organizations", d.handleCreateOrg)
-			r.Get("/organizations/{id}", d.handleGetOrg)
-			r.Post("/organizations/{id}/members", d.handleAddMember)
-			r.Delete("/organizations/{id}/members/{userId}", d.handleRemoveMember)
-
 			// Nodes
 			r.Get("/nodes", d.handleListNodes)
 			r.Post("/nodes", d.handleCreateNode)

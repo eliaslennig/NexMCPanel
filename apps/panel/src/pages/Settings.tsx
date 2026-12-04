@@ -26,7 +26,7 @@ export default function Settings() {
       />
       {tab === 'profile' ? <ProfileTab onSaved={refresh} /> : <TokensTab />}
       <div className="mt-6 flex items-center gap-3 text-xs text-[var(--color-faint)]">
-        <IconShield width={14} height={14} /> Signed in as {me?.email} · member since {me ? new Date(me.created_at).toLocaleDateString() : '—'}
+        <IconShield width={14} height={14} /> Signed in as {me?.email} · member since {me ? new Date(me.created_at).toLocaleDateString() : '·'}
       </div>
     </div>
   );
@@ -139,7 +139,7 @@ function TokensTab() {
         <p className="mb-4 text-xs text-[var(--color-faint)]">Tokens authenticate API requests outside the panel (scripts, bots, integrations).</p>
         {newToken && (
           <div className="mb-4 rounded-lg border border-[var(--color-ok)]/40 bg-[rgba(63,185,80,0.08)] p-3.5">
-            <div className="mb-1.5 text-xs font-semibold text-[var(--color-ok)]">Token created — copy it now, it won't be shown again:</div>
+            <div className="mb-1.5 text-xs font-semibold text-[var(--color-ok)]">Token created, copy it now, it won't be shown again:</div>
             <div className="mono flex items-center gap-2 break-all rounded-md bg-black/30 px-2.5 py-2 text-xs text-[var(--color-ok)]">
               {newToken}
               <CopyButton text={newToken} />

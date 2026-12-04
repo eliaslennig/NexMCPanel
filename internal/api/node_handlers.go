@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/jackc/pgx/v5"
 	"github.com/nex-sh/nex/internal/audit"
 	"github.com/nex-sh/nex/internal/auth"
 	"github.com/nex-sh/nex/internal/nodes"
@@ -15,7 +14,7 @@ import (
 
 type nodeView struct {
 	ID            string     `json:"id"`
-	OrgID         string     `json:"org_id,omitempty"`
+	OwnerID       string     `json:"owner_id,omitempty"`
 	Name          string     `json:"name"`
 	FQDN          string     `json:"fqdn"`
 	DaemonPort    int        `json:"daemon_port"`
@@ -33,14 +32,14 @@ type nodeView struct {
 	CreatedAt     time.Time  `json:"created_at"`
 }
 
-const nodeColumns = `id, COALESCE(org_id::text,''), name, fqdn, daemon_port, status,
+const nodeColumns = `id, COALESCE(owner_id::text,''), name, fqdn, daemon_port, status,
 	agent_version, os, arch, cpu_cores, memory_bytes, disk_bytes, disk_used_bytes,
 	server_count, last_seen_at, enrolled_at, created_at`
 
 func scanNode(row interface{ Scan(...any) error }) (*nodeView, error) {
 	n := &nodeView{}
 	var agentVer, osName, arch *string
-	err := row.Scan(&n.ID, &n.OrgID, &n.Name, &n.FQDN, &n.DaemonPort, &n.Status,
+	err := row.Scan(&n.ID, &n.OwnerID, &n.Name, &n.FQDN, &n.DaemonPort, &n.Status,
 		&agentVer, &osName, &arch, &n.CPUCores, &n.MemoryBytes, &n.DiskBytes,
 		&n.DiskUsedBytes, &n.ServerCount, &n.LastSeenAt, &n.EnrolledAt, &n.CreatedAt)
 	if err != nil {
@@ -70,23 +69,17 @@ func (d *deps) nodeByID(ctx context.Context, id string) (*nodeView, error) {
 }
 
 // handleListNodes returns nodes visible to the caller: all nodes for admins,
-// otherwise nodes in orgs they administer.
+// otherwise only nodes they own.
 func (d *deps) handleListNodes(w http.ResponseWriter, r *http.Request) {
 	p := auth.FromContext(r.Context())
 	if p == nil {
 		WriteError(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
-	var rows pgx.Rows
-	var err error
-	if p.IsAdmin {
-		rows, err = d.pool.Query(r.Context(), `SELECT `+nodeColumns+` FROM nodes ORDER BY created_at DESC`)
-	} else {
-		rows, err = d.pool.Query(r.Context(),
-			`SELECT `+nodeColumns+` FROM nodes n
-			 WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = n.org_id AND m.user_id = $1)
-			 ORDER BY n.created_at DESC`, p.UserID)
-	}
+	rows, err := d.pool.Query(r.Context(),
+		`SELECT `+nodeColumns+` FROM nodes
+		 WHERE ($1::bool OR owner_id=$2::uuid)
+		 ORDER BY created_at DESC`, p.IsAdmin, p.UserID)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to list nodes")
 		return
@@ -125,7 +118,6 @@ func (d *deps) handleCreateNode(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		Name       string `json:"name"`
-		OrgID      string `json:"org_id"`
 		FQDN       string `json:"fqdn"`
 		DaemonPort int    `json:"daemon_port"`
 	}
@@ -146,27 +138,6 @@ func (d *deps) handleCreateNode(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "invalid daemon_port")
 		return
 	}
-	// Org scoping: non-admins must be org admin+; admins may attach to any org.
-	orgID := req.OrgID
-	if !p.IsAdmin {
-		if orgID == "" {
-			WriteError(w, http.StatusBadRequest, "org_id is required")
-			return
-		}
-		if _, ok := d.requireOrgRole(w, r, orgID, "admin"); !ok {
-			return
-		}
-	} else if orgID != "" {
-		if _, ok := d.requireOrgRole(w, r, orgID, "viewer"); !ok {
-			// Admins bypass membership; still validate the org exists.
-			var exists bool
-			_ = d.pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM organizations WHERE id=$1)`, orgID).Scan(&exists)
-			if !exists {
-				WriteError(w, http.StatusBadRequest, "organization not found")
-				return
-			}
-		}
-	}
 
 	token, err := auth.NewToken()
 	if err != nil {
@@ -175,9 +146,9 @@ func (d *deps) handleCreateNode(w http.ResponseWriter, r *http.Request) {
 	}
 	var id string
 	err = d.pool.QueryRow(r.Context(),
-		`INSERT INTO nodes (org_id, name, fqdn, daemon_port, token_hash, status)
-		 VALUES (NULLIF($1,'')::uuid, $2, $3, $4, $5, 'pending') RETURNING id`,
-		orgID, req.Name, req.FQDN, req.DaemonPort, auth.TokenHash(token)).Scan(&id)
+		`INSERT INTO nodes (owner_id, name, fqdn, daemon_port, token_hash, status)
+		 VALUES ($1, $2, $3, $4, $5, 'pending') RETURNING id`,
+		p.UserID, req.Name, req.FQDN, req.DaemonPort, auth.TokenHash(token)).Scan(&id)
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate key") {
 			WriteError(w, http.StatusConflict, "a node with this fqdn/port already exists")
@@ -186,7 +157,7 @@ func (d *deps) handleCreateNode(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to create node")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, orgID, p.UserID, "node.create", "node", id,
+	audit.Record(r.Context(), d.pool, r, p.UserID, "node.create", "node", id,
 		map[string]any{"fqdn": req.FQDN})
 
 	WriteJSON(w, http.StatusCreated, map[string]any{
@@ -211,14 +182,9 @@ func (d *deps) handleGetNode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := auth.FromContext(r.Context())
-	if !p.IsAdmin {
-		if n.OrgID == "" {
-			WriteError(w, http.StatusForbidden, "node is not assigned to your organization")
-			return
-		}
-		if _, ok := d.requireOrgRole(w, r, n.OrgID, "viewer"); !ok {
-			return
-		}
+	if p == nil || (n.OwnerID != "" && n.OwnerID != p.UserID && !p.IsAdmin) || (n.OwnerID == "" && !p.IsAdmin) {
+		WriteError(w, http.StatusForbidden, "not authorized")
+		return
 	}
 	n.Status = liveStatus(d.hub, n.Status, n.ID)
 	WriteJSON(w, http.StatusOK, map[string]any{"data": n})
@@ -234,14 +200,9 @@ func (d *deps) handleNodeStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := auth.FromContext(r.Context())
-	if !p.IsAdmin {
-		if n.OrgID == "" {
-			WriteError(w, http.StatusForbidden, "node is not assigned to your organization")
-			return
-		}
-		if _, ok := d.requireOrgRole(w, r, n.OrgID, "viewer"); !ok {
-			return
-		}
+	if p == nil || (n.OwnerID != "" && n.OwnerID != p.UserID && !p.IsAdmin) || (n.OwnerID == "" && !p.IsAdmin) {
+		WriteError(w, http.StatusForbidden, "not authorized")
+		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"data": d.hub.NodeMetricsHistory(id)})
 }
@@ -255,14 +216,9 @@ func (d *deps) handleDeleteNode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := auth.FromContext(r.Context())
-	if !p.IsAdmin {
-		if n.OrgID == "" {
-			WriteError(w, http.StatusForbidden, "node is not assigned to your organization")
-			return
-		}
-		if _, ok := d.requireOrgRole(w, r, n.OrgID, "admin"); !ok {
-			return
-		}
+	if p == nil || (n.OwnerID != "" && n.OwnerID != p.UserID && !p.IsAdmin) || (n.OwnerID == "" && !p.IsAdmin) {
+		WriteError(w, http.StatusForbidden, "not authorized")
+		return
 	}
 	// Refuse to delete nodes with servers still assigned.
 	var count int
@@ -280,7 +236,7 @@ func (d *deps) handleDeleteNode(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to delete node")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, n.OrgID, p.UserID, "node.delete", "node", id, nil)
+	audit.Record(r.Context(), d.pool, r, p.UserID, "node.delete", "node", id, nil)
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }
 
@@ -293,14 +249,9 @@ func (d *deps) handleRotateNodeToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := auth.FromContext(r.Context())
-	if !p.IsAdmin {
-		if n.OrgID == "" {
-			WriteError(w, http.StatusForbidden, "node is not assigned to your organization")
-			return
-		}
-		if _, ok := d.requireOrgRole(w, r, n.OrgID, "admin"); !ok {
-			return
-		}
+	if p == nil || (n.OwnerID != "" && n.OwnerID != p.UserID && !p.IsAdmin) || (n.OwnerID == "" && !p.IsAdmin) {
+		WriteError(w, http.StatusForbidden, "not authorized")
+		return
 	}
 	token, err := auth.NewToken()
 	if err != nil {
@@ -317,7 +268,7 @@ func (d *deps) handleRotateNodeToken(w http.ResponseWriter, r *http.Request) {
 	if conn := d.hub.Conn(id); conn != nil {
 		_ = conn.Conn.Close(websocket.StatusNormalClosure, "token rotated")
 	}
-	audit.Record(r.Context(), d.pool, r, n.OrgID, p.UserID, "node.token_rotate", "node", id, nil)
+	audit.Record(r.Context(), d.pool, r, p.UserID, "node.token_rotate", "node", id, nil)
 	WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"agent_token": token}})
 }
 

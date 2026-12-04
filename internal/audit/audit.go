@@ -11,7 +11,7 @@ import (
 
 // Record inserts an audit event. It is intentionally fire-and-forget safe:
 // callers may ignore the error for non-critical paths, but should log it.
-func Record(ctx context.Context, pool *pgxpool.Pool, r *http.Request, orgID, userID, action, resType, resID string, metadata map[string]any) {
+func Record(ctx context.Context, pool *pgxpool.Pool, r *http.Request, userID, action, resType, resID string, metadata map[string]any) {
 	var metaJSON string
 	if metadata != nil {
 		if b, err := json.Marshal(metadata); err == nil {
@@ -24,9 +24,9 @@ func Record(ctx context.Context, pool *pgxpool.Pool, r *http.Request, orgID, use
 		ua = r.UserAgent()
 	}
 	_, _ = pool.Exec(ctx,
-		`INSERT INTO audit_events (org_id, user_id, action, resource_type, resource_id, ip_address, user_agent, metadata)
-		 VALUES (NULLIF($1,'')::uuid, NULLIF($2,'')::uuid, $3, $4, $5, $6, $7, COALESCE(NULLIF($8,'')::jsonb,'{}'))`,
-		orgID, userID, action, resType, resID, ip, ua, metaJSON)
+		`INSERT INTO audit_events (user_id, action, resource_type, resource_id, ip_address, user_agent, metadata)
+		 VALUES (NULLIF($1,'')::uuid, $2, $3, $4, $5, $6, COALESCE(NULLIF($7,'')::jsonb,'{}'))`,
+		userID, action, resType, resID, ip, ua, metaJSON)
 }
 
 func clientIP(r *http.Request) string {

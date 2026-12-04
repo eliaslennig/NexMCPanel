@@ -22,7 +22,6 @@ import (
 
 type serverView struct {
 	ID          string            `json:"id"`
-	OrgID       string            `json:"org_id"`
 	NodeID      string            `json:"node_id,omitempty"`
 	OwnerID     string            `json:"owner_id"`
 	Name        string            `json:"name"`
@@ -42,7 +41,7 @@ type serverView struct {
 	StoppedAt   *time.Time        `json:"stopped_at,omitempty"`
 }
 
-const serverColumns = `id, org_id, COALESCE(node_id::text,''), owner_id, name, description,
+const serverColumns = `id, COALESCE(node_id::text,''), owner_id, name, description,
 	game, version, status, memory_mb, cpu_percent, disk_mb, ports, env,
 	COALESCE(template_id::text,''), created_at, updated_at, started_at, stopped_at`
 
@@ -50,7 +49,7 @@ func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
 	s := &serverView{}
 	var ports []int32
 	var envJSON []byte
-	err := row.Scan(&s.ID, &s.OrgID, &s.NodeID, &s.OwnerID, &s.Name, &s.Description,
+	err := row.Scan(&s.ID, &s.NodeID, &s.OwnerID, &s.Name, &s.Description,
 		&s.Game, &s.Version, &s.Status, &s.MemoryMB, &s.CPUPercent, &s.DiskMB,
 		&ports, &envJSON, &s.TemplateID, &s.CreatedAt, &s.UpdatedAt, &s.StartedAt, &s.StoppedAt)
 	if err != nil {
@@ -79,8 +78,8 @@ func (d *deps) loadServer(ctx context.Context, id string) (*serverView, error) {
 	return s, err
 }
 
-// requireServerAccess checks org membership and returns the server.
-// minRole: "viewer" for reads, "member" for mutations.
+// requireServerAccess checks ownership and returns the server. Platform
+// admins can access every server; regular users only their own.
 func (d *deps) requireServerAccess(w http.ResponseWriter, r *http.Request, minRole string) (*serverView, bool) {
 	id := PathID(r, "id")
 	if !ValidUUID(id) {
@@ -96,7 +95,9 @@ func (d *deps) requireServerAccess(w http.ResponseWriter, r *http.Request, minRo
 		WriteError(w, http.StatusNotFound, "server not found")
 		return nil, false
 	}
-	if _, ok := d.requireOrgRole(w, r, s.OrgID, minRole); !ok {
+	p := auth.FromContext(r.Context())
+	if p == nil || (s.OwnerID != p.UserID && !p.IsAdmin) {
+		WriteError(w, http.StatusForbidden, "not authorized")
 		return nil, false
 	}
 	return s, true
@@ -110,25 +111,15 @@ func (d *deps) handleListServers(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
-	orgFilter, _ := QueryUUID(r, "org_id")
 	statusFilter := r.URL.Query().Get("status")
 
-	var rows pgx.Rows
-	var err error
-	if p.IsAdmin && orgFilter == "" {
-		rows, err = d.pool.Query(r.Context(),
-			`SELECT `+serverColumns+` FROM servers
-			 WHERE ($1='' OR status=$1) ORDER BY created_at DESC LIMIT 500`, statusFilter)
-	} else {
-		// Non-admins (and admin filtering) see servers in orgs they belong to.
-		rows, err = d.pool.Query(r.Context(),
-			`SELECT `+serverColumns+` FROM servers s
-			 WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = s.org_id AND m.user_id = $1)
-			   AND ($2='' OR s.org_id = $2::uuid)
-			   AND ($3='' OR s.status = $3)
-			 ORDER BY s.created_at DESC LIMIT 500`,
-			p.UserID, orgFilter, statusFilter)
-	}
+	// Admins see every server; regular users only their own.
+	rows, err := d.pool.Query(r.Context(),
+		`SELECT `+serverColumns+` FROM servers
+		 WHERE ($1::bool OR owner_id=$2::uuid)
+		   AND ($3='' OR status=$3)
+		 ORDER BY created_at DESC LIMIT 500`,
+		p.IsAdmin, p.UserID, statusFilter)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to list servers")
 		return
@@ -149,7 +140,6 @@ func (d *deps) handleListServers(w http.ResponseWriter, r *http.Request) {
 type createServerRequest struct {
 	Name        string            `json:"name"`
 	Description string            `json:"description"`
-	OrgID       string            `json:"org_id"`
 	NodeID      string            `json:"node_id"`
 	TemplateID  string            `json:"template_id"`
 	Version     string            `json:"version"`
@@ -174,13 +164,6 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" || len(req.Name) > 64 {
 		WriteError(w, http.StatusBadRequest, "name must be 1-64 characters")
-		return
-	}
-	if req.OrgID == "" {
-		WriteError(w, http.StatusBadRequest, "org_id is required")
-		return
-	}
-	if _, ok := d.requireOrgRole(w, r, req.OrgID, "member"); !ok {
 		return
 	}
 
@@ -246,15 +229,15 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "node_id is required")
 		return
 	}
-	var nodeOrgID *string
+	var nodeOwnerID *string
 	err = d.pool.QueryRow(r.Context(),
-		`SELECT org_id::text FROM nodes WHERE id=$1`, req.NodeID).Scan(&nodeOrgID)
+		`SELECT owner_id::text FROM nodes WHERE id=$1`, req.NodeID).Scan(&nodeOwnerID)
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, "node not found")
 		return
 	}
-	if nodeOrgID != nil && *nodeOrgID != "" && *nodeOrgID != req.OrgID && !p.IsAdmin {
-		WriteError(w, http.StatusForbidden, "node belongs to a different organization")
+	if nodeOwnerID != nil && *nodeOwnerID != "" && *nodeOwnerID != p.UserID && !p.IsAdmin {
+		WriteError(w, http.StatusForbidden, "node belongs to a different user")
 		return
 	}
 
@@ -294,23 +277,23 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	env["PORT"] = strconv.Itoa(ports[0])
 
-	// Unique server name per org.
+	// Unique server name per user.
 	var nameCount int
 	_ = d.pool.QueryRow(r.Context(),
-		`SELECT count(*) FROM servers WHERE org_id=$1 AND lower(name)=lower($2)`,
-		req.OrgID, req.Name).Scan(&nameCount)
+		`SELECT count(*) FROM servers WHERE owner_id=$1 AND lower(name)=lower($2)`,
+		p.UserID, req.Name).Scan(&nameCount)
 	if nameCount > 0 {
-		WriteError(w, http.StatusConflict, "a server with this name already exists in the organization")
+		WriteError(w, http.StatusConflict, "a server with this name already exists")
 		return
 	}
 
 	var id string
 	err = d.pool.QueryRow(r.Context(),
-		`INSERT INTO servers (org_id, node_id, owner_id, template_id, name, description,
+		`INSERT INTO servers (node_id, owner_id, template_id, name, description,
 		 game, version, status, memory_mb, cpu_percent, disk_mb, ports, env)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'installing',$9,$10,$11,$12,$13::jsonb)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,'installing',$8,$9,$10,$11,$12::jsonb)
 		 RETURNING id`,
-		req.OrgID, req.NodeID, p.UserID, req.TemplateID, req.Name, req.Description,
+		req.NodeID, p.UserID, req.TemplateID, req.Name, req.Description,
 		tplGame, version, memoryMB, cpu, diskMB, ports, mustJSON(env)).Scan(&id)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to create server")
@@ -318,12 +301,12 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Enqueue install job.
-	job, err := d.enqueueServerJob(r.Context(), jobs.TypeServerInstall, id, req.NodeID, req.OrgID, p.UserID, map[string]string{})
+	job, err := d.enqueueServerJob(r.Context(), jobs.TypeServerInstall, id, req.NodeID, p.UserID, map[string]string{})
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue install job")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, req.OrgID, p.UserID, "server.create", "server", id,
+	audit.Record(r.Context(), d.pool, r, p.UserID, "server.create", "server", id,
 		map[string]any{"name": req.Name, "node": req.NodeID, "job": job.ID})
 
 	WriteJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
@@ -412,8 +395,8 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 		}
 		var dup int
 		_ = d.pool.QueryRow(r.Context(),
-			`SELECT count(*) FROM servers WHERE org_id=$1 AND lower(name)=lower($2) AND id<>$3`,
-			s.OrgID, name, s.ID).Scan(&dup)
+			`SELECT count(*) FROM servers WHERE owner_id=$1 AND lower(name)=lower($2) AND id<>$3`,
+			s.OwnerID, name, s.ID).Scan(&dup)
 		if dup > 0 {
 			WriteError(w, http.StatusConflict, "name already in use")
 			return
@@ -463,14 +446,14 @@ func (d *deps) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "pass ?confirm=<server name> to delete")
 		return
 	}
-	job, err := d.enqueueServerJob(r.Context(), jobs.TypeServerDelete, s.ID, s.NodeID, s.OrgID,
+	job, err := d.enqueueServerJob(r.Context(), jobs.TypeServerDelete, s.ID, s.NodeID,
 		auth.FromContext(r.Context()).UserID, map[string]string{})
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue delete job")
 		return
 	}
 	_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET status='stopping', updated_at=now() WHERE id=$1`, s.ID)
-	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"server.delete", "server", s.ID, map[string]any{"job": job.ID})
 	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID}})
 }
@@ -530,7 +513,7 @@ func (d *deps) handleLifecycle(w http.ResponseWriter, r *http.Request, action st
 		return
 	}
 
-	job, err := d.enqueueServerJob(r.Context(), jobType, s.ID, s.NodeID, s.OrgID,
+	job, err := d.enqueueServerJob(r.Context(), jobType, s.ID, s.NodeID,
 		auth.FromContext(r.Context()).UserID, map[string]string{})
 	if err != nil {
 		// Roll back optimistic status.
@@ -538,13 +521,13 @@ func (d *deps) handleLifecycle(w http.ResponseWriter, r *http.Request, action st
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue job")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"server."+action, "server", s.ID, map[string]any{"job": job.ID})
 	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID, "status": newStatus}})
 }
 
 // enqueueServerJob loads the full server+template spec and enqueues a job.
-func (d *deps) enqueueServerJob(ctx context.Context, jobType, serverID, nodeID, orgID, userID string, params map[string]string) (*jobs.Job, error) {
+func (d *deps) enqueueServerJob(ctx context.Context, jobType, serverID, nodeID, userID string, params map[string]string) (*jobs.Job, error) {
 	s, err := d.loadServer(ctx, serverID)
 	if err != nil || s == nil {
 		return nil, errors.New("server not found")
@@ -558,7 +541,7 @@ func (d *deps) enqueueServerJob(ctx context.Context, jobType, serverID, nodeID, 
 		"params": params,
 	})
 	return jobs.Enqueue(ctx, d.pool, &jobs.Job{
-		Type: jobType, Payload: payload, OrgID: orgID, ServerID: serverID,
+		Type: jobType, Payload: payload, ServerID: serverID,
 		NodeID: nodeID, CreatedBy: userID,
 	})
 }

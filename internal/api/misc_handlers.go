@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nex-sh/nex/internal/audit"
 	"github.com/nex-sh/nex/internal/auth"
 	"github.com/nex-sh/nex/internal/jobs"
@@ -28,28 +27,17 @@ func (d *deps) handleListJobs(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to list jobs")
 		return
 	}
-	// Non-admins only see jobs in their orgs.
+	// Non-admins only see their own jobs.
 	if !p.IsAdmin {
 		filtered := out[:0]
 		for _, j := range out {
-			if j.OrgID == "" {
-				continue
-			}
-			role, err := orgRoleFor(r, d.pool, j.OrgID, p.UserID)
-			if err == nil && role != "" {
+			if j.CreatedBy == p.UserID {
 				filtered = append(filtered, j)
 			}
 		}
 		out = filtered
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"data": out})
-}
-
-func orgRoleFor(r *http.Request, pool *pgxpool.Pool, orgID, userID string) (string, error) {
-	var role string
-	err := pool.QueryRow(r.Context(),
-		`SELECT role FROM memberships WHERE org_id=$1 AND user_id=$2`, orgID, userID).Scan(&role)
-	return role, err
 }
 
 // handleGetJob returns a single job.
@@ -65,12 +53,9 @@ func (d *deps) handleGetJob(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusNotFound, "job not found")
 		return
 	}
-	if !p.IsAdmin && j.OrgID != "" {
-		role, _ := orgRoleFor(r, d.pool, j.OrgID, p.UserID)
-		if role == "" {
-			WriteError(w, http.StatusForbidden, "not authorized")
-			return
-		}
+	if !p.IsAdmin && j.CreatedBy != p.UserID {
+		WriteError(w, http.StatusForbidden, "not authorized")
+		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"data": j})
 }
@@ -125,7 +110,6 @@ func (d *deps) handleListAudit(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
-	orgFilter, _ := QueryUUID(r, "org_id")
 	limit := 100
 	if v := r.URL.Query().Get("limit"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 500 {
@@ -141,19 +125,17 @@ func (d *deps) handleListAudit(w http.ResponseWriter, r *http.Request) {
 	var err error
 	if p.IsAdmin {
 		rows, err = d.pool.Query(r.Context(),
-			`SELECT id, COALESCE(org_id::text,''), COALESCE(user_id::text,''), action,
+			`SELECT id, COALESCE(user_id::text,''), action,
 			 resource_type, COALESCE(resource_id,''), COALESCE(ip_address,''), created_at
 			 FROM audit_events
-			 WHERE ($1='' OR org_id=$1::uuid)
-			 ORDER BY created_at DESC LIMIT $2`, orgFilter, limit)
+			 ORDER BY created_at DESC LIMIT $1`, limit)
 	} else {
 		rows, err = d.pool.Query(r.Context(),
-			`SELECT e.id, COALESCE(e.org_id::text,''), COALESCE(e.user_id::text,''), e.action,
-			 e.resource_type, COALESCE(e.resource_id,''), COALESCE(e.ip_address,''), e.created_at
-			 FROM audit_events e
-			 WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.org_id=e.org_id AND m.user_id=$1)
-			   AND ($2='' OR e.org_id=$2::uuid)
-			 ORDER BY e.created_at DESC LIMIT $3`, p.UserID, orgFilter, limit)
+			`SELECT id, COALESCE(user_id::text,''), action,
+			 resource_type, COALESCE(resource_id,''), COALESCE(ip_address,''), created_at
+			 FROM audit_events
+			 WHERE user_id=$1
+			 ORDER BY created_at DESC LIMIT $2`, p.UserID, limit)
 	}
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to list audit events")
@@ -162,7 +144,6 @@ func (d *deps) handleListAudit(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	type ev struct {
 		ID           string    `json:"id"`
-		OrgID        string    `json:"org_id,omitempty"`
 		UserID       string    `json:"user_id,omitempty"`
 		Action       string    `json:"action"`
 		ResourceType string    `json:"resource_type,omitempty"`
@@ -174,7 +155,7 @@ func (d *deps) handleListAudit(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var e ev
 		var rt *string
-		if err := rows.Scan(&e.ID, &e.OrgID, &e.UserID, &e.Action, &rt, &e.ResourceID, &e.IPAddress, &e.CreatedAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.UserID, &e.Action, &rt, &e.ResourceID, &e.IPAddress, &e.CreatedAt); err != nil {
 			WriteError(w, http.StatusInternalServerError, "scan error")
 			return
 		}
@@ -280,7 +261,7 @@ func (d *deps) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to create token")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, "", p.UserID, "token.create", "api_token", id,
+	audit.Record(r.Context(), d.pool, r, p.UserID, "token.create", "api_token", id,
 		map[string]any{"name": req.Name})
 	WriteJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
 		"id": id, "token": raw, // shown once
@@ -318,7 +299,7 @@ func (d *deps) handleRevokeToken(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusNotFound, "token not found or already revoked")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, "", p.UserID, "token.revoke", "api_token", id, nil)
+	audit.Record(r.Context(), d.pool, r, p.UserID, "token.revoke", "api_token", id, nil)
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }
 
@@ -352,12 +333,11 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	} else {
 		_ = d.pool.QueryRow(ctx,
 			`SELECT count(*),
-			 count(*) FILTER (WHERE s.status='running'),
-			 count(*) FILTER (WHERE s.status='stopped'),
-			 count(*) FILTER (WHERE s.status='installing'),
-			 count(*) FILTER (WHERE s.status IN ('crashed','error'))
-			 FROM servers s
-			 WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.org_id=s.org_id AND m.user_id=$1)`,
+			 count(*) FILTER (WHERE status='running'),
+			 count(*) FILTER (WHERE status='stopped'),
+			 count(*) FILTER (WHERE status='installing'),
+			 count(*) FILTER (WHERE status IN ('crashed','error'))
+			 FROM servers WHERE owner_id=$1`,
 			p.UserID).Scan(&c.Total, &c.Running, &c.Stopped, &c.Installing, &c.Unhealthy)
 	}
 
@@ -376,10 +356,9 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	} else {
 		_ = d.pool.QueryRow(ctx,
 			`SELECT count(*),
-			 count(*) FILTER (WHERE n.status='online'),
-			 count(*) FILTER (WHERE n.status<>'online')
-			 FROM nodes n
-			 WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.org_id=n.org_id AND m.user_id=$1)`,
+			 count(*) FILTER (WHERE status='online'),
+			 count(*) FILTER (WHERE status<>'online')
+			 FROM nodes WHERE owner_id=$1`,
 			p.UserID).Scan(&ns.Total, &ns.Online, &ns.Offline)
 	}
 
@@ -388,11 +367,7 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	if !p.IsAdmin {
 		filtered := recentJobs[:0]
 		for _, j := range recentJobs {
-			if j.OrgID == "" {
-				continue
-			}
-			role, _ := orgRoleFor(r, d.pool, j.OrgID, p.UserID)
-			if role != "" {
+			if j.CreatedBy == p.UserID {
 				filtered = append(filtered, j)
 			}
 		}
@@ -433,7 +408,7 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	recentServers := []srv{}
 	srows, err := d.pool.Query(ctx,
 		`SELECT id, name, game, version, status, updated_at FROM servers
-		 WHERE ($1::boolean OR org_id IN (SELECT org_id FROM memberships WHERE user_id=$2::uuid))
+		 WHERE ($1::boolean OR owner_id=$2::uuid)
 		 ORDER BY updated_at DESC LIMIT 6`, p.IsAdmin, p.UserID)
 	if err == nil {
 		defer srows.Close()

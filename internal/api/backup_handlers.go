@@ -80,21 +80,21 @@ func (d *deps) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	var backupID string
 	err := d.pool.QueryRow(r.Context(),
-		`INSERT INTO backups (server_id, org_id, name, status, created_by)
-		 VALUES ($1,$2,$3,'creating',$4) RETURNING id`,
-		s.ID, s.OrgID, req.Name, auth.FromContext(r.Context()).UserID).Scan(&backupID)
+		`INSERT INTO backups (server_id, name, status, created_by)
+		 VALUES ($1,$2,'creating',$3) RETURNING id`,
+		s.ID, req.Name, auth.FromContext(r.Context()).UserID).Scan(&backupID)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to create backup record")
 		return
 	}
-	job, err := d.enqueueServerJob(r.Context(), jobs.TypeBackupCreate, s.ID, s.NodeID, s.OrgID,
+	job, err := d.enqueueServerJob(r.Context(), jobs.TypeBackupCreate, s.ID, s.NodeID,
 		auth.FromContext(r.Context()).UserID, map[string]string{"backup_id": backupID})
 	if err != nil {
 		_, _ = d.pool.Exec(r.Context(), `UPDATE backups SET status='failed', error='enqueue failed' WHERE id=$1`, backupID)
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue backup job")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"backup.create", "backup", backupID, map[string]any{"server": s.ID, "job": job.ID})
 	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"id": backupID, "job_id": job.ID}})
 }
@@ -118,7 +118,9 @@ func (d *deps) backupByID(w http.ResponseWriter, r *http.Request, minRole string
 		WriteError(w, http.StatusNotFound, "server not found")
 		return nil, nil, false
 	}
-	if _, ok := d.requireOrgRole(w, r, s.OrgID, minRole); !ok {
+	p := auth.FromContext(r.Context())
+	if p == nil || (s.OwnerID != p.UserID && !p.IsAdmin) {
+		WriteError(w, http.StatusForbidden, "not authorized")
 		return nil, nil, false
 	}
 	return b, s, true
@@ -154,7 +156,7 @@ func (d *deps) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue restore job")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"backup.restore", "backup", b.ID, map[string]any{"server": s.ID, "job": job.ID})
 	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID}})
 }
@@ -172,7 +174,7 @@ func (d *deps) enqueueServerJobWithBackup(ctx context.Context, jobType string, s
 		"params":    map[string]string{"archive": b.StorageRef},
 	})
 	return jobs.Enqueue(ctx, d.pool, &jobs.Job{
-		Type: jobType, Payload: payload, OrgID: s.OrgID, ServerID: s.ID,
+		Type: jobType, Payload: payload, ServerID: s.ID,
 		NodeID: s.NodeID, CreatedBy: userID,
 	})
 }
@@ -193,7 +195,7 @@ func (d *deps) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to delete backup")
 		return
 	}
-	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"backup.delete", "backup", b.ID, map[string]any{"server": s.ID})
 	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
 }

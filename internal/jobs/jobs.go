@@ -35,7 +35,6 @@ type Job struct {
 	Attempts    int             `json:"attempts"`
 	MaxAttempts int             `json:"max_attempts"`
 	Progress    int             `json:"progress"`
-	OrgID       string          `json:"org_id,omitempty"`
 	ServerID    string          `json:"server_id,omitempty"`
 	NodeID      string          `json:"node_id,omitempty"`
 	CreatedBy   string          `json:"created_by,omitempty"`
@@ -57,12 +56,12 @@ func Enqueue(ctx context.Context, pool *pgxpool.Pool, j *Job) (*Job, error) {
 		payload = json.RawMessage(`{}`)
 	}
 	row := pool.QueryRow(ctx,
-		`INSERT INTO jobs (type, payload, priority, org_id, server_id, node_id, created_by, max_attempts)
-		 VALUES ($1, $2::jsonb, $3, NULLIF($4,'')::uuid, NULLIF($5,'')::uuid, NULLIF($6,'')::uuid, NULLIF($7,'')::uuid, $8)
+		`INSERT INTO jobs (type, payload, priority, server_id, node_id, created_by, max_attempts)
+		 VALUES ($1, $2::jsonb, $3, NULLIF($4,'')::uuid, NULLIF($5,'')::uuid, NULLIF($6,'')::uuid, $7)
 		 RETURNING id, status, created_at`,
-		j.Type, string(payload), j.Priority, j.OrgID, j.ServerID, j.NodeID, j.CreatedBy, j.MaxAttempts)
+		j.Type, string(payload), j.Priority, j.ServerID, j.NodeID, j.CreatedBy, j.MaxAttempts)
 	out := &Job{Type: j.Type, Payload: payload, Priority: j.Priority,
-		OrgID: j.OrgID, ServerID: j.ServerID, NodeID: j.NodeID, CreatedBy: j.CreatedBy,
+		ServerID: j.ServerID, NodeID: j.NodeID, CreatedBy: j.CreatedBy,
 		MaxAttempts: j.MaxAttempts}
 	if err := row.Scan(&out.ID, &out.Status, &out.CreatedAt); err != nil {
 		return nil, fmt.Errorf("enqueue job: %w", err)
@@ -76,12 +75,12 @@ func Get(ctx context.Context, pool *pgxpool.Pool, id string) (*Job, error) {
 	err := pool.QueryRow(ctx,
 		`SELECT id, type, status, payload, COALESCE(result,'null'::jsonb), COALESCE(error,''),
 		 priority, attempts, max_attempts, progress,
-		 COALESCE(org_id::text,''), COALESCE(server_id::text,''), COALESCE(node_id::text,''),
+		 COALESCE(server_id::text,''), COALESCE(node_id::text,''),
 		 COALESCE(created_by::text,''), created_at, started_at, finished_at
 		 FROM jobs WHERE id=$1`, id).
 		Scan(&j.ID, &j.Type, &j.Status, &j.Payload, &j.Result, &j.Error,
 			&j.Priority, &j.Attempts, &j.MaxAttempts, &j.Progress,
-			&j.OrgID, &j.ServerID, &j.NodeID, &j.CreatedBy,
+			&j.ServerID, &j.NodeID, &j.CreatedBy,
 			&j.CreatedAt, &j.StartedAt, &j.FinishedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errors.New("job not found")
@@ -117,11 +116,11 @@ func Claim(ctx context.Context, pool *pgxpool.Pool, lockOwner string) (*Job, err
 		   FOR UPDATE SKIP LOCKED LIMIT 1
 		 )
 		 RETURNING id, type, payload, priority, attempts, max_attempts,
-		   COALESCE(org_id::text,''), COALESCE(server_id::text,''), COALESCE(node_id::text,''),
+		   COALESCE(server_id::text,''), COALESCE(node_id::text,''),
 		   COALESCE(created_by::text,''), created_at`, lockOwner)
 	j := &Job{}
 	err = row.Scan(&j.ID, &j.Type, &j.Payload, &j.Priority, &j.Attempts, &j.MaxAttempts,
-		&j.OrgID, &j.ServerID, &j.NodeID, &j.CreatedBy, &j.CreatedAt)
+		&j.ServerID, &j.NodeID, &j.CreatedBy, &j.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_ = tx.Commit(ctx)
 		return nil, nil
@@ -167,7 +166,7 @@ func List(ctx context.Context, pool *pgxpool.Pool, status, serverID string, limi
 	rows, err := pool.Query(ctx,
 		`SELECT id, type, status, payload, COALESCE(result,'null'::jsonb), COALESCE(error,''),
 		 priority, attempts, max_attempts, progress,
-		 COALESCE(org_id::text,''), COALESCE(server_id::text,''), COALESCE(node_id::text,''),
+		 COALESCE(server_id::text,''), COALESCE(node_id::text,''),
 		 COALESCE(created_by::text,''), created_at, started_at, finished_at
 		 FROM jobs
 		 WHERE ($1='' OR status=$1) AND ($2='' OR server_id=$2::uuid)
@@ -182,7 +181,7 @@ func List(ctx context.Context, pool *pgxpool.Pool, status, serverID string, limi
 		var j Job
 		if err := rows.Scan(&j.ID, &j.Type, &j.Status, &j.Payload, &j.Result, &j.Error,
 			&j.Priority, &j.Attempts, &j.MaxAttempts, &j.Progress,
-			&j.OrgID, &j.ServerID, &j.NodeID, &j.CreatedBy,
+			&j.ServerID, &j.NodeID, &j.CreatedBy,
 			&j.CreatedAt, &j.StartedAt, &j.FinishedAt); err != nil {
 			return nil, err
 		}

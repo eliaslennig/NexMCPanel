@@ -11,7 +11,6 @@ import Servers from './pages/Servers';
 import ServerDetail from './pages/ServerDetail';
 import Nodes from './pages/Nodes';
 import Templates from './pages/Templates';
-import Users from './pages/Users';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
 
@@ -37,7 +36,7 @@ export default function App() {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
   }
 
-  // First run: only the setup screen exists — it creates the admin account.
+  // First run: only the setup screen exists, it creates the admin account.
   if (needsSetup) {
     return (
       <Routes>
@@ -64,7 +63,6 @@ export default function App() {
         <Route path="servers/:id" element={<ServerDetail />} />
         <Route path="nodes" element={<Nodes />} />
         <Route path="templates" element={<Templates />} />
-        <Route path="users" element={<Users />} />
         <Route path="activity" element={<Activity />} />
         <Route path="settings" element={<Settings />} />
       </Route>

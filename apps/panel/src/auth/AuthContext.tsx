@@ -1,13 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { api } from '../api/client';
 
-export interface Org {
-  id: string;
-  name: string;
-  slug: string;
-  role: string;
-}
-
 export interface Me {
   id: string;
   username: string;
@@ -15,7 +8,6 @@ export interface Me {
   display_name: string;
   is_admin: boolean;
   created_at: string;
-  organizations: Org[];
 }
 
 interface AuthState {

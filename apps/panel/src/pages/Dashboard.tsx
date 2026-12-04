@@ -127,7 +127,7 @@ export default function Dashboard() {
           </div>
           {data.recent_servers.length === 0 ? (
             <Empty title="No servers yet"
-              hint="Create your first game server — it takes about a minute."
+              hint="Create your first game server. It takes about a minute."
               action={<Link to="/servers"><Button variant="primary" className="btn-sm"><IconPlus width={13} height={13} /> Create server</Button></Link>} />
           ) : (
             <ul className="divide-y divide-[var(--color-border-soft)]">
