@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Avatar, Badge, Button, Card, CopyButton, ErrorBox, Field, Input, PageHeader, SuccessBox, Tabs } from '../components/ui';
+import { Avatar, Badge, Button, Card, ConfirmDialog, CopyButton, ErrorBox, Field, Input, PageHeader, SuccessBox, Tabs } from '../components/ui';
 import { IconKey, IconShield, IconUsers, IconX } from '../components/icons';
 import { useToast } from '../components/Toast';
 
@@ -26,7 +26,7 @@ export default function Settings() {
       />
       {tab === 'profile' ? <ProfileTab onSaved={refresh} /> : <TokensTab />}
       <div className="mt-6 flex items-center gap-3 text-xs text-[var(--color-faint)]">
-        <IconShield width={14} height={14} /> Signed in as {me?.email} · member since {me ? new Date(me.created_at).toLocaleDateString() : '·'}
+        <IconShield width={14} height={14} /> Signed in as {me?.username} · member since {me ? new Date(me.created_at).toLocaleDateString() : '·'}
       </div>
     </div>
   );
@@ -70,8 +70,7 @@ function ProfileTab({ onSaved }: { onSaved: () => void }) {
         <Avatar name={displayName || me?.username || '?'} />
         <div className="min-w-0">
           <div className="font-semibold">{me?.display_name || me?.username}</div>
-          <div className="truncate text-sm text-[var(--color-muted)]">{me?.email}</div>
-          <div className="mt-0.5 text-xs text-[var(--color-faint)]">@{me?.username}</div>
+          <div className="mt-0.5 text-xs text-[var(--color-faint)]">@{me?.username} · {me?.is_admin ? 'admin' : 'user'}</div>
         </div>
       </Card>
       <Card className="p-5">
@@ -102,6 +101,7 @@ function TokensTab() {
   const [newTokenName, setNewTokenName] = useState('');
   const [newToken, setNewToken] = useState('');
   const [error, setError] = useState('');
+  const [delToken, setDelToken] = useState<Token | null>(null);
 
   const load = () => {
     api.get<{ data: Token[] }>('/api/v1/tokens').then((r) => setTokens(r.data)).catch((e) => setError(e.message));
@@ -121,11 +121,12 @@ function TokensTab() {
     }
   };
 
-  const revoke = async (id: string) => {
-    if (!window.confirm('Revoke this token? Applications using it will lose access.')) return;
+  const revoke = async () => {
+    if (!delToken) return;
     try {
-      await api.del(`/api/v1/tokens/${id}`);
+      await api.del(`/api/v1/tokens/${delToken.id}`);
       toast.success('Token revoked');
+      setDelToken(null);
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Revoke failed');
@@ -175,7 +176,7 @@ function TokensTab() {
                   </td>
                   <td className="td text-right">
                     {!t.revoked_at && (
-                      <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => revoke(t.id)}>
+                      <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => setDelToken(t)}>
                         <IconX width={13} height={13} /> Revoke
                       </Button>
                     )}
@@ -186,6 +187,15 @@ function TokensTab() {
           </table>
         )}
       </Card>
+      <ConfirmDialog
+        open={!!delToken}
+        onClose={() => setDelToken(null)}
+        onConfirm={revoke}
+        title={`Revoke token "${delToken?.name ?? ''}"?`}
+        confirmText="Revoke token"
+      >
+        Applications using this token will immediately lose access.
+      </ConfirmDialog>
     </div>
   );
 }

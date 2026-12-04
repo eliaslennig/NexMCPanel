@@ -2,7 +2,7 @@ import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from
 import { Link, useParams } from 'react-router-dom';
 import { api, wsUrl } from '../api/client';
 import {
-  Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal,
+  Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading, Modal,
   PageHeader, Progress, Select, Sparkline, SuccessBox, Tabs, Textarea, statusTone,
 } from '../components/ui';
 import {
@@ -598,6 +598,7 @@ function FilesTab({ server }: { server: Server }) {
   const [editContent, setEditContent] = useState('');
   const [newFolder, setNewFolder] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [delFile, setDelFile] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const loadDir = useCallback((p: string) => {
@@ -642,11 +643,15 @@ function FilesTab({ server }: { server: Server }) {
     }
   };
 
-  const deleteEntry = async (name: string) => {
-    const p = joinPath(path, name);
-    if (!window.confirm(`Delete ${p}?`)) return;
+  const deleteEntry = (name: string) => {
+    setDelFile(joinPath(path, name));
+  };
+
+  const doDeleteFile = async () => {
+    if (!delFile) return;
     try {
-      await api.del(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}`);
+      await api.del(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(delFile)}`);
+      setDelFile(null);
       loadDir(path);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Delete failed');
@@ -781,6 +786,15 @@ function FilesTab({ server }: { server: Server }) {
           </tbody>
         </table>
       )}
+      <ConfirmDialog
+        open={!!delFile}
+        onClose={() => setDelFile(null)}
+        onConfirm={doDeleteFile}
+        title={`Delete ${delFile ?? ''}?`}
+        confirmText="Delete"
+      >
+        The file or folder is removed permanently from the server.
+      </ConfirmDialog>
     </Card>
   );
 }
@@ -798,6 +812,7 @@ function BackupsTab({ server }: { server: Server }) {
   const [backups, setBackups] = useState<Backup[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [confirmBk, setConfirmBk] = useState<{ action: 'restore' | 'delete'; b: Backup } | null>(null);
   const toast = useToast();
 
   const load = useCallback(() => {
@@ -826,12 +841,14 @@ function BackupsTab({ server }: { server: Server }) {
     }
   };
 
-  const restore = async (b: Backup) => {
-    if (!window.confirm(`Restore backup "${b.name}"? Current server files will be overwritten.`)) return;
+  const restore = async () => {
+    const b = confirmBk?.b;
+    if (!b) return;
     setBusy(b.id);
     try {
       await api.post(`/api/v1/backups/${b.id}/restore`);
       toast.success(`Restoring "${b.name}"…`);
+      setConfirmBk(null);
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Restore failed');
@@ -840,11 +857,13 @@ function BackupsTab({ server }: { server: Server }) {
     }
   };
 
-  const remove = async (b: Backup) => {
-    if (!window.confirm(`Delete backup "${b.name}"?`)) return;
+  const remove = async () => {
+    const b = confirmBk?.b;
+    if (!b) return;
     try {
       await api.del(`/api/v1/backups/${b.id}`);
       toast.success(`Backup "${b.name}" deleted`);
+      setConfirmBk(null);
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Delete failed');
@@ -882,9 +901,9 @@ function BackupsTab({ server }: { server: Server }) {
                 <td className="td">
                   <div className="flex justify-end gap-1">
                     {b.status === 'ready' && (
-                      <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => restore(b)}>Restore</Button>
+                      <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => setConfirmBk({ action: 'restore', b })}>Restore</Button>
                     )}
-                    <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => remove(b)}><IconTrash width={13} height={13} /></Button>
+                    <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => setConfirmBk({ action: 'delete', b })}><IconTrash width={13} height={13} /></Button>
                   </div>
                 </td>
               </tr>
@@ -892,6 +911,19 @@ function BackupsTab({ server }: { server: Server }) {
           </tbody>
         </table>
       )}
+      <ConfirmDialog
+        open={!!confirmBk}
+        onClose={() => setConfirmBk(null)}
+        onConfirm={confirmBk?.action === 'restore' ? restore : remove}
+        title={confirmBk?.action === 'restore' ? `Restore "${confirmBk.b.name}"?` : `Delete "${confirmBk?.b.name ?? ''}"?`}
+        confirmText={confirmBk?.action === 'restore' ? 'Restore backup' : 'Delete backup'}
+        busy={!!busy}
+        danger={confirmBk?.action !== 'restore'}
+      >
+        {confirmBk?.action === 'restore'
+          ? 'Current server files will be overwritten by this backup.'
+          : 'The backup archive is removed permanently.'}
+      </ConfirmDialog>
     </Card>
   );
 }
@@ -969,6 +1001,7 @@ function PlayersTab({ server }: { server: Server }) {
   const [newName, setNewName] = useState<Record<string, string>>({ ops: '', whitelist: '' });
   const [newLevel, setNewLevel] = useState<Record<string, string>>({ ops: '4', whitelist: '4' });
   const [busy, setBusy] = useState('');
+  const [delPlayer, setDelPlayer] = useState<{ kind: 'ops' | 'whitelist'; p: PlayerEntry } | null>(null);
 
   const b64encode = (s: string) => btoa(unescape(encodeURIComponent(s)));
   const b64decode = (s: string) => decodeURIComponent(escape(atob(s)));
@@ -1024,13 +1057,16 @@ function PlayersTab({ server }: { server: Server }) {
     }
   };
 
-  const remove = async (kind: 'ops' | 'whitelist', uuid: string) => {
+  const remove = async () => {
+    if (!delPlayer) return;
+    const { kind, p } = delPlayer;
     const file = kind === 'ops' ? 'ops.json' : 'whitelist.json';
-    const list = (kind === 'ops' ? ops ?? [] : wl ?? []).filter((p) => p.uuid !== uuid);
+    const list = (kind === 'ops' ? ops ?? [] : wl ?? []).filter((x) => x.uuid !== p.uuid);
     try {
       await writeJson(file, list);
       if (kind === 'ops') setOps(list); else setWl(list);
-      toast.success('Player removed');
+      toast.success(`${p.name} removed`);
+      setDelPlayer(null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Remove failed');
     }
@@ -1080,7 +1116,7 @@ function PlayersTab({ server }: { server: Server }) {
               {kind === 'ops' && p.level !== undefined && (
                 <Badge tone={p.level >= 4 ? 'accent' : 'muted'}>Lv {p.level}</Badge>
               )}
-              <button onClick={() => remove(kind, p.uuid)} title="Remove"
+              <button onClick={() => setDelPlayer({ kind, p })} title="Remove"
                 className="rounded-md p-1.5 text-[var(--color-muted)] hover:bg-[rgba(248,81,73,0.1)] hover:text-[var(--color-danger)]">
                 <IconTrash width={14} height={14} />
               </button>
@@ -1104,6 +1140,16 @@ function PlayersTab({ server }: { server: Server }) {
         {section('ops', 'Operators', 'Players with elevated permissions (ops.json)', ops)}
         {section('whitelist', 'Whitelist', 'Players allowed to join when whitelist is enabled (whitelist.json)', wl)}
       </div>
+      <ConfirmDialog
+        open={!!delPlayer}
+        onClose={() => setDelPlayer(null)}
+        onConfirm={remove}
+        title={`Remove ${delPlayer?.p.name ?? 'player'}?`}
+        confirmText="Remove"
+        danger={false}
+      >
+        {delPlayer?.kind === 'ops' ? 'They lose operator permissions on the next restart.' : 'They can no longer join when the whitelist is enabled.'}
+      </ConfirmDialog>
     </div>
   );
 }

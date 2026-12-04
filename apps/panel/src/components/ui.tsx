@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { IconCheck, IconCopy, IconMoon, IconSun, IconX } from './icons';
+import { createPortal } from 'react-dom';
+import { IconCheck, IconCopy, IconMoon, IconSun, IconTrash, IconX } from './icons';
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
@@ -146,8 +147,10 @@ export function Modal({ open, onClose, title, subtitle, icon, children, footer, 
     return () => window.removeEventListener('keydown', h);
   }, [open, onClose]);
   if (!open) return null;
-  return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+  // Render through a portal so ancestor transforms (e.g. .fade-in) cannot
+  // turn `fixed` positioning into relative positioning.
+  return createPortal(
+    <div className="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4" onClick={onClose}>
       <div
         className={`modal-panel card flex max-h-[88vh] w-full flex-col overflow-hidden ${wide ? 'max-w-2xl' : 'max-w-md'}`}
         onClick={(e) => e.stopPropagation()}
@@ -174,7 +177,38 @@ export function Modal({ open, onClose, title, subtitle, icon, children, footer, 
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
+  );
+}
+
+// Standard destructive/confirm dialog built on Modal. Replaces window.confirm.
+export function ConfirmDialog({ open, onClose, onConfirm, title, children, confirmText = 'Confirm', busy, danger = true }: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  children?: ReactNode;
+  confirmText?: string;
+  busy?: boolean;
+  danger?: boolean;
+}) {
+  return (
+    <Modal
+      open={open} onClose={onClose} title={title}
+      subtitle={danger ? 'This action cannot be undone' : undefined}
+      icon={<IconTrash width={17} height={17} />}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy}>
+            {busy ? 'Working…' : confirmText}
+          </Button>
+        </>
+      }
+    >
+      <div className="text-sm text-[var(--color-muted)]">{children}</div>
+    </Modal>
   );
 }
 

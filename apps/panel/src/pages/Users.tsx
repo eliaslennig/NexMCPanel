@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
-  Avatar, Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading,
+  Avatar, Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading,
   Modal, PageHeader, Select, statusTone,
 } from '../components/ui';
 import { useToast } from '../components/Toast';
@@ -26,6 +26,7 @@ export default function Users() {
   const [showCreate, setShowCreate] = useState(false);
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [accessTarget, setAccessTarget] = useState<User | null>(null);
+  const [delUser, setDelUser] = useState<User | null>(null);
 
   const load = () => {
     api.get<{ data: User[] }>('/api/v1/users')
@@ -34,11 +35,12 @@ export default function Users() {
   };
   useEffect(load, []);
 
-  const remove = async (u: User) => {
-    if (!window.confirm(`Delete account "${u.username}"? This cannot be undone.`)) return;
+  const remove = async () => {
+    if (!delUser) return;
     try {
-      await api.del(`/api/v1/users/${u.id}`);
-      toast.success(`User "${u.username}" deleted`);
+      await api.del(`/api/v1/users/${delUser.id}`);
+      toast.success(`User "${delUser.username}" deleted`);
+      setDelUser(null);
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Delete failed');
@@ -105,7 +107,7 @@ export default function Users() {
                         <IconEdit width={13} height={13} />
                       </Button>
                       {u.id !== me?.id && (
-                        <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" title="Delete" onClick={() => remove(u)}>
+                        <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" title="Delete" onClick={() => setDelUser(u)}>
                           <IconTrash width={13} height={13} />
                         </Button>
                       )}
@@ -121,6 +123,15 @@ export default function Users() {
       {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreated={() => { setShowCreate(false); load(); toast.success('User created'); }} />}
       {editTarget && <EditUserModal user={editTarget} onClose={() => setEditTarget(null)} onSaved={() => { setEditTarget(null); load(); toast.success('User updated'); }} />}
       {accessTarget && <AccessModal user={accessTarget} onClose={() => setAccessTarget(null)} />}
+      <ConfirmDialog
+        open={!!delUser}
+        onClose={() => setDelUser(null)}
+        onConfirm={remove}
+        title={`Delete account "${delUser?.username ?? ''}"`}
+        confirmText="Delete account"
+      >
+        The account and its sessions are removed permanently. This cannot be undone.
+      </ConfirmDialog>
     </div>
   );
 }

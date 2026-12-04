@@ -62,7 +62,7 @@ export default function Layout() {
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-semibold">{displayName}</div>
               <div className="truncate text-[11px] text-[var(--color-faint)]">
-                {me?.email}
+                {me?.username}
               </div>
             </div>
             <button

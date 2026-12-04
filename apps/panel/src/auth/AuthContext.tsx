@@ -4,7 +4,7 @@ import { api } from '../api/client';
 export interface Me {
   id: string;
   username: string;
-  email: string;
+  email?: string | null;
   display_name: string;
   is_admin: boolean;
   created_at: string;

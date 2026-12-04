@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
-  Badge, Button, Card, CopyButton, Empty, ErrorBox, Field, Input, Loading,
+  Badge, Button, Card, ConfirmDialog, CopyButton, Empty, ErrorBox, Field, Input, Loading,
   Modal, PageHeader, Progress, Select, Sparkline, statusTone,
 } from '../components/ui';
 import { useToast } from '../components/Toast';
@@ -29,6 +29,7 @@ export default function Nodes() {
   const [showCreate, setShowCreate] = useState(false);
   const [enroll, setEnroll] = useState<EnrollInfo | null>(null);
   const [rotateTarget, setRotateTarget] = useState<Node | null>(null);
+  const [delNode, setDelNode] = useState<Node | null>(null);
   const canManage = !!me;
 
   const load = () => {
@@ -40,11 +41,12 @@ export default function Nodes() {
     return () => clearInterval(t);
   }, []);
 
-  const remove = async (n: Node) => {
-    if (!window.confirm(`Remove node "${n.name}"? Its servers will lose their agent connection.`)) return;
+  const remove = async () => {
+    if (!delNode) return;
     try {
-      await api.del(`/api/v1/nodes/${n.id}`);
-      toast.success(`Node "${n.name}" removed`);
+      await api.del(`/api/v1/nodes/${delNode.id}`);
+      toast.success(`Node "${delNode.name}" removed`);
+      setDelNode(null);
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Delete failed');
@@ -78,7 +80,7 @@ export default function Nodes() {
         /></Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {nodes.map((n) => <NodeCard key={n.id} node={n} canManage={!!canManage} onRotate={() => setRotateTarget(n)} onRemove={() => remove(n)} />)}
+          {nodes.map((n) => <NodeCard key={n.id} node={n} canManage={!!canManage} onRotate={() => setRotateTarget(n)} onRemove={() => setDelNode(n)} />)}
         </div>
       )}
 
@@ -107,6 +109,15 @@ export default function Nodes() {
         </Modal>
       )}
       {enroll && <EnrollModal info={enroll} onClose={() => setEnroll(null)} />}
+      <ConfirmDialog
+        open={!!delNode}
+        onClose={() => setDelNode(null)}
+        onConfirm={remove}
+        title={`Remove node "${delNode?.name ?? ''}"`}
+        confirmText="Remove node"
+      >
+        Its servers will lose their agent connection and cannot be managed until a new agent connects.
+      </ConfirmDialog>
     </div>
   );
 }
