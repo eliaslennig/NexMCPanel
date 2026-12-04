@@ -3,6 +3,7 @@ package api
 import (
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -34,7 +35,18 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(60 * time.Second))
+	// chi's Timeout kills hijacked websocket connections after the deadline,
+	// so websocket upgrades bypass it entirely.
+	httpTimeout := middleware.Timeout(60 * time.Second)
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if strings.EqualFold(req.Header.Get("Upgrade"), "websocket") {
+				next.ServeHTTP(w, req)
+				return
+			}
+			httpTimeout(next).ServeHTTP(w, req)
+		})
+	})
 	r.Use(securityHeaders)
 	r.Use(d.sessions.Middleware(cfg.SecureCookies))
 

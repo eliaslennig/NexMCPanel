@@ -801,6 +801,7 @@ function PropertiesTab({ server }: { server: Server }) {
   const [loading, setLoading] = useState(true);
   const [values, setValues] = useState<Record<string, string>>({});
   const [order, setOrder] = useState<string[]>([]); // keys in file order
+  const [rawLines, setRawLines] = useState<string[]>([]); // original file lines (comments etc.)
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -816,16 +817,18 @@ function PropertiesTab({ server }: { server: Server }) {
       const r = await api.get<{ data: { content: string } }>(
         `/api/v1/servers/${server.id}/files?path=${encodeURIComponent(PROP_FILE)}&read=1`);
       const text = b64decode(r.data.content);
+      const lines = text.split(/\r?\n/);
+      setRawLines(lines);
       const v: Record<string, string> = {};
       const ord: string[] = [];
-      for (const line of text.split(/\r?\n/)) {
+      for (const line of lines) {
         const m = line.match(/^\s*([A-Za-z0-9_.\-]+)\s*=\s*(.*)$/);
         if (m) { v[m[1]] = m[2].trim(); if (!ord.includes(m[1])) ord.push(m[1]); }
       }
       setValues(v); setOrder(ord); setDirty(false);
     } catch {
       // File missing (fresh server): start empty, user can still create it.
-      setValues({}); setOrder([]); setDirty(false);
+      setValues({}); setOrder([]); setRawLines([]); setDirty(false);
     } finally { setLoading(false); }
   }, [server.id]);
 
@@ -844,14 +847,23 @@ function PropertiesTab({ server }: { server: Server }) {
   const save = async () => {
     setSaving(true); setError('');
     try {
-      // Preserve file order for known keys; append new keys at the end.
-      const seen = new Set<string>();
+      // Rebuild from the original lines so comments/blank lines survive;
+      // key=value lines get the edited value, deleted keys are dropped,
+      // brand-new keys are appended at the end.
+      const keyRe = /^\s*([A-Za-z0-9_.\-]+)\s*=/;
+      const emitted = new Set<string>();
       const out: string[] = [];
-      for (const k of order) {
-        if (k in values) { out.push(`${k}=${values[k]}`); seen.add(k); }
+      for (const line of rawLines) {
+        const m = line.match(keyRe);
+        if (m) {
+          if (m[1] in values) { out.push(`${m[1]}=${values[m[1]]}`); emitted.add(m[1]); }
+          // else: key was deleted in the UI -> drop the line
+        } else {
+          out.push(line);
+        }
       }
       for (const [k, v] of Object.entries(values)) {
-        if (!seen.has(k)) out.push(`${k}=${v}`);
+        if (!emitted.has(k)) out.push(`${k}=${v}`);
       }
       await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(PROP_FILE)}`,
         { content: b64encode(out.join('\n') + '\n') });
