@@ -6,7 +6,7 @@ import paperLogo from '../assets/logos/paper.png';
 import purpurLogo from '../assets/logos/purpur.svg';
 import foliaLogo from '../assets/logos/folia.svg';
 import fabricLogo from '../assets/logos/fabric.png';
-import forgeLogo from '../assets/logos/forge.jpg';
+import forgeLogo from '../assets/logos/forge.png';
 import neoforgeLogo from '../assets/logos/neoforge.png';
 import spigotLogo from '../assets/logos/spigot.png';
 import quiltLogo from '../assets/logos/quilt.png';
