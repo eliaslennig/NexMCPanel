@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import logo from '../assets/nex-logo.png';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar, ThemeToggle } from './ui';
 import {
@@ -27,9 +28,7 @@ export default function Layout() {
       <aside className="flex w-[232px] shrink-0 flex-col border-r border-[var(--color-border-soft)] bg-[var(--color-bg-soft)]/80 backdrop-blur">
         {/* Brand */}
         <div className="flex h-16 items-center gap-3 border-b border-[var(--color-border-soft)] px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--color-accent)] to-[var(--color-purple)] text-sm font-extrabold text-white shadow-lg shadow-[rgba(91,140,255,0.3)]">
-            N
-          </div>
+          <img src={logo} alt="NexMCPanel" className="h-8 w-8 rounded-lg object-contain" />
           <div className="-mt-0.5">
             <div className="text-[14px] font-bold leading-tight tracking-wide">NexMCPanel</div>
           </div>

@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Button, ErrorBox, Field, Input } from '../components/ui';
 import { IconEye, IconEyeOff, IconLock, IconUser } from '../components/icons';
+import logo from '../assets/nex-logo.png';
 
 // ---- shared auth shell ------------------------------------------------------
 
@@ -21,9 +22,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
 
       <div className="fade-in relative w-full max-w-[400px]">
         <div className="mb-8 flex flex-col items-center gap-3.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-accent)] via-[#6d8dff] to-[var(--color-purple)] text-2xl font-extrabold tracking-tight text-white shadow-2xl shadow-[rgba(91,140,255,0.35)] ring-1 ring-white/10">
-            N
-          </div>
+          <img src={logo} alt="NexMCPanel" className="h-14 w-14 rounded-2xl object-contain drop-shadow-[0_8px_24px_rgba(91,140,255,0.35)]" />
           <div className="text-center">
             <div className="text-xl font-bold tracking-[0.14em]">NexMCPanel</div>
             <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">{t('brand.tagline')}</div>
