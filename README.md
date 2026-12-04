@@ -68,10 +68,12 @@ export NEX_DATABASE_URL=postgres://user:pass@localhost:5432/nex?sslmode=disable
 cd apps/panel && npm install && npm run dev   # panel on :5173
 ```
 
-First registered user becomes the admin of their own organization.
+The first registered account becomes the platform admin; afterwards only
+admins can create further user accounts.
 
 ## Production on Debian
 
-See [docs/debian.md](docs/debian.md) — installs PostgreSQL, builds the Go
-binaries, and sets up systemd units for `nex-api`, `nex-scheduler`, and
-`nex-agent` on each node.
+See [docs/debian.md](docs/debian.md). The fastest path is the one-shot
+installer `deploy/install.sh`: it installs PostgreSQL + Docker, sets up
+systemd units for `nex-api` and `nex-scheduler`, creates the first admin
+account and enrolls the machine itself as a node — no manual steps.

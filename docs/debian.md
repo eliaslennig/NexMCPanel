@@ -1,5 +1,23 @@
 # Installing NexMCPanel on Debian/Ubuntu
 
+**Quick way:** run the one-shot installer — it sets up PostgreSQL, the control
+plane (`nex-api` + `nex-scheduler`), systemd units, the first admin account and
+enrolls the machine itself as a node:
+
+```bash
+sudo bash deploy/install.sh
+# or with options:
+sudo ADMIN_USER=admin ADMIN_PASS='choose-a-password' \
+     PUBLIC_URL=https://panel.example.com bash deploy/install.sh
+```
+
+If the `nex-*` binaries sit next to the script (`bin/` or the script dir), they
+are installed directly; otherwise they are downloaded from the GitHub release.
+Use `SKIP_NODE=1` to skip the local node enrollment.
+
+The manual guide below remains useful for custom setups (different hostnames,
+multiple nodes, reverse proxies).
+
 This guide installs the full stack on a single Debian 12+ (or Ubuntu 22.04+)
 machine: PostgreSQL, the control plane (`nex-api` + `nex-scheduler`), the web
 panel, and one local node (`nex-agent`) that runs your Minecraft servers in
