@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import logo from '../assets/nex-logo.png';
 import { useAuth } from '../auth/AuthContext';
-import { Avatar, ThemeToggle } from './ui';
+import { Avatar } from './ui';
 import {
   IconActivity, IconDashboard, IconGamepad, IconLogout, IconNetwork, IconNode,
   IconSettings, IconTemplate, IconUsers,
@@ -32,7 +32,6 @@ export default function Layout() {
           <div className="-mt-0.5">
             <div className="text-[14px] font-bold leading-tight tracking-wide">NexMCPanel</div>
           </div>
-          <div className="ml-auto"><ThemeToggle /></div>
         </div>
 
         {/* Nav */}

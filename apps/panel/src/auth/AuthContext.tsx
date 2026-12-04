@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { api } from '../api/client';
+import i18n from '../i18n';
+
+// Language preference survives logout: it is stored separately from the
+// i18next detector cache (nex-lang), which is reset to English on logout.
+const LANG_PREF_KEY = 'nex-lang-user';
 
 export interface Me {
   id: string;
@@ -36,9 +41,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refresh(); }, []);
 
+  // Restore the user's saved language once a session exists.
+  useEffect(() => {
+    if (!me) return;
+    const pref = localStorage.getItem(LANG_PREF_KEY);
+    if (pref && pref !== i18n.language) void i18n.changeLanguage(pref);
+  }, [me]);
+
   const logout = async () => {
+    localStorage.setItem(LANG_PREF_KEY, i18n.language);
+    localStorage.setItem('nex-lang', 'en');
     try { await api.post('/api/v1/auth/logout'); } catch { /* ignore */ }
     setMe(null);
+    void i18n.changeLanguage('en');
   };
 
   return <AuthCtx.Provider value={{ me, loading, refresh, logout }}>{children}</AuthCtx.Provider>;

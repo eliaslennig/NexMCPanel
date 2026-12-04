@@ -6,11 +6,8 @@ import { AuthProvider } from './auth/AuthContext';
 import './i18n';
 import './index.css';
 
-// Apply saved theme before first paint.
-const savedTheme = localStorage.getItem('nex-theme');
-if (savedTheme === 'light' || savedTheme === 'dark') {
-  document.documentElement.dataset.theme = savedTheme;
-}
+// Dark mode only.
+document.documentElement.dataset.theme = 'dark';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -1,26 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { IconCheck, IconChevronLeft, IconCopy, IconMoon, IconSun, IconTrash, IconX } from './icons';
-
-export function ThemeToggle() {
-  const { t } = useTranslation();
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark');
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('nex-theme', theme);
-  }, [theme]);
-  return (
-    <button
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      title={theme === 'dark' ? t('common.switchToLight') : t('common.switchToDark')}
-      className="rounded-md p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]"
-    >
-      {theme === 'dark' ? <IconSun width={16} height={16} /> : <IconMoon width={16} height={16} />}
-    </button>
-  );
-}
+import { IconCheck, IconChevronLeft, IconCopy, IconTrash, IconX } from './icons';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`card ${className}`}>{children}</div>;
