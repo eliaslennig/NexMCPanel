@@ -1,0 +1,360 @@
+package agent
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"time"
+
+	"github.com/nex-sh/nex/internal/runtime"
+	"github.com/nex-sh/nex/pkg/agentprotocol"
+)
+
+// Version is stamped into hello messages; overridable at build time.
+var Version = "0.1.0-dev"
+
+func (a *Agent) reportResult(jobID string, success bool, errMsg string, data any, containerID string) {
+	res := agentprotocol.JobResult{JobID: jobID, Success: success, Error: errMsg, ContainerID: containerID}
+	if data != nil {
+		if b, err := json.Marshal(data); err == nil {
+			res.Data = b
+		}
+	}
+	if err := a.sendMsg(agentprotocol.MsgJobResult, "", res); err != nil {
+		// Best effort; the API will mark the job failed via timeout/reaper.
+	}
+}
+
+func (a *Agent) reportProgress(jobID string, pct int, msg string) {
+	_ = a.sendMsg(agentprotocol.MsgJobProgress, "", agentprotocol.JobProgress{
+		JobID: jobID, Progress: pct, Message: msg,
+	})
+}
+
+func (a *Agent) reportStatus(serverID, status, containerID string) {
+	_ = a.sendMsg(agentprotocol.MsgServerStatus, "", agentprotocol.ServerStatusChange{
+		ServerID: serverID, Status: status, ContainerID: containerID,
+	})
+}
+
+// executeJob runs a dispatched job asynchronously and reports the result.
+func (a *Agent) executeJob(ctx context.Context, job *agentprotocol.Job) {
+	var err error
+	var data any
+	var containerID string
+
+	switch job.Type {
+	case "server.install":
+		err = a.jobInstall(ctx, job)
+	case "server.start":
+		containerID, err = a.jobStart(ctx, job)
+	case "server.stop":
+		err = a.jobStop(ctx, job, false)
+	case "server.restart":
+		err = a.jobStop(ctx, job, false)
+		if err == nil {
+			containerID, err = a.jobStart(ctx, job)
+		}
+	case "server.kill":
+		err = a.jobKill(ctx, job)
+	case "server.delete":
+		err = a.jobDelete(ctx, job)
+	case "backup.create":
+		data, err = a.backupCreateJob(ctx, job)
+	case "backup.restore":
+		err = a.backupRestoreJob(ctx, job)
+	default:
+		err = fmt.Errorf("unsupported job type %q", job.Type)
+	}
+
+	a.reportResult(job.ID, err == nil, errString(err), data, containerID)
+}
+
+func errString(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+func (a *Agent) getRuntime(serverID string) *serverRuntime {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.servers[serverID]
+}
+
+func (a *Agent) putRuntime(serverID string, rt *serverRuntime) {
+	a.mu.Lock()
+	a.servers[serverID] = rt
+	a.mu.Unlock()
+}
+
+func (a *Agent) dropRuntime(serverID string) {
+	a.mu.Lock()
+	if rt := a.servers[serverID]; rt != nil && rt.logCancel != nil {
+		rt.logCancel()
+	}
+	delete(a.servers, serverID)
+	a.mu.Unlock()
+}
+
+// ---- install ---------------------------------------------------------------
+
+func (a *Agent) jobInstall(ctx context.Context, job *agentprotocol.Job) error {
+	spec := job.Server
+	if spec == nil {
+		return errors.New("job missing server spec")
+	}
+	dir, err := a.serverDir(spec)
+	if err != nil {
+		return err
+	}
+	spec.Dir = dir
+
+	a.reportStatus(spec.ID, "installing", "")
+	a.reportProgress(job.ID, 5, "preparing directory")
+
+	if len(spec.InstallSteps) == 0 {
+		return errors.New("template has no install steps")
+	}
+	if err := runInstallSteps(ctx, dir, spec.InstallSteps, spec.Env, func(pct int, msg string) {
+		a.reportProgress(job.ID, pct, msg)
+	}); err != nil {
+		a.reportStatus(spec.ID, "error", "")
+		return err
+	}
+
+	a.reportProgress(job.ID, 95, "install complete")
+	a.reportStatus(spec.ID, "stopped", "")
+	return nil
+}
+
+// ---- lifecycle -------------------------------------------------------------
+
+func containerSpec(spec *agentprotocol.ServerSpec, dir string) *runtime.Spec {
+	workDir := spec.WorkDir
+	if workDir == "" {
+		workDir = "/data"
+	}
+	env := make(map[string]string, len(spec.Env)+2)
+	for k, v := range spec.Env {
+		env[k] = v
+	}
+	memMB := spec.MemoryMB
+	if memMB <= 0 {
+		memMB = 1024
+	}
+	ports := map[int]int{}
+	for _, p := range spec.Ports {
+		ports[p] = p
+	}
+	return &runtime.Spec{
+		Name:       runtime.ContainerName(spec.ID),
+		Image:      spec.Image,
+		WorkDir:    workDir,
+		HostDir:    dir,
+		Env:        env,
+		MemoryMB:   memMB,
+		CPUPercent: spec.CPUPercent,
+		Ports:      ports,
+		Command:    spec.Startup,
+	}
+}
+
+func (a *Agent) jobStart(ctx context.Context, job *agentprotocol.Job) (string, error) {
+	spec := job.Server
+	if spec == nil {
+		return "", errors.New("job missing server spec")
+	}
+	dir, err := a.serverDir(spec)
+	if err != nil {
+		return "", err
+	}
+	spec.Dir = dir
+	name := runtime.ContainerName(spec.ID)
+
+	// If we already track this server and its container is running, no-op.
+	if rt := a.getRuntime(spec.ID); rt != nil && rt.Container != "" {
+		if h, err := a.driver.Inspect(ctx, rt.Container); err == nil && h.Status == "running" {
+			a.reportStatus(spec.ID, "running", h.ContainerID)
+			return h.ContainerID, nil
+		}
+	}
+
+	a.reportStatus(spec.ID, "starting", "")
+
+	// Ensure container exists.
+	exists := false
+	if h, err := a.driver.Inspect(ctx, name); err == nil {
+		exists = true
+		_ = h
+	}
+	if !exists {
+		cs := containerSpec(spec, dir)
+		if _, err := a.driver.Create(ctx, cs); err != nil {
+			a.reportStatus(spec.ID, "error", "")
+			return "", fmt.Errorf("create container: %w", err)
+		}
+		if err := a.driver.Start(ctx, name); err != nil {
+			a.reportStatus(spec.ID, "error", "")
+			return "", fmt.Errorf("start container: %w", err)
+		}
+		a.putRuntime(spec.ID, &serverRuntime{Spec: spec, Container: name})
+		a.startLogStream(spec.ID, name)
+	} else {
+		if err := a.driver.Start(ctx, name); err != nil {
+			a.reportStatus(spec.ID, "error", "")
+			return "", fmt.Errorf("start container: %w", err)
+		}
+		a.putRuntime(spec.ID, &serverRuntime{Spec: spec, Container: name})
+		a.startLogStream(spec.ID, name)
+	}
+
+	// Confirm running state.
+	time.Sleep(500 * time.Millisecond)
+	h, err := a.driver.Inspect(ctx, name)
+	cid := name
+	if err == nil {
+		cid = h.ContainerID
+	}
+	a.reportStatus(spec.ID, "running", cid)
+	return cid, nil
+}
+
+func (a *Agent) jobStop(ctx context.Context, job *agentprotocol.Job, kill bool) error {
+	spec := job.Server
+	if spec == nil {
+		return errors.New("job missing server spec")
+	}
+	name := runtime.ContainerName(spec.ID)
+	a.reportStatus(spec.ID, "stopping", "")
+
+	var err error
+	if kill {
+		err = a.driver.Kill(ctx, name)
+	} else {
+		err = a.driver.Stop(ctx, name, 30*time.Second)
+	}
+	if err != nil {
+		// Container may not exist; treat as already stopped.
+		if _, ierr := a.driver.Inspect(ctx, name); ierr != nil {
+			a.reportStatus(spec.ID, "stopped", "")
+			return nil
+		}
+		a.reportStatus(spec.ID, "error", "")
+		return err
+	}
+	a.reportStatus(spec.ID, "stopped", "")
+	return nil
+}
+
+func (a *Agent) jobKill(ctx context.Context, job *agentprotocol.Job) error {
+	if job.Server == nil {
+		return errors.New("job missing server spec")
+	}
+	name := runtime.ContainerName(job.Server.ID)
+	a.reportStatus(job.Server.ID, "stopping", "")
+	if err := a.driver.Kill(ctx, name); err != nil {
+		if _, ierr := a.driver.Inspect(ctx, name); ierr != nil {
+			a.reportStatus(job.Server.ID, "stopped", "")
+			return nil
+		}
+		return err
+	}
+	a.reportStatus(job.Server.ID, "crashed", "")
+	return nil
+}
+
+func (a *Agent) jobDelete(ctx context.Context, job *agentprotocol.Job) error {
+	if job.Server == nil {
+		return errors.New("job missing server spec")
+	}
+	spec := job.Server
+	name := runtime.ContainerName(spec.ID)
+
+	a.dropRuntime(spec.ID)
+	_ = a.driver.Stop(ctx, name, 10*time.Second)
+	if err := a.driver.Remove(ctx, name); err != nil {
+		// Not fatal: container may never have existed.
+		if _, ierr := a.driver.Inspect(ctx, name); ierr == nil {
+			return fmt.Errorf("remove container: %w", err)
+		}
+	}
+	a.reportStatus(spec.ID, "stopped", "")
+	return nil
+}
+
+// ---- console ---------------------------------------------------------------
+
+// startLogStream attaches to container logs and forwards lines to the API.
+func (a *Agent) startLogStream(serverID, containerName string) {
+	rt := a.getRuntime(serverID)
+	if rt == nil {
+		return
+	}
+	if rt.logCancel != nil {
+		rt.logCancel()
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	rt.logCancel = cancel
+	a.putRuntime(serverID, rt)
+
+	go func() {
+		defer cancel()
+		pr, pw := io.Pipe()
+		go func() {
+			defer pw.Close()
+			_ = a.driver.Logs(ctx, containerName, pw, pw)
+		}()
+		scanner := bufio.NewScanner(pr)
+		scanner.Buffer(make([]byte, 64*1024), 1024*1024)
+		for scanner.Scan() {
+			line := scanner.Text()
+			if line == "" {
+				continue
+			}
+			_ = a.sendMsg(agentprotocol.MsgLogLine, "", agentprotocol.LogLine{
+				ServerID: serverID, Line: line, Stream: "stdout",
+			})
+		}
+	}()
+}
+
+// writeStdin forwards a console command to the container via docker attach.
+func (a *Agent) writeStdin(serverID, line string) {
+	rt := a.getRuntime(serverID)
+	if rt == nil || rt.Container == "" {
+		return
+	}
+	a.mu.Lock()
+	ch := a.stdinByID[serverID]
+	a.mu.Unlock()
+	if ch == nil {
+		// Lazily create an attach pipe.
+		w, err := a.driver.Stdin(context.Background(), rt.Container)
+		if err != nil {
+			return
+		}
+		nch := make(chan string, 64)
+		a.mu.Lock()
+		a.stdinByID[serverID] = nch
+		a.mu.Unlock()
+		go func() {
+			for l := range nch {
+				_, _ = w.Write([]byte(l + "\n"))
+			}
+			_ = w.Close()
+		}()
+		ch = nch
+	}
+	select {
+	case ch <- line:
+	default:
+	}
+}
+
+var _ = strings.TrimSpace

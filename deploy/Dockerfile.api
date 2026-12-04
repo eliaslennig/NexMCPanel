@@ -1,0 +1,16 @@
+# Control-plane image: builds nex-api and nex-scheduler.
+FROM golang:1.24-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /out/nex-api ./cmd/nex-api \
+ && CGO_ENABLED=0 go build -o /out/nex-scheduler ./cmd/nex-scheduler \
+ && CGO_ENABLED=0 go build -o /out/nex-cli ./cmd/nex-cli
+
+FROM debian:bookworm-slim
+RUN useradd -r -u 10001 nex
+COPY --from=build /out/nex-api /out/nex-scheduler /out/nex-cli /usr/local/bin/
+USER nex
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/nex-api"]

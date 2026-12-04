@@ -1,0 +1,57 @@
+// Package config loads NEX service configuration from the environment.
+package config
+
+import (
+	"os"
+	"strings"
+)
+
+// Config holds process configuration.
+type Config struct {
+	// Addr is the HTTP listen address, e.g. ":8080".
+	Addr string
+	// DatabaseURL is the PostgreSQL connection string.
+	DatabaseURL string
+	// RegistrationOpen controls whether new accounts may self-register.
+	RegistrationOpen bool
+	// SecureCookies marks session cookies Secure (set behind HTTPS).
+	SecureCookies bool
+	// PublicURL is the externally reachable base URL of the panel/API,
+	// used for agent websocket URLs in enrollment instructions.
+	PublicURL string
+	// AgentDataDirHint is shown to admins as the suggested agent data dir.
+	AgentDataDirHint string
+	// LogLevel is slog level name.
+	LogLevel string
+	// AdminEmail promotes the matching user to platform admin on startup.
+	AdminEmail string
+}
+
+// Load reads configuration from environment variables with dev-friendly defaults.
+func Load() *Config {
+	return &Config{
+		Addr:             envOr("NEX_ADDR", ":8080"),
+		DatabaseURL:      envOr("NEX_DATABASE_URL", "postgres://nex:nex@localhost:5432/nex?sslmode=disable"),
+		RegistrationOpen: envBool("NEX_REGISTRATION_OPEN", true),
+		SecureCookies:    envBool("NEX_SECURE_COOKIES", false),
+		PublicURL:        envOr("NEX_PUBLIC_URL", "ws://localhost:8080"),
+		AgentDataDirHint: envOr("NEX_AGENT_DATA_DIR", "/var/lib/nex"),
+		LogLevel:         envOr("NEX_LOG_LEVEL", "info"),
+		AdminEmail:       envOr("NEX_ADMIN_EMAIL", ""),
+	}
+}
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+func envBool(key string, def bool) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	if v == "" {
+		return def
+	}
+	return v == "1" || v == "true" || v == "yes" || v == "on"
+}

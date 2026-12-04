@@ -1,0 +1,758 @@
+package api
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/jackc/pgx/v5"
+	"github.com/nex-sh/nex/internal/audit"
+	"github.com/nex-sh/nex/internal/auth"
+	"github.com/nex-sh/nex/internal/jobs"
+	"github.com/nex-sh/nex/pkg/agentprotocol"
+)
+
+type serverView struct {
+	ID          string            `json:"id"`
+	OrgID       string            `json:"org_id"`
+	NodeID      string            `json:"node_id,omitempty"`
+	OwnerID     string            `json:"owner_id"`
+	Name        string            `json:"name"`
+	Description string            `json:"description"`
+	Game        string            `json:"game"`
+	Version     string            `json:"version"`
+	Status      string            `json:"status"`
+	MemoryMB    int               `json:"memory_mb"`
+	CPUPercent  int               `json:"cpu_percent"`
+	DiskMB      int               `json:"disk_mb"`
+	Ports       []int             `json:"ports"`
+	Env         map[string]string `json:"env"`
+	TemplateID  string            `json:"template_id,omitempty"`
+	CreatedAt   time.Time         `json:"created_at"`
+	UpdatedAt   time.Time         `json:"updated_at"`
+	StartedAt   *time.Time        `json:"started_at,omitempty"`
+	StoppedAt   *time.Time        `json:"stopped_at,omitempty"`
+}
+
+const serverColumns = `id, org_id, COALESCE(node_id::text,''), owner_id, name, description,
+	game, version, status, memory_mb, cpu_percent, disk_mb, ports, env,
+	COALESCE(template_id::text,''), created_at, updated_at, started_at, stopped_at`
+
+func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
+	s := &serverView{}
+	var ports []int32
+	var envJSON []byte
+	err := row.Scan(&s.ID, &s.OrgID, &s.NodeID, &s.OwnerID, &s.Name, &s.Description,
+		&s.Game, &s.Version, &s.Status, &s.MemoryMB, &s.CPUPercent, &s.DiskMB,
+		&ports, &envJSON, &s.TemplateID, &s.CreatedAt, &s.UpdatedAt, &s.StartedAt, &s.StoppedAt)
+	if err != nil {
+		return nil, err
+	}
+	s.Ports = make([]int, 0, len(ports))
+	for _, p := range ports {
+		s.Ports = append(s.Ports, int(p))
+	}
+	if len(envJSON) > 0 {
+		_ = json.Unmarshal(envJSON, &s.Env)
+	}
+	if s.Env == nil {
+		s.Env = map[string]string{}
+	}
+	return s, nil
+}
+
+// loadServer fetches a server row; returns (nil, nil) when not found.
+func (d *deps) loadServer(ctx context.Context, id string) (*serverView, error) {
+	row := d.pool.QueryRow(ctx, `SELECT `+serverColumns+` FROM servers WHERE id=$1`, id)
+	s, err := scanServer(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return s, err
+}
+
+// requireServerAccess checks org membership and returns the server.
+// minRole: "viewer" for reads, "member" for mutations.
+func (d *deps) requireServerAccess(w http.ResponseWriter, r *http.Request, minRole string) (*serverView, bool) {
+	id := PathID(r, "id")
+	if !ValidUUID(id) {
+		WriteError(w, http.StatusBadRequest, "invalid server id")
+		return nil, false
+	}
+	s, err := d.loadServer(r.Context(), id)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to load server")
+		return nil, false
+	}
+	if s == nil {
+		WriteError(w, http.StatusNotFound, "server not found")
+		return nil, false
+	}
+	if _, ok := d.requireOrgRole(w, r, s.OrgID, minRole); !ok {
+		return nil, false
+	}
+	return s, true
+}
+
+// ---- CRUD ------------------------------------------------------------------
+
+func (d *deps) handleListServers(w http.ResponseWriter, r *http.Request) {
+	p := auth.FromContext(r.Context())
+	if p == nil {
+		WriteError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+	orgFilter, _ := QueryUUID(r, "org_id")
+	statusFilter := r.URL.Query().Get("status")
+
+	var rows pgx.Rows
+	var err error
+	if p.IsAdmin && orgFilter == "" {
+		rows, err = d.pool.Query(r.Context(),
+			`SELECT `+serverColumns+` FROM servers
+			 WHERE ($1='' OR status=$1) ORDER BY created_at DESC LIMIT 500`, statusFilter)
+	} else {
+		// Non-admins (and admin filtering) see servers in orgs they belong to.
+		rows, err = d.pool.Query(r.Context(),
+			`SELECT `+serverColumns+` FROM servers s
+			 WHERE EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = s.org_id AND m.user_id = $1)
+			   AND ($2='' OR s.org_id = $2::uuid)
+			   AND ($3='' OR s.status = $3)
+			 ORDER BY s.created_at DESC LIMIT 500`,
+			p.UserID, orgFilter, statusFilter)
+	}
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to list servers")
+		return
+	}
+	defer rows.Close()
+	out := []serverView{}
+	for rows.Next() {
+		s, err := scanServer(rows)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "scan error")
+			return
+		}
+		out = append(out, *s)
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+type createServerRequest struct {
+	Name        string            `json:"name"`
+	Description string            `json:"description"`
+	OrgID       string            `json:"org_id"`
+	NodeID      string            `json:"node_id"`
+	TemplateID  string            `json:"template_id"`
+	Version     string            `json:"version"`
+	MemoryMB    int               `json:"memory_mb"`
+	CPUPercent  int               `json:"cpu_percent"`
+	DiskMB      int               `json:"disk_mb"`
+	Ports       []int             `json:"ports"`
+	Env         map[string]string `json:"env"`
+}
+
+func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
+	p := auth.FromContext(r.Context())
+	if p == nil {
+		WriteError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+	var req createServerRequest
+	if err := DecodeJSON(r, &req); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" || len(req.Name) > 64 {
+		WriteError(w, http.StatusBadRequest, "name must be 1-64 characters")
+		return
+	}
+	if req.OrgID == "" {
+		WriteError(w, http.StatusBadRequest, "org_id is required")
+		return
+	}
+	if _, ok := d.requireOrgRole(w, r, req.OrgID, "member"); !ok {
+		return
+	}
+
+	// Load template.
+	var (
+		tplGame, tplName, tplVersion, tplImage, tplStartup string
+		installStepsJSON                                   []byte
+		envDefaultsJSON                                    []byte
+		defPort, defMem, defCPU, defDisk                   int
+	)
+	err := d.pool.QueryRow(r.Context(),
+		`SELECT game, name, version, image, startup, install_steps, env_defaults,
+		 default_port, memory_mb, cpu_percent, disk_mb
+		 FROM templates WHERE id=$1`, req.TemplateID).
+		Scan(&tplGame, &tplName, &tplVersion, &tplImage, &tplStartup,
+			&installStepsJSON, &envDefaultsJSON, &defPort, &defMem, &defCPU, &defDisk)
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "template not found")
+		return
+	}
+	_ = tplName
+
+	version := req.Version
+	if version == "" {
+		version = tplVersion
+	}
+	// Install steps may pin a version; if the user overrides, substitute it.
+	var steps []agentprotocol.InstallStep
+	_ = json.Unmarshal(installStepsJSON, &steps)
+	for i := range steps {
+		if steps[i].Version == "${VERSION}" || steps[i].Version == "" {
+			steps[i].Version = version
+		}
+	}
+
+	memoryMB := req.MemoryMB
+	if memoryMB <= 0 {
+		memoryMB = defMem
+	}
+	if memoryMB < 128 || memoryMB > 65536 {
+		WriteError(w, http.StatusBadRequest, "memory_mb must be 128-65536")
+		return
+	}
+	cpu := req.CPUPercent
+	if cpu <= 0 {
+		cpu = defCPU
+	}
+	if cpu < 10 || cpu > 1600 {
+		WriteError(w, http.StatusBadRequest, "cpu_percent must be 10-1600")
+		return
+	}
+	diskMB := req.DiskMB
+	if diskMB <= 0 {
+		diskMB = defDisk
+	}
+	if diskMB < 512 {
+		WriteError(w, http.StatusBadRequest, "disk_mb must be >= 512")
+		return
+	}
+
+	// Node required.
+	if req.NodeID == "" {
+		WriteError(w, http.StatusBadRequest, "node_id is required")
+		return
+	}
+	var nodeOrgID *string
+	err = d.pool.QueryRow(r.Context(),
+		`SELECT org_id::text FROM nodes WHERE id=$1`, req.NodeID).Scan(&nodeOrgID)
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "node not found")
+		return
+	}
+	if nodeOrgID != nil && *nodeOrgID != "" && *nodeOrgID != req.OrgID && !p.IsAdmin {
+		WriteError(w, http.StatusForbidden, "node belongs to a different organization")
+		return
+	}
+
+	// Merge env: template defaults then user overrides (validated keys only).
+	env := map[string]string{}
+	var defEnv map[string]string
+	_ = json.Unmarshal(envDefaultsJSON, &defEnv)
+	for k, v := range defEnv {
+		env[k] = v
+	}
+	for k, v := range req.Env {
+		if !validEnvKey(k) {
+			WriteError(w, http.StatusBadRequest, "invalid env key: "+k)
+			return
+		}
+		env[k] = v
+	}
+	env["VERSION"] = version
+	env["MEMORY_MB"] = strconv.Itoa(memoryMB)
+
+	// Ports: use provided or allocate one free port on the node.
+	ports := req.Ports
+	if len(ports) == 0 {
+		port, err := d.allocatePort(r.Context(), req.NodeID, defPort)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "failed to allocate port: "+err.Error())
+			return
+		}
+		ports = []int{port}
+	} else {
+		for _, pt := range ports {
+			if pt < 1 || pt > 65535 {
+				WriteError(w, http.StatusBadRequest, "invalid port")
+				return
+			}
+		}
+	}
+	env["PORT"] = strconv.Itoa(ports[0])
+
+	// Unique server name per org.
+	var nameCount int
+	_ = d.pool.QueryRow(r.Context(),
+		`SELECT count(*) FROM servers WHERE org_id=$1 AND lower(name)=lower($2)`,
+		req.OrgID, req.Name).Scan(&nameCount)
+	if nameCount > 0 {
+		WriteError(w, http.StatusConflict, "a server with this name already exists in the organization")
+		return
+	}
+
+	var id string
+	err = d.pool.QueryRow(r.Context(),
+		`INSERT INTO servers (org_id, node_id, owner_id, template_id, name, description,
+		 game, version, status, memory_mb, cpu_percent, disk_mb, ports, env)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'installing',$9,$10,$11,$12,$13::jsonb)
+		 RETURNING id`,
+		req.OrgID, req.NodeID, p.UserID, req.TemplateID, req.Name, req.Description,
+		tplGame, version, memoryMB, cpu, diskMB, ports, mustJSON(env)).Scan(&id)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to create server")
+		return
+	}
+
+	// Enqueue install job.
+	job, err := d.enqueueServerJob(r.Context(), jobs.TypeServerInstall, id, req.NodeID, req.OrgID, p.UserID, map[string]string{})
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to enqueue install job")
+		return
+	}
+	audit.Record(r.Context(), d.pool, r, req.OrgID, p.UserID, "server.create", "server", id,
+		map[string]any{"name": req.Name, "node": req.NodeID, "job": job.ID})
+
+	WriteJSON(w, http.StatusCreated, map[string]any{"data": map[string]any{
+		"id": id, "status": "installing", "job_id": job.ID,
+	}})
+}
+
+func validEnvKey(k string) bool {
+	if len(k) == 0 || len(k) > 64 {
+		return false
+	}
+	for i, r := range k {
+		ok := r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r == '_'
+		if i > 0 && r >= '0' && r <= '9' {
+			ok = true
+		}
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func mustJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// allocatePort finds a free port on the node starting at preferred, scanning
+// upward within the ephemeral range 25565-35565.
+func (d *deps) allocatePort(ctx context.Context, nodeID string, preferred int) (int, error) {
+	if preferred < 1024 || preferred > 65535 {
+		preferred = 25565
+	}
+	rows, err := d.pool.Query(ctx,
+		`SELECT unnest(ports) FROM servers WHERE node_id=$1`, nodeID)
+	if err != nil {
+		return 0, err
+	}
+	used := map[int]bool{}
+	for rows.Next() {
+		var p int
+		if err := rows.Scan(&p); err == nil {
+			used[p] = true
+		}
+	}
+	rows.Close()
+	for p := preferred; p < preferred+10000 && p <= 65535; p++ {
+		if !used[p] {
+			return p, nil
+		}
+	}
+	return 0, errors.New("no free ports on node")
+}
+
+func (d *deps) handleGetServer(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "viewer")
+	if !ok {
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": s})
+}
+
+type updateServerRequest struct {
+	Name        *string            `json:"name"`
+	Description *string            `json:"description"`
+	MemoryMB    *int               `json:"memory_mb"`
+	Env         *map[string]string `json:"env"`
+}
+
+func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "member")
+	if !ok {
+		return
+	}
+	var req updateServerRequest
+	if err := DecodeJSON(r, &req); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if req.Name != nil {
+		name := strings.TrimSpace(*req.Name)
+		if name == "" || len(name) > 64 {
+			WriteError(w, http.StatusBadRequest, "invalid name")
+			return
+		}
+		var dup int
+		_ = d.pool.QueryRow(r.Context(),
+			`SELECT count(*) FROM servers WHERE org_id=$1 AND lower(name)=lower($2) AND id<>$3`,
+			s.OrgID, name, s.ID).Scan(&dup)
+		if dup > 0 {
+			WriteError(w, http.StatusConflict, "name already in use")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET name=$2, updated_at=now() WHERE id=$1`, s.ID, name)
+	}
+	if req.Description != nil {
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET description=$2, updated_at=now() WHERE id=$1`, s.ID, *req.Description)
+	}
+	if req.MemoryMB != nil {
+		if *req.MemoryMB < 128 || *req.MemoryMB > 65536 {
+			WriteError(w, http.StatusBadRequest, "memory_mb must be 128-65536")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET memory_mb=$2, updated_at=now() WHERE id=$1`, s.ID, *req.MemoryMB)
+	}
+	if req.Env != nil {
+		for k := range *req.Env {
+			if !validEnvKey(k) {
+				WriteError(w, http.StatusBadRequest, "invalid env key: "+k)
+				return
+			}
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET env=$2::jsonb, updated_at=now() WHERE id=$1`, s.ID, mustJSON(*req.Env))
+	}
+	updated, err := d.loadServer(r.Context(), s.ID)
+	if err != nil || updated == nil {
+		WriteError(w, http.StatusInternalServerError, "failed to reload server")
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": updated})
+}
+
+// handleDeleteServer enqueues a delete job; the row is removed when the agent
+// confirms (see hub job result handler). Pass ?confirm=<server-name> to guard
+// against accidental deletion.
+func (d *deps) handleDeleteServer(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "member")
+	if !ok {
+		return
+	}
+	if s.Status == "installing" || s.Status == "starting" {
+		WriteError(w, http.StatusConflict, "cannot delete a server while it is "+s.Status)
+		return
+	}
+	if q := r.URL.Query().Get("confirm"); q == "" || q != s.Name {
+		WriteError(w, http.StatusBadRequest, "pass ?confirm=<server name> to delete")
+		return
+	}
+	job, err := d.enqueueServerJob(r.Context(), jobs.TypeServerDelete, s.ID, s.NodeID, s.OrgID,
+		auth.FromContext(r.Context()).UserID, map[string]string{})
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to enqueue delete job")
+		return
+	}
+	_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET status='stopping', updated_at=now() WHERE id=$1`, s.ID)
+	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+		"server.delete", "server", s.ID, map[string]any{"job": job.ID})
+	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID}})
+}
+
+// ---- lifecycle -------------------------------------------------------------
+
+var lifecycleJobs = map[string]string{
+	"start":   jobs.TypeServerStart,
+	"stop":    jobs.TypeServerStop,
+	"restart": jobs.TypeServerRestart,
+	"kill":    jobs.TypeServerKill,
+}
+
+// allowedFrom defines valid source states per action.
+var allowedFrom = map[string][]string{
+	"start":   {"stopped", "crashed", "error"},
+	"stop":    {"running", "starting"},
+	"restart": {"running", "stopped"},
+	"kill":    {"running", "starting", "stopping"},
+}
+
+func (d *deps) handleLifecycle(w http.ResponseWriter, r *http.Request, action string) {
+	s, ok := d.requireServerAccess(w, r, "member")
+	if !ok {
+		return
+	}
+	jobType, known := lifecycleJobs[action]
+	if !known {
+		WriteError(w, http.StatusBadRequest, "unknown action")
+		return
+	}
+	allowed := false
+	for _, st := range allowedFrom[action] {
+		if s.Status == st {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		WriteError(w, http.StatusConflict, fmt.Sprintf("cannot %s a server in state %q", action, s.Status))
+		return
+	}
+	if s.NodeID == "" {
+		WriteError(w, http.StatusConflict, "server is not assigned to a node")
+		return
+	}
+
+	// Optimistic state transition to prevent conflicting operations.
+	newStatus := map[string]string{
+		"start": "starting", "stop": "stopping", "restart": "starting", "kill": "stopping",
+	}[action]
+	tag, err := d.pool.Exec(r.Context(),
+		`UPDATE servers SET status=$2, updated_at=now() WHERE id=$1 AND status=$3`,
+		s.ID, newStatus, s.Status)
+	if err != nil || tag.RowsAffected() == 0 {
+		WriteError(w, http.StatusConflict, "server state changed; retry")
+		return
+	}
+
+	job, err := d.enqueueServerJob(r.Context(), jobType, s.ID, s.NodeID, s.OrgID,
+		auth.FromContext(r.Context()).UserID, map[string]string{})
+	if err != nil {
+		// Roll back optimistic status.
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET status=$2, updated_at=now() WHERE id=$1`, s.ID, s.Status)
+		WriteError(w, http.StatusInternalServerError, "failed to enqueue job")
+		return
+	}
+	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+		"server."+action, "server", s.ID, map[string]any{"job": job.ID})
+	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID, "status": newStatus}})
+}
+
+// enqueueServerJob loads the full server+template spec and enqueues a job.
+func (d *deps) enqueueServerJob(ctx context.Context, jobType, serverID, nodeID, orgID, userID string, params map[string]string) (*jobs.Job, error) {
+	s, err := d.loadServer(ctx, serverID)
+	if err != nil || s == nil {
+		return nil, errors.New("server not found")
+	}
+	spec, err := d.buildServerSpec(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"server": spec,
+		"params": params,
+	})
+	return jobs.Enqueue(ctx, d.pool, &jobs.Job{
+		Type: jobType, Payload: payload, OrgID: orgID, ServerID: serverID,
+		NodeID: nodeID, CreatedBy: userID,
+	})
+}
+
+// buildServerSpec assembles the agent-facing runtime spec for a server.
+func (d *deps) buildServerSpec(ctx context.Context, s *serverView) (*agentprotocol.ServerSpec, error) {
+	var tplID *string
+	if s.TemplateID != "" {
+		tplID = &s.TemplateID
+	}
+	var image, startup string
+	var installSteps []byte
+	err := d.pool.QueryRow(ctx,
+		`SELECT image, startup, install_steps FROM templates WHERE id=$1`, s.TemplateID).
+		Scan(&image, &startup, &installSteps)
+	if err != nil {
+		return nil, fmt.Errorf("template lookup: %w", err)
+	}
+	_ = tplID
+
+	var steps []agentprotocol.InstallStep
+	_ = json.Unmarshal(installSteps, &steps)
+
+	// Keep runtime env consistent with current server settings.
+	env := map[string]string{}
+	for k, v := range s.Env {
+		env[k] = v
+	}
+	env["MEMORY_MB"] = strconv.Itoa(s.MemoryMB)
+	env["VERSION"] = s.Version
+	if len(s.Ports) > 0 {
+		env["PORT"] = strconv.Itoa(s.Ports[0])
+	}
+
+	// Dir is intentionally left empty: the agent owns its data directory
+	// layout so paths are correct on any host OS.
+	return &agentprotocol.ServerSpec{
+		ID: s.ID, Name: s.Name, Game: s.Game, Version: s.Version,
+		TemplateID: s.TemplateID, MemoryMB: s.MemoryMB, CPUPercent: s.CPUPercent,
+		DiskMB: s.DiskMB, Ports: s.Ports,
+		Startup: startup, Image: image, Dir: "",
+		ContainerID: "", InstallSteps: steps, WorkDir: "/data",
+		Env: env,
+	}, nil
+}
+
+// ---- console ---------------------------------------------------------------
+
+// handleConsoleWS streams server logs and accepts console commands.
+func (d *deps) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "member")
+	if !ok {
+		return
+	}
+	if s.NodeID == "" || !d.hub.IsOnline(s.NodeID) {
+		WriteError(w, http.StatusConflict, "node agent is not connected")
+		return
+	}
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
+	if err != nil {
+		return
+	}
+	defer conn.CloseNow()
+
+	logCh, unsub := d.hub.SubscribeLogs(s.ID)
+	defer unsub()
+
+	// Send recent history first (ring buffer kept by the hub).
+	for _, line := range d.hub.RecentLogs(s.ID, 200) {
+		payload, _ := json.Marshal(line)
+		_ = conn.Write(r.Context(), websocket.MessageText, payload)
+	}
+
+	// Writer: forward log lines.
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-r.Context().Done():
+				return
+			case line, ok := <-logCh:
+				if !ok {
+					return
+				}
+				payload, _ := json.Marshal(line)
+				wctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+				err := conn.Write(wctx, websocket.MessageText, payload)
+				cancel()
+				if err != nil {
+					return
+				}
+			}
+		}
+	}()
+
+	// Reader: console commands from the browser.
+	for {
+		_, data, err := conn.Read(r.Context())
+		if err != nil {
+			return
+		}
+		var msg struct {
+			Type string `json:"type"`
+			Line string `json:"line"`
+		}
+		if err := json.Unmarshal(data, &msg); err != nil {
+			continue
+		}
+		if msg.Type == "command" {
+			line := strings.TrimRight(msg.Line, "\r\n")
+			if len(line) > 512 {
+				line = line[:512]
+			}
+			if err := d.hub.SendStdin(s.NodeID, s.ID, line); err != nil {
+				payload, _ := json.Marshal(map[string]string{"type": "error", "message": err.Error()})
+				_ = conn.Write(r.Context(), websocket.MessageText, payload)
+			}
+		}
+	}
+}
+
+// ---- files -----------------------------------------------------------------
+
+type fileListResponse struct {
+	Path    string                  `json:"path"`
+	Entries []agentprotocol.FSEntry `json:"entries"`
+}
+
+func (d *deps) handleFileOp(w http.ResponseWriter, r *http.Request, op string) {
+	s, ok := d.requireServerAccess(w, r, "member")
+	if !ok {
+		return
+	}
+	if s.NodeID == "" || !d.hub.IsOnline(s.NodeID) {
+		WriteError(w, http.StatusConflict, "node agent is not connected")
+		return
+	}
+	relPath := r.URL.Query().Get("path")
+	if relPath == "" {
+		relPath = "."
+	}
+	if strings.ContainsRune(relPath, 0) || filepath.IsAbs(relPath) || strings.HasPrefix(relPath, "../") {
+		WriteError(w, http.StatusBadRequest, "invalid path")
+		return
+	}
+	req := &agentprotocol.FSRequest{
+		ID:       fmt.Sprintf("fs-%d", time.Now().UnixNano()),
+		ServerID: s.ID,
+		Op:       op,
+		Path:     relPath,
+	}
+	var body struct {
+		Content string `json:"content"`  // base64 for write
+		NewPath string `json:"new_path"` // rename target
+	}
+	if r.Method == http.MethodPut || r.Method == http.MethodPost {
+		_ = DecodeJSON(r, &body)
+		req.Content = body.Content
+		req.NewPath = body.NewPath
+	}
+
+	res, err := d.hub.FSRequest(r.Context(), s.NodeID, req, 30*time.Second)
+	if err != nil {
+		WriteError(w, http.StatusBadGateway, "file operation failed: "+err.Error())
+		return
+	}
+	if !res.OK {
+		WriteError(w, http.StatusBadRequest, res.Error)
+		return
+	}
+
+	switch op {
+	case "list":
+		WriteJSON(w, http.StatusOK, map[string]any{"data": fileListResponse{Path: relPath, Entries: res.Entries}})
+	case "read":
+		data, err := base64.StdEncoding.DecodeString(res.Content)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "invalid file data from agent")
+			return
+		}
+		if r.URL.Query().Get("download") == "1" {
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filepath.Base(relPath)))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(data)
+			return
+		}
+		WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
+			"path": relPath, "content": res.Content, "size": res.Size,
+		}})
+	default:
+		WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
+	}
+}
+
+// ---- helpers used by other handler files ------------------------------------

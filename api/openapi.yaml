@@ -1,0 +1,517 @@
+openapi: 3.0.3
+info:
+  title: NEX API
+  description: |
+    NEX is an independent game server management platform. This API manages
+    authentication, organizations, nodes, game servers, files, backups, jobs,
+    and real-time console access.
+
+    Authentication uses an HttpOnly session cookie (`nex_session`) issued by
+    `/auth/login` and `/auth/register`, or `Authorization: Bearer <token>`
+    with an API token created via `/tokens`.
+  version: "1.0.0"
+servers:
+  - url: /api/v1
+    description: Versioned API root (also served at /api/v1/health)
+
+tags:
+  - name: auth
+  - name: organizations
+  - name: nodes
+  - name: servers
+  - name: files
+  - name: backups
+  - name: jobs
+  - name: templates
+  - name: tokens
+  - name: audit
+  - name: agent
+
+paths:
+  /health:
+    get:
+      tags: [auth]
+      summary: Health check (liveness + DB ping)
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object } } } }
+        "503": { description: Degraded }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Register a new account (when registration is enabled)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, username, password]
+              properties:
+                email: { type: string, format: email }
+                username: { type: string }
+                password: { type: string, minLength: 8 }
+                display_name: { type: string }
+      responses:
+        "201": { description: Registered; session cookie set }
+        "400": { description: Invalid input }
+        "403": { description: Registration disabled }
+        "409": { description: Email or username taken }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Log in (email or username + password)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: Logged in; session cookie set }
+        "401": { description: Invalid credentials }
+        "429": { description: Rate limited }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Log out (revokes session)
+      responses:
+        "200": { description: Logged out }
+
+  /me:
+    get:
+      tags: [auth]
+      summary: Current user profile + organizations
+      responses:
+        "200": { description: Profile }
+        "401": { description: Unauthenticated }
+    patch:
+      tags: [auth]
+      summary: Update display name and/or password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                display_name: { type: string }
+                current_password: { type: string }
+                new_password: { type: string }
+      responses:
+        "200": { description: Updated }
+        "403": { description: Wrong current password }
+
+  /tokens:
+    get:
+      tags: [tokens]
+      summary: List API tokens (never returns token material)
+      responses:
+        "200": { description: Token list }
+    post:
+      tags: [tokens]
+      summary: Create an API token (raw value shown once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                scopes: { type: array, items: { type: string }, example: ["servers:read", "files:write"] }
+                expires_in: { type: string, description: "e.g. 30d; empty = never" }
+      responses:
+        "201": { description: Token created; `data.token` is the raw credential }
+
+  /tokens/{id}:
+    delete:
+      tags: [tokens]
+      summary: Revoke an API token
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Revoked }
+        "404": { description: Not found }
+
+  /dashboard:
+    get:
+      tags: [auth]
+      summary: Aggregate stats for the overview page
+      responses:
+        "200": { description: Server/node counts, recent jobs and activity }
+
+  /organizations:
+    get:
+      tags: [organizations]
+      summary: List organizations the caller belongs to
+      responses:
+        "200": { description: Organization list }
+    post:
+      tags: [organizations]
+      summary: Create an organization (caller becomes owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                slug: { type: string }
+      responses:
+        "201": { description: Created }
+        "400": { description: Invalid name/slug }
+
+  /organizations/{id}:
+    get:
+      tags: [organizations]
+      summary: Organization details + members
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Org + members }
+        "403": { description: Not a member }
+
+  /organizations/{id}/members:
+    post:
+      tags: [organizations]
+      summary: Add or update a member (org admin+)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+                email: { type: string }
+                role: { type: string, enum: [member, admin, viewer], default: member }
+      responses:
+        "200": { description: Updated }
+        "404": { description: User not found }
+
+  /organizations/{id}/members/{userId}:
+    delete:
+      tags: [organizations]
+      summary: Remove a member (org admin+)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Removed }
+        "400": { description: Cannot remove owner }
+
+  /nodes:
+    get:
+      tags: [nodes]
+      summary: List nodes (admins see all; others see their orgs' nodes)
+      responses:
+        "200": { description: Node list with live status }
+    post:
+      tags: [nodes]
+      summary: Register a node (org admin+ or platform admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, fqdn]
+              properties:
+                name: { type: string }
+                fqdn: { type: string }
+                org_id: { type: string, format: uuid }
+                daemon_port: { type: integer, default: 8081 }
+      responses:
+        "201":
+          description: Created; `data.agent_token` is shown once
+        "403": { description: Insufficient role }
+
+  /nodes/{id}:
+    get:
+      tags: [nodes]
+      summary: Node details
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Node }
+        "404": { description: Not found }
+    delete:
+      tags: [nodes]
+      summary: Delete a node (must have no active servers)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Deleted }
+        "409": { description: Node has active servers }
+
+  /nodes/{id}/token:
+    post:
+      tags: [nodes]
+      summary: Rotate the node agent token (disconnects the agent)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: New token in `data.agent_token` }
+
+  /agent/connect:
+    get:
+      tags: [agent]
+      summary: Agent WebSocket endpoint (node token auth, NOT user auth)
+      security: []
+      parameters:
+        - { name: Authorization, in: header, required: true, schema: { type: string }, description: "Bearer <node token>" }
+        - { name: X-Nex-Node, in: header, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "101": { description: WebSocket upgrade }
+        "401": { description: Invalid node credentials }
+
+  /templates:
+    get:
+      tags: [templates]
+      summary: List install templates
+      responses:
+        "200": { description: Templates }
+
+  /servers:
+    get:
+      tags: [servers]
+      summary: List servers visible to the caller
+      parameters:
+        - { name: org_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Server list }
+    post:
+      tags: [servers]
+      summary: Create a server (enqueues install job)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, org_id, node_id, template_id]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                org_id: { type: string, format: uuid }
+                node_id: { type: string, format: uuid }
+                template_id: { type: string, format: uuid }
+                version: { type: string }
+                memory_mb: { type: integer }
+                cpu_percent: { type: integer }
+                disk_mb: { type: integer }
+                ports: { type: array, items: { type: integer } }
+                env: { type: object, additionalProperties: { type: string } }
+      responses:
+        "201": { description: Created; status=installing, `data.job_id` }
+        "400": { description: Validation error }
+        "403": { description: Insufficient org role }
+        "409": { description: Name conflict }
+
+  /servers/{id}:
+    get:
+      tags: [servers]
+      summary: Server details
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Server }
+        "404": { description: Not found }
+    patch:
+      tags: [servers]
+      summary: Update name/description/memory/env (member+)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Updated }
+    delete:
+      tags: [servers]
+      summary: Delete a server (enqueues delete job; pass ?confirm=<name>)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: confirm, in: query, required: true, schema: { type: string } }
+      responses:
+        "202": { description: Delete job enqueued }
+        "400": { description: Missing/mismatched confirm }
+
+  /servers/{id}/start:
+    post:
+      tags: [servers]
+      summary: Start a server (from stopped/crashed/error)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "202": { description: Start job enqueued }
+        "409": { description: Invalid state transition }
+  /servers/{id}/stop:
+    post:
+      tags: [servers]
+      summary: Stop a server gracefully
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "202": { description: Stop job enqueued }
+        "409": { description: Invalid state }
+  /servers/{id}/restart:
+    post:
+      tags: [servers]
+      summary: Restart a server
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "202": { description: Restart job enqueued }
+  /servers/{id}/kill:
+    post:
+      tags: [servers]
+      summary: Force-kill a server
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "202": { description: Kill job enqueued }
+
+  /servers/{id}/console:
+    get:
+      tags: [servers]
+      summary: Live console WebSocket (member+)
+      description: |
+        Upgrades to WebSocket. Server pushes JSON log lines
+        `{server_id, line, stream}` and accepts `{type:"command", line}` to
+        write to the server console.
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "101": { description: WebSocket upgrade }
+        "409": { description: Node agent offline }
+
+  /servers/{id}/files:
+    get:
+      tags: [files]
+      summary: List a directory, or read a file with ?read=1 / ?download=1
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, required: true, schema: { type: string }, description: "Path relative to server dir" }
+        - { name: read, in: query, schema: { type: string } }
+        - { name: download, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Listing or file content (base64) }
+        "400": { description: Invalid path or op rejected by files.safe }
+    put:
+      tags: [files]
+      summary: Write a file (body {content: base64})
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties: { content: { type: string, description: base64 } }
+      responses:
+        "200": { description: Written }
+    delete:
+      tags: [files]
+      summary: Delete a file or empty directory
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Deleted }
+
+  /servers/{id}/files/mkdir:
+    post:
+      tags: [files]
+      summary: Create a directory
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Created }
+
+  /servers/{id}/files/rename:
+    post:
+      tags: [files]
+      summary: Rename/move within the server dir
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: path, in: query, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_path]
+              properties: { new_path: { type: string } }
+      responses:
+        "200": { description: Renamed }
+
+  /servers/{id}/backups:
+    get:
+      tags: [backups]
+      summary: List backups for a server
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Backups }
+    post:
+      tags: [backups]
+      summary: Create a backup (member+)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { name: { type: string } }
+      responses:
+        "202": { description: Backup job enqueued }
+
+  /backups/{backupId}/restore:
+    post:
+      tags: [backups]
+      summary: Restore a backup (server must be stopped)
+      parameters: [{ name: backupId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "202": { description: Restore job enqueued }
+        "409": { description: Server not stopped or backup not ready }
+
+  /backups/{backupId}:
+    delete:
+      tags: [backups]
+      summary: Delete a backup (org admin+)
+      parameters: [{ name: backupId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Deleted }
+
+  /jobs:
+    get:
+      tags: [jobs]
+      summary: List recent jobs
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: server_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Jobs }
+
+  /jobs/{id}:
+    get:
+      tags: [jobs]
+      summary: Job details
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: Job }
+        "404": { description: Not found }
+
+  /audit:
+    get:
+      tags: [audit]
+      summary: Audit events (org-scoped for non-admins)
+      parameters:
+        - { name: org_id, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 500 } }
+      responses:
+        "200": { description: Audit events }

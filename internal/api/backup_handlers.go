@@ -1,0 +1,258 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/nex-sh/nex/internal/audit"
+	"github.com/nex-sh/nex/internal/auth"
+	"github.com/nex-sh/nex/internal/jobs"
+	"github.com/nex-sh/nex/pkg/agentprotocol"
+)
+
+type backupView struct {
+	ID          string     `json:"id"`
+	ServerID    string     `json:"server_id"`
+	Name        string     `json:"name"`
+	Status      string     `json:"status"`
+	SizeBytes   *int64     `json:"size_bytes,omitempty"`
+	Checksum    string     `json:"checksum,omitempty"`
+	StorageRef  string     `json:"storage_ref,omitempty"`
+	Error       string     `json:"error,omitempty"`
+	CreatedAt   time.Time  `json:"created_at"`
+	CompletedAt *time.Time `json:"completed_at,omitempty"`
+}
+
+const backupColumns = `id, server_id, name, status, size_bytes, COALESCE(checksum,''),
+	COALESCE(storage_ref,''), COALESCE(error,''), created_at, completed_at`
+
+func scanBackup(row interface{ Scan(...any) error }) (*backupView, error) {
+	b := &backupView{}
+	err := row.Scan(&b.ID, &b.ServerID, &b.Name, &b.Status, &b.SizeBytes,
+		&b.Checksum, &b.StorageRef, &b.Error, &b.CreatedAt, &b.CompletedAt)
+	return b, err
+}
+
+// handleListBackups lists backups for a server.
+func (d *deps) handleListBackups(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "viewer")
+	if !ok {
+		return
+	}
+	rows, err := d.pool.Query(r.Context(),
+		`SELECT `+backupColumns+` FROM backups WHERE server_id=$1 AND status<>'deleted'
+		 ORDER BY created_at DESC LIMIT 200`, s.ID)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to list backups")
+		return
+	}
+	defer rows.Close()
+	out := []backupView{}
+	for rows.Next() {
+		b, err := scanBackup(rows)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "scan error")
+			return
+		}
+		out = append(out, *b)
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+// handleCreateBackup enqueues a backup job.
+func (d *deps) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
+	s, ok := d.requireServerAccess(w, r, "member")
+	if !ok {
+		return
+	}
+	var req struct {
+		Name string `json:"name"`
+	}
+	_ = DecodeJSON(r, &req)
+	if req.Name == "" {
+		req.Name = "backup-" + time.Now().UTC().Format("20060102-150405")
+	}
+	if len(req.Name) > 128 {
+		WriteError(w, http.StatusBadRequest, "name too long")
+		return
+	}
+	var backupID string
+	err := d.pool.QueryRow(r.Context(),
+		`INSERT INTO backups (server_id, org_id, name, status, created_by)
+		 VALUES ($1,$2,$3,'creating',$4) RETURNING id`,
+		s.ID, s.OrgID, req.Name, auth.FromContext(r.Context()).UserID).Scan(&backupID)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to create backup record")
+		return
+	}
+	job, err := d.enqueueServerJob(r.Context(), jobs.TypeBackupCreate, s.ID, s.NodeID, s.OrgID,
+		auth.FromContext(r.Context()).UserID, map[string]string{"backup_id": backupID})
+	if err != nil {
+		_, _ = d.pool.Exec(r.Context(), `UPDATE backups SET status='failed', error='enqueue failed' WHERE id=$1`, backupID)
+		WriteError(w, http.StatusInternalServerError, "failed to enqueue backup job")
+		return
+	}
+	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+		"backup.create", "backup", backupID, map[string]any{"server": s.ID, "job": job.ID})
+	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"id": backupID, "job_id": job.ID}})
+}
+
+// backupByID loads a backup and verifies access via its server.
+func (d *deps) backupByID(w http.ResponseWriter, r *http.Request, minRole string) (*backupView, *serverView, bool) {
+	id := PathID(r, "backupId")
+	if !ValidUUID(id) {
+		WriteError(w, http.StatusBadRequest, "invalid backup id")
+		return nil, nil, false
+	}
+	row := d.pool.QueryRow(r.Context(),
+		`SELECT `+backupColumns+` FROM backups WHERE id=$1 AND status<>'deleted'`, id)
+	b, err := scanBackup(row)
+	if err != nil {
+		WriteError(w, http.StatusNotFound, "backup not found")
+		return nil, nil, false
+	}
+	s, err := d.loadServer(r.Context(), b.ServerID)
+	if err != nil || s == nil {
+		WriteError(w, http.StatusNotFound, "server not found")
+		return nil, nil, false
+	}
+	if _, ok := d.requireOrgRole(w, r, s.OrgID, minRole); !ok {
+		return nil, nil, false
+	}
+	return b, s, true
+}
+
+// handleRestoreBackup enqueues a restore job; requires the server stopped.
+func (d *deps) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
+	b, s, ok := d.backupByID(w, r, "member")
+	if !ok {
+		return
+	}
+	if b.Status != "ready" {
+		WriteError(w, http.StatusConflict, "backup is not ready (status: "+b.Status+")")
+		return
+	}
+	if s.Status != "stopped" && s.Status != "error" {
+		WriteError(w, http.StatusConflict, "server must be stopped before restoring")
+		return
+	}
+	if b.StorageRef == "" {
+		WriteError(w, http.StatusConflict, "backup has no stored archive")
+		return
+	}
+	_, err := d.pool.Exec(r.Context(), `UPDATE backups SET status='restoring' WHERE id=$1`, b.ID)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to mark backup restoring")
+		return
+	}
+	job, err := d.enqueueServerJobWithBackup(r.Context(), jobs.TypeBackupRestore, s, b,
+		auth.FromContext(r.Context()).UserID)
+	if err != nil {
+		_, _ = d.pool.Exec(r.Context(), `UPDATE backups SET status='ready' WHERE id=$1`, b.ID)
+		WriteError(w, http.StatusInternalServerError, "failed to enqueue restore job")
+		return
+	}
+	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+		"backup.restore", "backup", b.ID, map[string]any{"server": s.ID, "job": job.ID})
+	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID}})
+}
+
+// enqueueServerJobWithBackup enqueues a job whose agent params include the
+// backup archive path.
+func (d *deps) enqueueServerJobWithBackup(ctx context.Context, jobType string, s *serverView, b *backupView, userID string) (*jobs.Job, error) {
+	spec, err := d.buildServerSpec(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	payload, _ := json.Marshal(map[string]any{
+		"server":    spec,
+		"backup_id": b.ID,
+		"params":    map[string]string{"archive": b.StorageRef},
+	})
+	return jobs.Enqueue(ctx, d.pool, &jobs.Job{
+		Type: jobType, Payload: payload, OrgID: s.OrgID, ServerID: s.ID,
+		NodeID: s.NodeID, CreatedBy: userID,
+	})
+}
+
+// handleDeleteBackup marks a backup deleted (org admin+).
+func (d *deps) handleDeleteBackup(w http.ResponseWriter, r *http.Request) {
+	b, s, ok := d.backupByID(w, r, "admin")
+	if !ok {
+		return
+	}
+	if b.Status == "restoring" || b.Status == "creating" {
+		WriteError(w, http.StatusConflict, "cannot delete a backup while it is "+b.Status)
+		return
+	}
+	_, err := d.pool.Exec(r.Context(),
+		`UPDATE backups SET status='deleted', deleted_at=now() WHERE id=$1`, b.ID)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "failed to delete backup")
+		return
+	}
+	audit.Record(r.Context(), d.pool, r, s.OrgID, auth.FromContext(r.Context()).UserID,
+		"backup.delete", "backup", b.ID, map[string]any{"server": s.ID})
+	WriteJSON(w, http.StatusOK, map[string]any{"status": "ok"})
+}
+
+// applyJobResult is invoked by the hub for every agent job result; it keeps
+// job rows, backup rows, and deleted servers consistent.
+func (d *deps) applyJobResult(res *agentprotocol.JobResult) {
+	ctx := context.Background()
+	// Load job to find linked server/backup.
+	j, err := jobs.Get(ctx, d.pool, res.JobID)
+	if err != nil {
+		return
+	}
+	var resultJSON []byte
+	if len(res.Data) > 0 {
+		resultJSON = res.Data
+	}
+	_ = jobs.Complete(ctx, d.pool, res.JobID, res.Success, resultJSON, res.Error)
+
+	if j.ServerID == "" {
+		return
+	}
+
+	switch j.Type {
+	case jobs.TypeBackupCreate:
+		var data struct {
+			SizeBytes  int64  `json:"size_bytes"`
+			Checksum   string `json:"checksum"`
+			StorageRef string `json:"storage_ref"`
+		}
+		if res.Success {
+			_ = json.Unmarshal(res.Data, &data)
+			_, _ = d.pool.Exec(ctx,
+				`UPDATE backups SET status='ready', size_bytes=$2, checksum=$3, storage_ref=$4, completed_at=now()
+				 WHERE id = (SELECT id FROM backups WHERE server_id=$1 AND status='creating' ORDER BY created_at DESC LIMIT 1)`,
+				j.ServerID, data.SizeBytes, data.Checksum, data.StorageRef)
+		} else {
+			_, _ = d.pool.Exec(ctx,
+				`UPDATE backups SET status='failed', error=$2, completed_at=now()
+				 WHERE id = (SELECT id FROM backups WHERE server_id=$1 AND status='creating' ORDER BY created_at DESC LIMIT 1)`,
+				j.ServerID, res.Error)
+		}
+	case jobs.TypeBackupRestore:
+		status := "ready"
+		if !res.Success {
+			status = "ready" // restore failure returns backup to ready
+		}
+		_, _ = d.pool.Exec(ctx,
+			`UPDATE backups SET status=$2 WHERE server_id=$1 AND status='restoring'`,
+			j.ServerID, status)
+	case jobs.TypeServerDelete:
+		if res.Success {
+			_, _ = d.pool.Exec(ctx, `DELETE FROM servers WHERE id=$1`, j.ServerID)
+			_, _ = d.pool.Exec(ctx, `DELETE FROM backups WHERE server_id=$1`, j.ServerID)
+		} else {
+			_, _ = d.pool.Exec(ctx, `UPDATE servers SET status='stopped', updated_at=now() WHERE id=$1`, j.ServerID)
+		}
+	default:
+		// Lifecycle jobs: agent status messages drive server.status; nothing
+		// extra needed here beyond job bookkeeping.
+	}
+}
