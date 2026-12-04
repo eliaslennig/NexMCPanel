@@ -68,7 +68,7 @@ func (s *SessionStore) CreateSession(ctx context.Context, userID, ip, userAgent 
 func (s *SessionStore) ResolveSession(ctx context.Context, token string) (*Principal, error) {
 	p := &Principal{}
 	err := s.pool.QueryRow(ctx,
-		`SELECT u.id, u.username, u.email, u.display_name, u.is_admin, s.id
+		`SELECT u.id, u.username, COALESCE(u.email,''), u.display_name, u.is_admin, s.id
 		 FROM sessions s JOIN users u ON u.id = s.user_id
 		 WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
 		   AND u.status = 'active'`,
@@ -118,7 +118,7 @@ func ClearSessionCookie(w http.ResponseWriter, secure bool) {
 func (s *SessionStore) resolveToken(ctx context.Context, token string) (*Principal, error) {
 	p := &Principal{ViaToken: true}
 	err := s.pool.QueryRow(ctx,
-		`SELECT u.id, u.username, u.email, u.display_name, u.is_admin, t.scopes
+		`SELECT u.id, u.username, COALESCE(u.email,''), u.display_name, u.is_admin, t.scopes
 		 FROM api_tokens t JOIN users u ON u.id = t.user_id
 		 WHERE t.token_hash = $1 AND t.revoked_at IS NULL
 		   AND (t.expires_at IS NULL OR t.expires_at > now())

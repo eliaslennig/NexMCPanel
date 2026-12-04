@@ -3,16 +3,17 @@ import { useAuth } from '../auth/AuthContext';
 import { Avatar, ThemeToggle } from './ui';
 import {
   IconActivity, IconDashboard, IconGamepad, IconLogout, IconNode,
-  IconSettings, IconTemplate,
+  IconSettings, IconTemplate, IconUsers,
 } from './icons';
 
 const nav = [
-  { to: '/', label: 'Overview', icon: IconDashboard, end: true },
-  { to: '/servers', label: 'Minecraft Servers', icon: IconGamepad },
-  { to: '/nodes', label: 'Nodes', icon: IconNode },
-  { to: '/templates', label: 'Server Types', icon: IconTemplate },
-  { to: '/activity', label: 'Activity', icon: IconActivity },
-  { to: '/settings', label: 'Settings', icon: IconSettings },
+  { to: '/', label: 'Overview', icon: IconDashboard, end: true, section: 'manage' },
+  { to: '/servers', label: 'Minecraft Servers', icon: IconGamepad, section: 'manage' },
+  { to: '/nodes', label: 'Nodes', icon: IconNode, section: 'manage' },
+  { to: '/templates', label: 'Server Types', icon: IconTemplate, section: 'manage' },
+  { to: '/users', label: 'User Accounts', icon: IconUsers, section: 'system', adminOnly: true },
+  { to: '/activity', label: 'Activity', icon: IconActivity, section: 'system' },
+  { to: '/settings', label: 'Settings', icon: IconSettings, section: 'system' },
 ];
 
 export default function Layout() {
@@ -35,20 +36,23 @@ export default function Layout() {
 
         {/* Nav */}
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          <div className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-faint)]">Manage</div>
-          {nav.slice(0, 4).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}
-              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              <n.icon width={17} height={17} /> {n.label}
-            </NavLink>
-          ))}
-          <div className="px-3 pb-2 pt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-faint)]">System</div>
-          {nav.slice(4).map((n) => (
-            <NavLink key={n.to} to={n.to}
-              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-              <n.icon width={17} height={17} /> {n.label}
-            </NavLink>
-          ))}
+          {(['manage', 'system'] as const).map((section, si) => {
+            const items = nav.filter((n) => n.section === section && (!('adminOnly' in n) || me?.is_admin));
+            if (items.length === 0) return null;
+            return (
+              <div key={section}>
+                <div className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-faint)] ${si === 0 ? 'pt-1' : 'pt-4'}`}>
+                  {section === 'manage' ? 'Manage' : 'System'}
+                </div>
+                {items.map((n) => (
+                  <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : undefined}
+                    className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+                    <n.icon width={17} height={17} /> {n.label}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </nav>
 
         {/* User footer */}

@@ -96,11 +96,31 @@ func (d *deps) requireServerAccess(w http.ResponseWriter, r *http.Request, minRo
 		return nil, false
 	}
 	p := auth.FromContext(r.Context())
-	if p == nil || (s.OwnerID != p.UserID && !p.IsAdmin) {
+	if p == nil || !roleAtLeast(serverRole(r.Context(), d.pool, s.ID, s.OwnerID, p.UserID, p.IsAdmin), minRole) {
 		WriteError(w, http.StatusForbidden, "not authorized")
 		return nil, false
 	}
 	return s, true
+}
+
+// roleRank orders server access levels. Owners and platform admins outrank
+// everything; member grants allow control, viewer grants are read-only.
+func roleRank(role string) int {
+	switch role {
+	case "owner":
+		return 4
+	case "admin":
+		return 3
+	case "member":
+		return 2
+	case "viewer":
+		return 1
+	}
+	return 0
+}
+
+func roleAtLeast(have, need string) bool {
+	return roleRank(have) >= roleRank(need)
 }
 
 // ---- CRUD ------------------------------------------------------------------
@@ -113,12 +133,13 @@ func (d *deps) handleListServers(w http.ResponseWriter, r *http.Request) {
 	}
 	statusFilter := r.URL.Query().Get("status")
 
-	// Admins see every server; regular users only their own.
+	// Admins see every server; regular users see owned + granted servers.
 	rows, err := d.pool.Query(r.Context(),
-		`SELECT `+serverColumns+` FROM servers
-		 WHERE ($1::bool OR owner_id=$2::uuid)
-		   AND ($3='' OR status=$3)
-		 ORDER BY created_at DESC LIMIT 500`,
+		`SELECT `+serverColumns+` FROM servers s
+		 WHERE ($1::bool OR s.owner_id=$2::uuid
+		        OR EXISTS (SELECT 1 FROM server_members m WHERE m.server_id=s.id AND m.user_id=$2::uuid))
+		   AND ($3='' OR s.status=$3)
+		 ORDER BY s.created_at DESC LIMIT 500`,
 		p.IsAdmin, p.UserID, statusFilter)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "failed to list servers")

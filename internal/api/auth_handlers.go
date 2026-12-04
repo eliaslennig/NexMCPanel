@@ -66,7 +66,8 @@ func (d *deps) handleRegister(w http.ResponseWriter, r *http.Request) {
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	req.Username = strings.TrimSpace(req.Username)
 
-	if !validEmail(req.Email) {
+	// Email is optional; username-only accounts are supported.
+	if req.Email != "" && !validEmail(req.Email) {
 		WriteError(w, http.StatusBadRequest, "invalid email")
 		return
 	}
@@ -80,11 +81,16 @@ func (d *deps) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The very first account becomes the platform admin.
+	var emailArg any
+	if req.Email != "" {
+		emailArg = req.Email
+	}
 	var userID string
 	err = d.pool.QueryRow(r.Context(),
-		`INSERT INTO users (email, username, password_hash, display_name)
-		 VALUES ($1, $2, $3, $4) RETURNING id`,
-		req.Email, req.Username, hash, strings.TrimSpace(req.DisplayName)).
+		`INSERT INTO users (email, username, password_hash, display_name, is_admin)
+		 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+		emailArg, req.Username, hash, strings.TrimSpace(req.DisplayName), userCount == 0).
 		Scan(&userID)
 	if err != nil {
 		if strings.Contains(err.Error(), "duplicate key") {

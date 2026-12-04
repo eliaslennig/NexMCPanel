@@ -27,11 +27,11 @@ func (d *deps) handleListJobs(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "failed to list jobs")
 		return
 	}
-	// Non-admins only see their own jobs.
+	// Non-admins see jobs they created or jobs on servers they can access.
 	if !p.IsAdmin {
 		filtered := out[:0]
 		for _, j := range out {
-			if j.CreatedBy == p.UserID {
+			if d.canSeeJob(r, j, p) {
 				filtered = append(filtered, j)
 			}
 		}
@@ -53,7 +53,7 @@ func (d *deps) handleGetJob(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusNotFound, "job not found")
 		return
 	}
-	if !p.IsAdmin && j.CreatedBy != p.UserID {
+	if !p.IsAdmin && !d.canSeeJob(r, *j, p) {
 		WriteError(w, http.StatusForbidden, "not authorized")
 		return
 	}
@@ -333,11 +333,12 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	} else {
 		_ = d.pool.QueryRow(ctx,
 			`SELECT count(*),
-			 count(*) FILTER (WHERE status='running'),
-			 count(*) FILTER (WHERE status='stopped'),
-			 count(*) FILTER (WHERE status='installing'),
-			 count(*) FILTER (WHERE status IN ('crashed','error'))
-			 FROM servers WHERE owner_id=$1`,
+			 count(*) FILTER (WHERE s.status='running'),
+			 count(*) FILTER (WHERE s.status='stopped'),
+			 count(*) FILTER (WHERE s.status='installing'),
+			 count(*) FILTER (WHERE s.status IN ('crashed','error'))
+			 FROM servers s WHERE s.owner_id=$1
+			    OR EXISTS (SELECT 1 FROM server_members m WHERE m.server_id=s.id AND m.user_id=$1)`,
 			p.UserID).Scan(&c.Total, &c.Running, &c.Stopped, &c.Installing, &c.Unhealthy)
 	}
 
@@ -367,7 +368,7 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	if !p.IsAdmin {
 		filtered := recentJobs[:0]
 		for _, j := range recentJobs {
-			if j.CreatedBy == p.UserID {
+			if d.canSeeJob(r, j, p) {
 				filtered = append(filtered, j)
 			}
 		}
@@ -407,9 +408,10 @@ func (d *deps) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	recentServers := []srv{}
 	srows, err := d.pool.Query(ctx,
-		`SELECT id, name, game, version, status, updated_at FROM servers
-		 WHERE ($1::boolean OR owner_id=$2::uuid)
-		 ORDER BY updated_at DESC LIMIT 6`, p.IsAdmin, p.UserID)
+		`SELECT id, name, game, version, status, updated_at FROM servers s
+		 WHERE ($1::boolean OR s.owner_id=$2::uuid
+		        OR EXISTS (SELECT 1 FROM server_members m WHERE m.server_id=s.id AND m.user_id=$2::uuid))
+		 ORDER BY s.updated_at DESC LIMIT 6`, p.IsAdmin, p.UserID)
 	if err == nil {
 		defer srows.Close()
 		for srows.Next() {
@@ -440,4 +442,20 @@ func (d *deps) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// canSeeJob reports whether the principal may view a job: creators always
+// can; otherwise access follows the linked server's access rules.
+func (d *deps) canSeeJob(r *http.Request, j jobs.Job, p *auth.Principal) bool {
+	if p.IsAdmin || j.CreatedBy == p.UserID {
+		return true
+	}
+	if j.ServerID == "" {
+		return false
+	}
+	s, err := d.loadServer(r.Context(), j.ServerID)
+	if err != nil || s == nil {
+		return false
+	}
+	return roleAtLeast(serverRole(r.Context(), d.pool, s.ID, s.OwnerID, p.UserID, false), "viewer")
 }

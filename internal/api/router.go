@@ -91,6 +91,15 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			// Dashboard
 			r.Get("/dashboard", d.handleDashboard)
 
+			// User accounts + per-server access (admin only)
+			r.Get("/users", d.handleListUsers)
+			r.Post("/users", d.handleCreateUser)
+			r.Patch("/users/{id}", d.handleUpdateUser)
+			r.Delete("/users/{id}", d.handleDeleteUser)
+			r.Get("/users/{id}/servers", d.handleUserServerAccess)
+			r.Put("/users/{id}/servers/{serverId}", d.handleGrantServerAccess)
+			r.Delete("/users/{id}/servers/{serverId}", d.handleRevokeServerAccess)
+
 			// Nodes
 			r.Get("/nodes", d.handleListNodes)
 			r.Post("/nodes", d.handleCreateNode)

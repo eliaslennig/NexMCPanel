@@ -13,6 +13,7 @@ import Nodes from './pages/Nodes';
 import Templates from './pages/Templates';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
+import Users from './pages/Users';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="servers/:id" element={<ServerDetail />} />
         <Route path="nodes" element={<Nodes />} />
         <Route path="templates" element={<Templates />} />
+        <Route path="users" element={<Users />} />
         <Route path="activity" element={<Activity />} />
         <Route path="settings" element={<Settings />} />
       </Route>

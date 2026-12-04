@@ -3,13 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Button, ErrorBox, Field, Input } from '../components/ui';
-import { IconLock, IconMail, IconUser } from '../components/icons';
+import { IconLock, IconUser } from '../components/icons';
 import { AuthInput, AuthShell } from './Login';
 
 // First-run setup: creates the initial admin account. Only shown while the
 // users table is empty; afterwards the panel is login-only.
 export default function Setup() {
-  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +22,7 @@ export default function Setup() {
     setBusy(true);
     setError('');
     try {
-      await api.post('/api/v1/auth/register', { email, username, display_name: displayName, password });
+      await api.post('/api/v1/auth/register', { username, display_name: displayName, password });
       await refresh();
       nav('/', { replace: true });
     } catch (err) {
@@ -41,15 +40,11 @@ export default function Setup() {
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email">
-          <AuthInput icon={<IconMail width={16} height={16} />} type="email" placeholder="admin@example.com"
-            value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus autoComplete="email" />
+        <Field label="Username">
+          <AuthInput icon={<IconUser width={16} height={16} />} placeholder="admin"
+            value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus autoComplete="username" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Username">
-            <AuthInput icon={<IconUser width={16} height={16} />} placeholder="admin"
-              value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" />
-          </Field>
           <Field label="Display name" hint="Optional">
             <Input placeholder="Administrator" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </Field>

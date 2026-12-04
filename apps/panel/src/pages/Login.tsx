@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Button, ErrorBox, Field, Input } from '../components/ui';
-import { IconEye, IconEyeOff, IconLock, IconMail } from '../components/icons';
+import { IconEye, IconEyeOff, IconLock, IconUser } from '../components/icons';
 
 // ---- shared auth shell ------------------------------------------------------
 
@@ -97,8 +97,8 @@ export function Login() {
     >
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email or username">
-          <AuthInput icon={<IconMail width={16} height={16} />} placeholder="you@example.com"
+        <Field label="Username">
+          <AuthInput icon={<IconUser width={16} height={16} />} placeholder="username"
             value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus autoComplete="username" />
         </Field>
         <Field label="Password">
