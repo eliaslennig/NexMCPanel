@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader } from '../components/ui';
 import {
-  IconActivity, IconCpu, IconGamepad, IconMemory, IconNode, IconPlus, IconServer,
+  IconActivity, IconCpu, IconGamepad, IconMemory, IconNode, IconPlay, IconPlus, IconServer, IconStop,
 } from '../components/icons';
 
 interface Dash {
@@ -44,6 +44,10 @@ export default function Dashboard() {
     const t = setInterval(load, 15000);
     return () => clearInterval(t);
   }, []);
+
+  const quickAction = (serverId: string, action: 'start' | 'stop') => {
+    api.post(`/api/v1/servers/${serverId}/${action}`).then(load).catch(() => {});
+  };
 
   if (error) return <ErrorBox message={error} />;
   if (!data) return <Loading />;
@@ -86,9 +90,9 @@ export default function Dashboard() {
           ) : (
             <ul className="divide-y divide-[var(--color-border-soft)]">
               {data.recent_servers.map((srv) => (
-                <li key={srv.id}>
-                  <Link to={`/servers/${srv.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-[var(--color-panel2)]/60">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-panel3)] text-[var(--color-accent)]">
+                <li key={srv.id} className="group flex items-center">
+                  <Link to={`/servers/${srv.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 transition-colors hover:bg-[var(--color-panel2)]/60">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-panel3)] text-[var(--color-accent)]">
                       <IconGamepad width={17} height={17} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -102,6 +106,16 @@ export default function Dashboard() {
                       {new Date(srv.updated_at).toLocaleString()}
                     </span>
                   </Link>
+                  <div className="flex shrink-0 gap-1 pr-4 opacity-0 transition-opacity group-hover:opacity-100">
+                    {['stopped', 'crashed', 'error'].includes(srv.status) && (
+                      <button title="Start" onClick={(e) => { e.preventDefault(); e.stopPropagation(); quickAction(srv.id, 'start'); }}
+                        className="rounded-md p-1.5 text-[var(--color-ok)] hover:bg-[rgba(63,185,80,0.12)]"><IconPlay width={14} height={14} /></button>
+                    )}
+                    {['running', 'starting'].includes(srv.status) && (
+                      <button title="Stop" onClick={(e) => { e.preventDefault(); e.stopPropagation(); quickAction(srv.id, 'stop'); }}
+                        className="rounded-md p-1.5 text-[var(--color-warn)] hover:bg-[rgba(210,153,34,0.12)]"><IconStop width={14} height={14} /></button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

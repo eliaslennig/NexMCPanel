@@ -27,6 +27,16 @@ const GAME_COLORS: Record<string, string> = {
   valheim: 'from-amber-500/30 to-amber-700/10 text-amber-400',
   cs2: 'from-orange-500/30 to-orange-700/10 text-orange-400',
   '7dtd': 'from-red-500/30 to-red-700/10 text-red-400',
+  terraria: 'from-lime-500/30 to-lime-700/10 text-lime-400',
+  palworld: 'from-fuchsia-500/30 to-fuchsia-700/10 text-fuchsia-400',
+  rust: 'from-orange-600/30 to-red-800/10 text-orange-300',
+  ark: 'from-teal-500/30 to-teal-700/10 text-teal-300',
+  conan_exiles: 'from-yellow-600/30 to-yellow-800/10 text-yellow-400',
+  eco: 'from-green-600/30 to-green-800/10 text-green-400',
+  project_zomboid: 'from-stone-500/30 to-stone-700/10 text-stone-300',
+  dayz: 'from-lime-700/30 to-stone-800/10 text-lime-300',
+  factorio: 'from-amber-600/30 to-red-700/10 text-amber-300',
+  v_rising: 'from-red-700/30 to-red-950/10 text-red-400',
 };
 
 export function gameBadgeClass(game: string): string {

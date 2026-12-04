@@ -1,5 +1,23 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { IconCheck, IconCopy, IconX } from './icons';
+import { IconCheck, IconCopy, IconMoon, IconSun, IconX } from './icons';
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    (document.documentElement.dataset.theme as 'dark' | 'light') || 'dark');
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('nex-theme', theme);
+  }, [theme]);
+  return (
+    <button
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="rounded-md p-1.5 text-[var(--color-muted)] transition-colors hover:bg-[var(--color-panel2)] hover:text-[var(--color-text)]"
+    >
+      {theme === 'dark' ? <IconSun width={16} height={16} /> : <IconMoon width={16} height={16} />}
+    </button>
+  );
+}
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`card ${className}`}>{children}</div>;
@@ -190,6 +208,29 @@ export function statusTone(status: string): 'ok' | 'warn' | 'danger' | 'muted' |
     case 'crashed': case 'error': case 'failed': return 'danger';
     default: return 'muted';
   }
+}
+
+// Sparkline renders a tiny SVG area chart from numeric samples.
+export function Sparkline({ values, color = 'var(--color-accent)', height = 36, fill = true }: {
+  values: number[]; color?: string; height?: number; fill?: boolean;
+}) {
+  if (values.length < 2) return <div style={{ height }} className="w-full" />;
+  const w = 120;
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
+  const range = max - min || 1;
+  const pts = values.map((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = height - ((v - min) / range) * (height - 4) - 2;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const area = `0,${height} ${pts.join(' ')} ${w},${height}`;
+  return (
+    <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className="h-full w-full" style={{ height }}>
+      {fill && <polygon points={area} fill={color} opacity={0.12} />}
+      <polyline points={pts.join(' ')} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
 }
 
 export function Tabs({ tabs, active, onChange }: {

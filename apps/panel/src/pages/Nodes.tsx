@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
   Badge, Button, Card, CopyButton, Empty, ErrorBox, Field, Input, Loading,
-  Modal, PageHeader, Progress, Select, statusTone,
+  Modal, PageHeader, Progress, Select, Sparkline, statusTone,
 } from '../components/ui';
 import {
   IconCheck, IconClock, IconCpu, IconHardDrive, IconKey, IconMemory,
@@ -105,7 +105,30 @@ function NodeCard({ node: n, canManage, onRotate, onRemove }: {
   node: Node; canManage: boolean; onRotate: () => void; onRemove: () => void;
 }) {
   const diskPct = n.disk_bytes ? Math.min(100, ((n.disk_used_bytes ?? 0) / n.disk_bytes) * 100) : 0;
-  const memPct = n.memory_bytes ? 0 : 0; // memory_used not reported per-node yet
+  const [hist, setHist] = useState<{ cpu: number[]; mem: number[] } | null>(null);
+
+  // Poll rolling metrics for online nodes (heartbeat arrives every ~15s).
+  useEffect(() => {
+    if (n.status !== 'online') { setHist(null); return; }
+    let dead = false;
+    const poll = () => {
+      api.get<{ data: { cpu_percent: number; memory_used_bytes: number; memory_bytes: number }[] }>(`/api/v1/nodes/${n.id}/stats`)
+        .then((r) => {
+          if (dead) return;
+          setHist({
+            cpu: r.data.map((s) => s.cpu_percent),
+            mem: r.data.map((s) => (s.memory_bytes ? (s.memory_used_bytes / s.memory_bytes) * 100 : 0)),
+          });
+        })
+        .catch(() => {});
+    };
+    poll();
+    const t = setInterval(poll, 15000);
+    return () => { dead = true; clearInterval(t); };
+  }, [n.id, n.status]);
+
+  const lastCpu = hist?.cpu.length ? hist.cpu[hist.cpu.length - 1] : null;
+  const lastMem = hist?.mem.length ? hist.mem[hist.mem.length - 1] : null;
   return (
     <Card className="card-hover flex flex-col p-5">
       <div className="flex items-start justify-between">
@@ -120,6 +143,24 @@ function NodeCard({ node: n, canManage, onRotate, onRemove }: {
         </div>
         <Badge tone={statusTone(n.status)}>{n.status}</Badge>
       </div>
+
+      {/* Live metrics sparklines */}
+      {hist && hist.cpu.length > 1 && (
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-lg bg-[var(--color-panel2)]/60 p-2.5">
+            <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-[var(--color-faint)]">
+              <span>CPU</span><span className="mono font-semibold text-[var(--color-text)]">{lastCpu!.toFixed(0)}%</span>
+            </div>
+            <div className="h-9"><Sparkline values={hist.cpu} color="var(--color-accent)" height={36} /></div>
+          </div>
+          <div className="rounded-lg bg-[var(--color-panel2)]/60 p-2.5">
+            <div className="mb-1 flex items-center justify-between text-[10px] uppercase tracking-wide text-[var(--color-faint)]">
+              <span>Memory</span><span className="mono font-semibold text-[var(--color-text)]">{lastMem!.toFixed(0)}%</span>
+            </div>
+            <div className="h-9"><Sparkline values={hist.mem} color="var(--color-purple)" height={36} /></div>
+          </div>
+        </div>
+      )}
 
       {/* Resource meters */}
       <div className="mt-4 space-y-2.5">

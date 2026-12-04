@@ -4,9 +4,10 @@ NEX is an independent, open-source game server management platform — an
 alternative to Pterodactyl with its own architecture, API, agent, and UI.
 
 It manages, deploys, monitors, and controls game servers across one or more
-hosting nodes. Supported games include **Minecraft Java & Bedrock, Valheim,
-Counter-Strike 2, and 7 Days to Die**; the template system is designed for
-adding more.
+hosting nodes. 15 games are supported out of the box: **Minecraft Java &
+Bedrock, Valheim, CS2, 7 Days to Die, Terraria, Palworld, Rust, ARK,
+Conan Exiles, Eco, Project Zomboid, DayZ, Factorio and V Rising**. The
+template system is designed for adding more.
 
 ## Architecture
 
@@ -106,7 +107,11 @@ Not yet implemented / known gaps:
 - Chunked/resumable **upload** for very large files (single-file upload works).
 - Backup storage providers beyond the agent-local filesystem (interface is in place).
 - Per-allocation port pools per node (single-port auto-allocation only).
-- Game templates shipped: `minecraft_java` (Mojang installer), `minecraft_bedrock`, `valheim`, `cs2`, `7dtd` (image-based).
+- Game templates shipped: `minecraft_java` (Mojang installer) plus image-based
+  profiles for `minecraft_bedrock`, `valheim`, `cs2`, `7dtd`, `terraria`,
+  `palworld`, `rust`, `ark`, `conan_exiles`, `eco`, `project_zomboid`, `dayz`,
+  `factorio`, `v_rising`. Community images are pulled on first start; env
+  defaults configure them.
 - Horizontal scaling of the agent hub (single API process owns connections).
 - Frontend unit tests; API integration tests against live infra.
 

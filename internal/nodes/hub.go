@@ -35,6 +35,24 @@ type Hub struct {
 	statusSubs map[string]map[chan agentprotocol.ServerStatusChange]struct{}
 	logHistory map[string][]agentprotocol.LogLine  // bounded ring per server
 	serverStat map[string]agentprotocol.ServerStat // latest per-server stats
+	nodeHist   map[string][]MetricSample           // rolling node metrics
+	serverHist map[string][]ServerSample           // rolling per-server metrics
+}
+
+// MetricSample is one node-level metrics point from a heartbeat.
+type MetricSample struct {
+	TS       int64   `json:"ts"`
+	CPU      float64 `json:"cpu_percent"`
+	MemUsed  int64   `json:"memory_used_bytes"`
+	MemTotal int64   `json:"memory_bytes"`
+	DiskUsed int64   `json:"disk_used_bytes"`
+}
+
+// ServerSample is one per-server metrics point from a heartbeat.
+type ServerSample struct {
+	TS      int64   `json:"ts"`
+	CPU     float64 `json:"cpu_percent"`
+	MemUsed int64   `json:"memory_used_bytes"`
 }
 
 func NewHub(pool *pgxpool.Pool) *Hub {
@@ -46,6 +64,8 @@ func NewHub(pool *pgxpool.Pool) *Hub {
 		statusSubs: make(map[string]map[chan agentprotocol.ServerStatusChange]struct{}),
 		logHistory: make(map[string][]agentprotocol.LogLine),
 		serverStat: make(map[string]agentprotocol.ServerStat),
+		nodeHist:   make(map[string][]MetricSample),
+		serverHist: make(map[string][]ServerSample),
 	}
 }
 
@@ -74,6 +94,26 @@ func (h *Hub) LatestServerStats(serverID string) (agentprotocol.ServerStat, bool
 	defer h.mu.RUnlock()
 	st, ok := h.serverStat[serverID]
 	return st, ok
+}
+
+const metricsHistorySize = 240 // ~1h at the 15s heartbeat interval
+
+// NodeMetricsHistory returns rolling node metrics samples (oldest first).
+func (h *Hub) NodeMetricsHistory(nodeID string) []MetricSample {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	out := make([]MetricSample, len(h.nodeHist[nodeID]))
+	copy(out, h.nodeHist[nodeID])
+	return out
+}
+
+// ServerMetricsHistory returns rolling per-server metrics samples.
+func (h *Hub) ServerMetricsHistory(serverID string) []ServerSample {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	out := make([]ServerSample, len(h.serverHist[serverID]))
+	copy(out, h.serverHist[serverID])
+	return out
 }
 
 // IsOnline reports whether a node currently has a live agent connection.
@@ -388,9 +428,23 @@ func (h *Hub) handleFrame(nodeID string, data []byte, onHello func(*agentprotoco
 }
 
 func (h *Hub) applyHeartbeat(nodeID string, hb *agentprotocol.Heartbeat) error {
+	now := time.Now().Unix()
 	h.mu.Lock()
+	h.nodeHist[nodeID] = append(h.nodeHist[nodeID], MetricSample{
+		TS: now, CPU: hb.CPUPercent, MemUsed: hb.MemoryUsed,
+		MemTotal: hb.MemoryBytes, DiskUsed: hb.DiskUsed,
+	})
+	if len(h.nodeHist[nodeID]) > metricsHistorySize {
+		h.nodeHist[nodeID] = h.nodeHist[nodeID][len(h.nodeHist[nodeID])-metricsHistorySize:]
+	}
 	for _, st := range hb.Servers {
 		h.serverStat[st.ServerID] = st
+		h.serverHist[st.ServerID] = append(h.serverHist[st.ServerID], ServerSample{
+			TS: now, CPU: st.CPUPercent, MemUsed: st.MemoryUsed,
+		})
+		if len(h.serverHist[st.ServerID]) > metricsHistorySize {
+			h.serverHist[st.ServerID] = h.serverHist[st.ServerID][len(h.serverHist[st.ServerID])-metricsHistorySize:]
+		}
 	}
 	h.mu.Unlock()
 	_, err := h.pool.Exec(context.Background(),

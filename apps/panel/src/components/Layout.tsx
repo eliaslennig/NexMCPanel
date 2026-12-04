@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { Avatar } from './ui';
+import { Avatar, ThemeToggle } from './ui';
 import {
   IconActivity, IconDashboard, IconGamepad, IconLogout, IconNode,
   IconSettings, IconTemplate, IconUsers,
@@ -31,6 +31,7 @@ export default function Layout() {
             <div className="text-[15px] font-bold tracking-[0.18em]">NEX</div>
             <div className="-mt-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--color-faint)]">Game panel</div>
           </div>
+          <div className="ml-auto"><ThemeToggle /></div>
         </div>
 
         {/* Nav */}

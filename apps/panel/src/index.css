@@ -196,4 +196,30 @@ select.input { appearance: none; }
 .pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
 @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 
+/* Light theme override */
+[data-theme='light'] {
+  --color-bg: #f4f6fa;
+  --color-bg-soft: #ffffff;
+  --color-panel: #ffffff;
+  --color-panel2: #eef1f7;
+  --color-panel3: #e2e8f2;
+  --color-border: #d5dcea;
+  --color-border-soft: #e6eaf2;
+  --color-text: #1a2233;
+  --color-muted: #5a6475;
+  --color-faint: #8a94a8;
+}
+[data-theme='light'] body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(91, 140, 255, 0.08), transparent 60%),
+    var(--color-bg);
+}
+[data-theme='light'] .card {
+  background: var(--color-panel);
+  box-shadow: 0 1px 3px rgba(20, 30, 55, 0.06);
+}
+[data-theme='light'] ::-webkit-scrollbar-thumb { background: #c8d0e0; border-color: var(--color-bg); }
+[data-theme='light'] ::selection { background: rgba(91, 140, 255, 0.25); }
+[data-theme='light'] .mono { color: inherit; }
+
 .console-line { white-space: pre-wrap; word-break: break-all; line-height: 1.55; }

@@ -224,6 +224,28 @@ func (d *deps) handleGetNode(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, map[string]any{"data": n})
 }
 
+// handleNodeStats returns rolling node metrics history (CPU, memory, disk)
+// collected from agent heartbeats. Used for sparklines in the panel.
+func (d *deps) handleNodeStats(w http.ResponseWriter, r *http.Request) {
+	id := PathID(r, "id")
+	n, err := d.nodeByID(r.Context(), id)
+	if err != nil {
+		WriteError(w, http.StatusNotFound, "node not found")
+		return
+	}
+	p := auth.FromContext(r.Context())
+	if !p.IsAdmin {
+		if n.OrgID == "" {
+			WriteError(w, http.StatusForbidden, "node is not assigned to your organization")
+			return
+		}
+		if _, ok := d.requireOrgRole(w, r, n.OrgID, "viewer"); !ok {
+			return
+		}
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": d.hub.NodeMetricsHistory(id)})
+}
+
 // handleDeleteNode removes a node record (agents are disconnected first).
 func (d *deps) handleDeleteNode(w http.ResponseWriter, r *http.Request) {
 	id := PathID(r, "id")

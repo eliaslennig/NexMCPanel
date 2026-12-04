@@ -776,6 +776,7 @@ func (d *deps) handleServerStats(w http.ResponseWriter, r *http.Request) {
 	if st, ok := d.hub.LatestServerStats(s.ID); ok {
 		out["stats"] = st
 	}
+	out["history"] = d.hub.ServerMetricsHistory(s.ID)
 	WriteJSON(w, http.StatusOK, out)
 }
 

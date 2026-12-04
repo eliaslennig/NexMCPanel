@@ -253,6 +253,30 @@ paths:
         "200": { description: Deleted }
         "409": { description: Node has active servers }
 
+  /nodes/{id}/stats:
+    get:
+      tags: [nodes]
+      summary: Rolling node metrics history from agent heartbeats (viewer+)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: Up to ~1h of samples, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ts: { type: integer }
+                        cpu_percent: { type: number }
+                        memory_used_bytes: { type: integer }
+                        memory_bytes: { type: integer }
+                        disk_used_bytes: { type: integer }
+
   /nodes/{id}/token:
     post:
       tags: [nodes]

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, wsUrl } from '../api/client';
 import {
   Badge, Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal,
-  PageHeader, Progress, Select, SuccessBox, Tabs, Textarea, statusTone,
+  PageHeader, Progress, Select, Sparkline, SuccessBox, Tabs, Textarea, statusTone,
 } from '../components/ui';
 import {
   IconCheck, IconChevronRight, IconClock, IconConsole, IconCopy, IconCpu,
@@ -23,6 +23,7 @@ interface FSEntry { name: string; is_dir: boolean; size: number; modified: numbe
 interface ServerStats {
   status?: string; container_id?: string;
   stats?: { server_id: string; status: string; cpu_percent: number; memory_bytes: number; memory_used_bytes: number };
+  history?: { ts: number; cpu_percent: number; memory_used_bytes: number }[];
 }
 
 const TABS = [
@@ -40,6 +41,7 @@ export default function ServerDetail() {
   const [tab, setTab] = useState('overview');
   const [actionBusy, setActionBusy] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [jobProgress, setJobProgress] = useState<number | null>(null);
 
   const load = useCallback(() => {
     api.get<{ data: Server }>(`/api/v1/servers/${id}`)
@@ -54,6 +56,27 @@ export default function ServerDetail() {
     const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, [server?.status, load]);
+
+  // Poll active job progress while the server is transitioning.
+  useEffect(() => {
+    if (!server || !['installing', 'starting', 'stopping'].includes(server.status)) {
+      setJobProgress(null);
+      return;
+    }
+    let dead = false;
+    const poll = () => {
+      api.get<{ data: { type: string; status: string; progress: number }[] }>(`/api/v1/jobs?server_id=${id}`)
+        .then((r) => {
+          if (dead) return;
+          const j = r.data.find((x) => ['queued', 'claimed', 'running'].includes(x.status));
+          setJobProgress(j ? j.progress : null);
+        })
+        .catch(() => {});
+    };
+    poll();
+    const t = setInterval(poll, 2000);
+    return () => { dead = true; clearInterval(t); };
+  }, [server?.status, id]);
 
   const action = async (name: string) => {
     setActionBusy(name);
@@ -115,6 +138,18 @@ export default function ServerDetail() {
         </div>
       </div>
 
+      {jobProgress !== null && (
+        <Card className="mb-5 flex items-center gap-4 p-4">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="font-medium text-[var(--color-muted)]">{server.status === 'installing' ? 'Installing…' : `${server.status}…`}</span>
+              <span className="mono text-[var(--color-faint)]">{jobProgress}%</span>
+            </div>
+            <Progress value={jobProgress} />
+          </div>
+        </Card>
+      )}
+
       <Tabs tabs={TABS} active={tab} onChange={setTab} />
 
       {tab === 'overview' && <OverviewTab server={server} />}
@@ -156,8 +191,11 @@ function OverviewTab({ server }: { server: Server }) {
   }, [server.id]);
 
   const st = stats?.stats;
-  const memUsedMB = st ? st.memory_used_bytes / 1024 / 1024 : 0;
+  const hist = stats?.history ?? [];
   const memLimitMB = server.memory_mb || 1;
+  const cpuHist = hist.map((h) => h.cpu_percent);
+  const memHist = hist.map((h) => (h.memory_used_bytes / 1024 / 1024 / memLimitMB) * 100);
+  const memUsedMB = st ? st.memory_used_bytes / 1024 / 1024 : 0;
   const memPct = Math.min(100, (memUsedMB / memLimitMB) * 100);
   const cpuPct = st?.cpu_percent ?? 0;
 
@@ -178,6 +216,18 @@ function OverviewTab({ server }: { server: Server }) {
           <Gauge icon={<IconMemory width={16} height={16} />} label="Memory" value={memPct}
             display={`${memUsedMB.toFixed(0)} / ${memLimitMB} MB`} />
         </div>
+        {cpuHist.length > 1 && (
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-lg bg-[var(--color-panel2)]/60 p-2.5">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">CPU history</div>
+              <div className="h-10"><Sparkline values={cpuHist} color="var(--color-accent)" height={40} /></div>
+            </div>
+            <div className="rounded-lg bg-[var(--color-panel2)]/60 p-2.5">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Memory history</div>
+              <div className="h-10"><Sparkline values={memHist} color="var(--color-purple)" height={40} /></div>
+            </div>
+          </div>
+        )}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <MiniStat label="Uptime" value={uptime} />
           <MiniStat label="Ports" value={server.ports?.join(', ') || '—'} mono />
