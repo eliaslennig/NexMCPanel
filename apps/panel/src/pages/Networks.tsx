@@ -57,7 +57,7 @@ export default function Networks() {
         title={t('networks.title')}
         subtitle={t('networks.subtitle')}
         actions={
-          <button onClick={load} className="rounded-lg border border-[var(--color-border)] p-2 text-[var(--color-muted)] hover:text-[var(--color-text)]" title="Refresh">
+          <button onClick={load} className="rounded-lg border border-[var(--color-border)] p-2 text-[var(--color-muted)] hover:text-[var(--color-text)]" title={t('common.refresh')}>
             <IconRefresh width={15} height={15} />
           </button>
         }

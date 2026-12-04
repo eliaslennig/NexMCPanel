@@ -1,5 +1,7 @@
 {
-  "brand": { "tagline": "Minecraft server panel" },
+  "brand": {
+    "tagline": "Minecraft server panel"
+  },
   "nav": {
     "overview": "Overview",
     "servers": "Minecraft Servers",
@@ -119,10 +121,10 @@
   },
   "dashboard": {
     "greeting": {
-      "night": "Good night{{name}}",
-      "morning": "Good morning{{name}}",
-      "afternoon": "Good afternoon{{name}}",
-      "evening": "Good evening{{name}}"
+      "night": "Good night, {{name}}",
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
     },
     "serversRunning": "{{running}} of {{total}} servers running",
     "needAttention": "{{count}} need attention",
@@ -284,15 +286,40 @@
     "noAccess": "no access",
     "removeAccess": "Remove access",
     "perms": {
-      "view": { "label": "View", "hint": "see server, stats, console output, read files" },
-      "console": { "label": "Console", "hint": "send commands to the console" },
-      "power": { "label": "Power", "hint": "start, stop, restart" },
-      "files": { "label": "Files", "hint": "create, edit, upload, delete files" },
-      "backups": { "label": "Backups", "hint": "create, restore, delete backups" },
-      "players": { "label": "Players", "hint": "edit ops.json and whitelist.json" },
-      "settings": { "label": "Settings", "hint": "rename, memory, env vars" },
-      "delete": { "label": "Delete", "hint": "delete the whole server" }
-    }
+      "view": {
+        "label": "View",
+        "hint": "see server, stats, console output, read files"
+      },
+      "console": {
+        "label": "Console",
+        "hint": "send commands to the console"
+      },
+      "power": {
+        "label": "Power",
+        "hint": "start, stop, restart"
+      },
+      "files": {
+        "label": "Files",
+        "hint": "create, edit, upload, delete files"
+      },
+      "backups": {
+        "label": "Backups",
+        "hint": "create, restore, delete backups"
+      },
+      "players": {
+        "label": "Players",
+        "hint": "edit ops.json and whitelist.json"
+      },
+      "settings": {
+        "label": "Settings",
+        "hint": "rename, memory, env vars"
+      },
+      "delete": {
+        "label": "Delete",
+        "hint": "delete the whole server"
+      }
+    },
+    "accessNote": "{{view}} is always required: it allows seeing the server, its console output and reading files. Use {{remove}} to revoke all permissions."
   },
   "activity": {
     "title": "Activity",
@@ -463,7 +490,9 @@
       "save-on": "Enable autosave",
       "list": "List online players",
       "stop": "Stop the server"
-    }
+    },
+    "quick": "Quick",
+    "dirEmpty": "This directory is empty"
   },
   "props": {
     "loading": "Loading server.properties…",

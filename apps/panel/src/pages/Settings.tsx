@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Avatar, Badge, Button, Card, ConfirmDialog, CopyButton, ErrorBox, Field, Input, PageHeader, Select, SuccessBox, Tabs } from '../components/ui';
 import { IconKey, IconLanguages, IconShield, IconUsers, IconX } from '../components/icons';
 import { useToast } from '../components/Toast';
+import { fmtDateTime, fmtDate } from '../lib/dates';
 
 interface Token {
   id: string; name: string; scopes: string[]; created_at: string;
@@ -29,7 +30,7 @@ export default function Settings() {
       />
       {tab === 'profile' ? <ProfileTab onSaved={refresh} /> : <TokensTab />}
       <div className="mt-6 flex items-center gap-3 text-xs text-[var(--color-faint)]">
-        <IconShield width={14} height={14} /> {t('settings.signedInAs', { username: me?.username ?? '', date: me ? new Date(me.created_at).toLocaleDateString() : '·' })}
+        <IconShield width={14} height={14} /> {t('settings.signedInAs', { username: me?.username ?? '', date: me ? fmtDate(me.created_at) : '·' })}
       </div>
     </div>
   );
@@ -199,7 +200,7 @@ function TokensTab() {
                   <td className="td">
                     <div className="font-medium">{tok.name}</div>
                     <div className="text-xs text-[var(--color-faint)]">
-                      {tok.revoked_at ? t('settings.tokenRevokedState') : tok.last_used_at ? t('settings.tokenLastUsed', { date: new Date(tok.last_used_at).toLocaleString() }) : t('settings.tokenNeverUsed')}
+                      {tok.revoked_at ? t('settings.tokenRevokedState') : tok.last_used_at ? t('settings.tokenLastUsed', { date: fmtDateTime(tok.last_used_at) }) : t('settings.tokenNeverUsed')}
                     </div>
                   </td>
                   <td className="td">

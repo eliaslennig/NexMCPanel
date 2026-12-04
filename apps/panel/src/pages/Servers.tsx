@@ -13,6 +13,7 @@ import {
 import { GameIcon } from '../components/GameIcon';
 import CreateServerModal from '../components/CreateServerModal';
 import { useToast } from '../components/Toast';
+import { fmtDate } from '../lib/dates';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
@@ -137,7 +138,7 @@ export default function Servers() {
                   <td className="td text-[var(--color-muted)]">{s.memory_mb} MB · {s.cpu_percent}% CPU</td>
                   <td className="td mono text-xs text-[var(--color-muted)]">{s.ports?.join(', ') || '·'}</td>
                   <td className="td"><Badge tone={statusTone(s.status)}>{s.status}</Badge></td>
-                  <td className="td text-xs text-[var(--color-muted)]">{new Date(s.created_at).toLocaleDateString()}</td>
+                  <td className="td text-xs text-[var(--color-muted)]">{fmtDate(s.created_at)}</td>
                 </tr>
               ))}
             </tbody>

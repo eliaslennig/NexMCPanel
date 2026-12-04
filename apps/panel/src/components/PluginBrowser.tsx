@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Loading } from './ui';
 import { IconChevronLeft, IconDownload, IconPackage, IconRefresh, IconSearch, IconTrash } from './icons';
 import { useToast } from './Toast';
+import { fmtDate } from '../lib/dates';
 
 interface ServerLite { id: string; game: string; version: string }
 
@@ -201,7 +202,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
                           {v.name} <span className="mono text-[11px] text-[var(--color-faint)]">({v.version_number})</span>
                         </div>
                         <div className="text-[11px] text-[var(--color-faint)]">
-                          MC {v.game_versions.slice(-3).join(', ')} · {v.loaders.join(', ')} · {formatSize(v.size)} · {new Date(v.date_published).toLocaleDateString()}
+                          MC {v.game_versions.slice(-3).join(', ')} · {v.loaders.join(', ')} · {formatSize(v.size)} · {fmtDate(v.date_published)}
                         </div>
                       </div>
                       <Button

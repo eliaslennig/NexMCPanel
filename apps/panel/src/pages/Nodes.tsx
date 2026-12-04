@@ -11,6 +11,7 @@ import {
   IconCheck, IconClock, IconCpu, IconDownload, IconHardDrive, IconKey, IconMemory,
   IconNode, IconPlus, IconRefresh, IconServer, IconTerminal, IconTrash,
 } from '../components/icons';
+import { fmtTime } from '../lib/dates';
 
 interface Node {
   id: string; name: string; fqdn: string; daemon_port: number; status: string;
@@ -101,7 +102,7 @@ export default function Nodes() {
           footer={
             <>
               <Button onClick={() => setRotateTarget(null)}>{t('common.cancel')}</Button>
-              <Button variant="primary" onClick={() => rotate(rotateTarget)}>Rotate token</Button>
+              <Button variant="primary" onClick={() => rotate(rotateTarget)}>{t('nodes.rotateTokenShort')}</Button>
             </>
           }
         >
@@ -201,7 +202,7 @@ function NodeCard({ node: n, canManage, onRotate, onRemove }: {
       <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border-soft)] pt-3 text-xs text-[var(--color-faint)]">
         <span className="flex items-center gap-1.5">
           <IconClock width={12} height={12} />
-          {n.last_seen_at ? t('nodes.lastSeen', { time: new Date(n.last_seen_at).toLocaleTimeString() }) : t('nodes.neverConnected')}
+          {n.last_seen_at ? t('nodes.lastSeen', { time: fmtTime(n.last_seen_at) }) : t('nodes.neverConnected')}
         </span>
         {n.os && <span className="mono">{n.os}/{n.arch} · agent {n.agent_version || '?'}</span>}
       </div>

@@ -11,6 +11,7 @@ import {
   IconCheck, IconChevronRight, IconKey, IconEdit, IconPlus, IconShield, IconTrash, IconUser,
 } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
+import { fmtDateTime, fmtDate } from '../lib/dates';
 
 interface User {
   id: string; username: string; display_name: string; is_admin: boolean;
@@ -99,9 +100,9 @@ export default function Users() {
                     </div>
                   </td>
                   <td className="td"><Badge tone={u.status === 'active' ? 'ok' : 'warn'}>{u.status}</Badge></td>
-                  <td className="td text-xs text-[var(--color-muted)]">{new Date(u.created_at).toLocaleDateString()}</td>
+                  <td className="td text-xs text-[var(--color-muted)]">{fmtDate(u.created_at)}</td>
                   <td className="td text-xs text-[var(--color-muted)]">
-                    {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : t('users.never')}
+                    {u.last_login_at ? fmtDateTime(u.last_login_at) : t('users.never')}
                   </td>
                   <td className="td">
                     <div className="flex justify-end gap-1">
@@ -462,8 +463,7 @@ function ServerPermsModal({ server, perms, hasGrant, onBack, onSave }: {
         })}
       </div>
       <p className="mt-3 text-xs text-[var(--color-faint)]">
-        <span className="font-medium text-[var(--color-muted)]">View</span> is always required: it allows seeing the server, its console output and reading files.
-        Use <span className="font-medium text-[var(--color-muted)]">Remove access</span> to revoke all permissions.
+        {t('users.accessNote', { view: t('users.perms.view.label'), remove: t('users.removeAccess') })}
       </p>
     </Modal>
   );

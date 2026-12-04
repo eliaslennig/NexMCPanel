@@ -8,6 +8,7 @@ import {
   IconActivity, IconCpu, IconGamepad, IconMemory, IconNode, IconPlay, IconPlus, IconServer, IconStop,
 } from '../components/icons';
 import { GameIcon } from '../components/GameIcon';
+import { fmtDateTime, fmtTime, loc } from '../lib/dates';
 
 interface Dash {
   servers: { total: number; running: number; stopped: number; installing: number; unhealthy: number };
@@ -89,7 +90,7 @@ export default function Dashboard() {
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-faint)]">
-              {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+              {new Date().toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' })}
             </div>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">{greeting}</h1>
             <p className="mt-1 text-sm text-[var(--color-muted)]">
@@ -145,7 +146,7 @@ export default function Dashboard() {
                       {srv.status}
                     </Badge>
                     <span className="hidden w-28 text-right text-xs text-[var(--color-faint)] sm:block">
-                      {new Date(srv.updated_at).toLocaleString()}
+                      {fmtDateTime(srv.updated_at)}
                     </span>
                   </Link>
                   <div className="flex shrink-0 gap-1 pr-4 opacity-0 transition-opacity group-hover:opacity-100">
@@ -180,7 +181,7 @@ export default function Dashboard() {
                     <div className="mono truncate text-xs font-medium">{e.action}</div>
                     {e.resource_id && <div className="mono truncate text-[10px] text-[var(--color-faint)]">{e.resource_id}</div>}
                   </div>
-                  <span className="shrink-0 text-[11px] text-[var(--color-faint)]">{new Date(e.created_at).toLocaleTimeString()}</span>
+                  <span className="shrink-0 text-[11px] text-[var(--color-faint)]">{fmtTime(e.created_at)}</span>
                 </li>
               ))}
             </ul>
@@ -212,7 +213,7 @@ export default function Dashboard() {
                     <td className="td mono text-xs text-[var(--color-faint)]">{j.id.slice(0, 8)}</td>
                     <td className="td mono text-xs">{j.type}</td>
                     <td className="td"><Badge tone={j.status === 'succeeded' ? 'ok' : j.status === 'failed' ? 'danger' : 'info'}>{j.status}</Badge></td>
-                    <td className="td text-xs text-[var(--color-muted)]">{new Date(j.created_at).toLocaleString()}</td>
+                    <td className="td text-xs text-[var(--color-muted)]">{fmtDateTime(j.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

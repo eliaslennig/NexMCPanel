@@ -14,6 +14,7 @@ import {
 import { GameIcon } from '../components/GameIcon';
 import PluginBrowser from '../components/PluginBrowser';
 import { useToast } from '../components/Toast';
+import { fmtDateTime, fmtDate, fmtTime } from '../lib/dates';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
@@ -272,9 +273,9 @@ function OverviewTab({ server }: { server: Server }) {
         <dl className="space-y-2.5 text-sm">
           <DetailRow label={t('common.game')} value={`${server.game} · v${server.version}`} />
           <DetailRow label={t('common.node')} value={server.node_id ? server.node_id.slice(0, 8) + '…' : '·'} />
-          <DetailRow label={t('common.created')} value={new Date(server.created_at).toLocaleString()} />
-          {server.started_at && <DetailRow label={t('detail.lastStart')} value={new Date(server.started_at).toLocaleString()} />}
-          {server.stopped_at && <DetailRow label={t('detail.lastStop')} value={new Date(server.stopped_at).toLocaleString()} />}
+          <DetailRow label={t('common.created')} value={fmtDateTime(server.created_at)} />
+          {server.started_at && <DetailRow label={t('detail.lastStart')} value={fmtDateTime(server.started_at)} />}
+          {server.stopped_at && <DetailRow label={t('detail.lastStop')} value={fmtDateTime(server.stopped_at)} />}
         </dl>
         {Object.keys(server.env ?? {}).length > 0 && (
           <>
@@ -429,9 +430,10 @@ const QUICK_COMMANDS = [
 ];
 
 function QuickCommands({ disabled, onRun }: { disabled: boolean; onRun: (cmd: string) => void }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-wrap gap-1 border-t border-[var(--color-border-soft)] bg-[var(--color-panel2)]/30 px-3 py-1.5">
-      <span className="self-center pr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">Quick</span>
+      <span className="self-center pr-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{t('detail.quick')}</span>
       {QUICK_COMMANDS.map((c) => (
         <button
           key={c}
@@ -488,7 +490,7 @@ function ConsoleTab({ server }: { server: Server }) {
         const msg = JSON.parse(ev.data);
         if (msg.line !== undefined) {
           setLines((prev) => {
-            const next = [...prev, { ts: new Date().toLocaleTimeString(), line: msg.line }];
+            const next = [...prev, { ts: fmtTime(new Date()), line: msg.line }];
             return next.length > 3000 ? next.slice(-3000) : next;
           });
           const jm = msg.line.match(JOIN_RE);
@@ -496,7 +498,7 @@ function ConsoleTab({ server }: { server: Server }) {
           const lm = msg.line.match(LEAVE_RE);
           if (lm) setPlayers((p) => p.filter((n) => n !== lm[1]));
         } else if (msg.type === 'error') {
-          setLines((prev) => [...prev, { ts: new Date().toLocaleTimeString(), line: `[error] ${msg.message}` }]);
+          setLines((prev) => [...prev, { ts: fmtTime(new Date()), line: `[error] ${msg.message}` }]);
         }
       } catch { /* ignore */ }
     };
@@ -1193,9 +1195,9 @@ function FilesTab({ server }: { server: Server }) {
         <div className="ml-auto flex items-center gap-2">
           <Input placeholder={t('detail.newFolderPlaceholder')} value={newFolder} onChange={(e) => setNewFolder(e.target.value)}
             className="w-36" onKeyDown={(e) => e.key === 'Enter' && createFolder()} />
-          <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> Folder</Button>
+          <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> {t('detail.newFolder')}</Button>
           <Button className="btn-sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
-            <IconUpload width={13} height={13} /> {uploading ? 'Uploading…' : 'Upload'}
+            <IconUpload width={13} height={13} /> {uploading ? t('common.working') : t('detail.upload')}
           </Button>
           <input ref={fileInput} type="file" className="hidden" onChange={uploadFile} />
         </div>
@@ -1226,19 +1228,19 @@ function FilesTab({ server }: { server: Server }) {
                   {e.is_dir ? '·' : formatSize(e.size)}
                 </td>
                 <td className="td w-24 text-right text-xs text-[var(--color-faint)]">
-                  {e.is_dir ? '' : new Date(e.modified * 1000).toLocaleDateString()}
+                  {e.is_dir ? '' : fmtDate(e.modified * 1000)}
                 </td>
                 <td className="td w-44">
                   <div className="flex justify-end gap-1">
                     {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => download(e.name)} title={t('common.download')}><IconDownload width={13} height={13} /></Button>}
-                    {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => openFile(e.name)} title="Edit"><IconEdit width={13} height={13} /></Button>}
-                    <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => deleteEntry(e.name)} title="Delete"><IconTrash width={13} height={13} /></Button>
+                    {!e.is_dir && <Button variant="ghost" className="btn-sm" onClick={() => openFile(e.name)} title={t('common.edit')}><IconEdit width={13} height={13} /></Button>}
+                    <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => deleteEntry(e.name)} title={t('common.delete')}><IconTrash width={13} height={13} /></Button>
                   </div>
                 </td>
               </tr>
             ))}
             {entries.length === 0 && (
-              <tr><td className="px-4 py-10 text-center text-[var(--color-faint)]">This directory is empty</td></tr>
+              <tr><td className="px-4 py-10 text-center text-[var(--color-faint)]">{t('detail.dirEmpty')}</td></tr>
             )}
           </tbody>
         </table>
@@ -1334,11 +1336,11 @@ function BackupsTab({ server }: { server: Server }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-3">
-        <span className="text-sm font-medium">Backups</span>
+        <span className="text-sm font-medium">{t('detail.backupsTitle')}</span>
         <div className="flex items-center gap-3">
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]" title="Only world folders, skips configs/plugins">
+          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]" title={t('detail.worldOnlyTitle')}>
             <input type="checkbox" checked={worldOnly} onChange={(e) => setWorldOnly(e.target.checked)} className="accent-[var(--color-accent)]" />
-            World only
+            {t('detail.worldOnlyLabel')}
           </label>
           <Button variant="primary" className="btn-sm" onClick={create} disabled={!!busy}>
             {busy === 'create' ? t('common.creating') : t('detail.createBackup')}
@@ -1352,8 +1354,8 @@ function BackupsTab({ server }: { server: Server }) {
         <table className="w-full text-sm">
           <thead>
             <tr>
-              <th className="th">Name</th><th className="th">Status</th><th className="th">Size</th>
-              <th className="th">Created</th><th className="th"></th>
+              <th className="th">{t('common.name')}</th><th className="th">{t('common.status')}</th><th className="th">{t('common.size')}</th>
+              <th className="th">{t('common.created')}</th><th className="th"></th>
             </tr>
           </thead>
           <tbody>
@@ -1362,7 +1364,7 @@ function BackupsTab({ server }: { server: Server }) {
                 <td className="td font-medium">{b.name}</td>
                 <td className="td"><Badge tone={statusTone(b.status)}>{b.status}</Badge></td>
                 <td className="td text-[var(--color-muted)]">{b.size_bytes ? formatSize(b.size_bytes) : '·'}</td>
-                <td className="td text-[var(--color-muted)]">{new Date(b.created_at).toLocaleString()}</td>
+                <td className="td text-[var(--color-muted)]">{fmtDateTime(b.created_at)}</td>
                 <td className="td">
                   <div className="flex justify-end gap-1">
                     {b.status === 'ready' && (
