@@ -28,12 +28,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Logged-out state always shows English; the previous UI language is kept
+  // as the login preference. Never overwrite a saved pref with 'en'.
+  const resetToEnglish = () => {
+    if (i18n.language !== 'en') {
+      localStorage.setItem(LANG_PREF_KEY, i18n.language);
+      localStorage.setItem('nex-lang', 'en');
+      void i18n.changeLanguage('en');
+    }
+  };
+
   const refresh = async () => {
     try {
       const res = await api.get<{ id: string } & Me>('/api/v1/me');
       setMe(res);
     } catch {
       setMe(null);
+      resetToEnglish();
     } finally {
       setLoading(false);
     }
