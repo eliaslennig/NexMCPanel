@@ -12,7 +12,7 @@
 # Options / env:
 #   ADMIN_USER    first admin username        (default: admin)
 #   ADMIN_PASS    first admin password        (default: random, printed once)
-#   PUBLIC_URL    panel URL agents use        (default: http://<host>:8080)
+#   PUBLIC_URL    panel URL agents use        (default: http://<public-ip>)
 #   NEX_VERSION   release version to download (default: latest)
 #   NEX_RELEASE_BASE  base URL for binary downloads
 #                     (default: github releases; override for self-hosting)
@@ -71,13 +71,16 @@ for cand in "$SCRIPT_DIR/panel" "$SCRIPT_DIR"; do
 done
 
 HOST_FQDN="$(hostname -f 2>/dev/null || hostname)"
+# Public IP for IP-only access (no domain). ipify first, then primary NIC.
+PUBLIC_IP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
+[ -z "$PUBLIC_IP" ] && PUBLIC_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 PUBLIC_URL_SET=0
 [ -n "$PUBLIC_URL" ] && PUBLIC_URL_SET=1
 [ -z "$PUBLIC_URL" ] && PUBLIC_URL="http://$HOST_FQDN:8080"
-# When a prebuilt panel is installed, Caddy serves it on port 80/443 and
-# proxies /api to nex-api — the public URL should point at Caddy, not :8080.
+# When a prebuilt panel is installed, Caddy serves it and proxies /api —
+# default to plain http://<public-ip> when no PUBLIC_URL was given.
 if [ -n "$PANEL_SRC" ] && [ "$PUBLIC_URL_SET" = "0" ]; then
-  PUBLIC_URL="http://$HOST_FQDN"
+  PUBLIC_URL="http://${PUBLIC_IP:-$HOST_FQDN}"
 fi
 # Agents connect over websocket; derive ws(s) URL from the public URL.
 WS_URL="$(echo "$PUBLIC_URL" | sed -e 's|^http://|ws://|' -e 's|^https://|wss://|')/api/v1/agent/connect"
@@ -243,7 +246,9 @@ EOF
 
     # Open the web port if ufw is active.
     if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
-      ufw allow 80/tcp >/dev/null 2>&1 || true
+      WEB_PORT="$(echo "$SITE_ADDR" | sed -n 's/.*:\([0-9]*\)$/\1/p')"
+      WEB_PORT="${WEB_PORT:-80}"
+      ufw allow "$WEB_PORT"/tcp >/dev/null 2>&1 || true
       ufw allow 443/tcp >/dev/null 2>&1 || true
     fi
   fi

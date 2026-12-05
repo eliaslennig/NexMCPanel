@@ -18,10 +18,12 @@ are installed directly; otherwise they are downloaded from the release base
 If a prebuilt panel (`index.html` + assets, i.e. the vite `dist/` output) sits
 in a `panel/` directory next to the script, the installer additionally:
 
-- installs **Caddy** and serves the panel on port 80/443 (automatic HTTPS when
-  `PUBLIC_URL` is a real domain),
+- installs **Caddy** and serves the panel (automatic HTTPS when
+  `PUBLIC_URL` is a real domain; plain HTTP otherwise),
 - reverse-proxies `/api/*` to `nex-api`,
-- rewrites the default `PUBLIC_URL` to `http://<host>` (no `:8080`).
+- defaults `PUBLIC_URL` to `http://<public-ip>` — no domain needed, the panel
+  is reachable at `http://<server-ip>` (or `PUBLIC_URL=http://<ip>:<port>` for
+  a custom port).
 
 It also pre-pulls the Docker images game servers run on
 (`eclipse-temurin:21-jre`, `itzg/minecraft-bedrock-server`) in the background so
