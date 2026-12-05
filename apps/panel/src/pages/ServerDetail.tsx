@@ -60,10 +60,11 @@ export default function ServerDetail() {
   }, [id]);
 
   useEffect(load, [load]);
+  // Subtle background refresh: fast while a job is transitioning, slower
+  // otherwise, so status/crashes/uptime stay live without a manual reload.
   useEffect(() => {
-    if (!server) return;
-    if (!['installing', 'starting', 'stopping'].includes(server.status)) return;
-    const t = setInterval(load, 3000);
+    const ms = server && ['installing', 'starting', 'stopping'].includes(server.status) ? 2000 : 8000;
+    const t = setInterval(load, ms);
     return () => clearInterval(t);
   }, [server?.status, load]);
 
