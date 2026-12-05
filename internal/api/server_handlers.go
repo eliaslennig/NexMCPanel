@@ -140,6 +140,10 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusUnauthorized, "authentication required")
 		return
 	}
+	if !p.IsAdmin {
+		WriteError(w, http.StatusForbidden, "only administrators can create servers")
+		return
+	}
 	var req createServerRequest
 	if err := DecodeJSON(r, &req); err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())

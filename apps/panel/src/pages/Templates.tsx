@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import {
   Badge, Button, Card, Empty, ErrorBox, Loading, PageHeader,
 } from '../components/ui';
@@ -18,6 +19,7 @@ interface Template {
 
 export default function Templates() {
   const { t } = useTranslation();
+  const { me } = useAuth();
   const toast = useToast();
   const [templates, setTemplates] = useState<Template[] | null>(null);
   const [error, setError] = useState('');
@@ -68,9 +70,11 @@ export default function Templates() {
                 </div>
               </div>
               <div className="mt-4 flex-1" />
-              <Button variant="primary" className="w-full" onClick={() => setCreateGame(tpl.game)}>
-                <IconPlus width={14} height={14} />{t('common.createServer')}
-              </Button>
+              {me?.is_admin && (
+                <Button variant="primary" className="w-full" onClick={() => setCreateGame(tpl.game)}>
+                  <IconPlus width={14} height={14} />{t('common.createServer')}
+                </Button>
+              )}
             </Card>
           ))}
         </div>

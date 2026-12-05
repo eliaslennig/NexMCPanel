@@ -62,7 +62,7 @@ export default function Servers() {
       <PageHeader
         title={t('servers.title')}
         subtitle={t('servers.subtitle')}
-        actions={<Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} />{t('common.newServer')}</Button>}
+        actions={me?.is_admin && <Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} />{t('common.newServer')}</Button>}
       />
 
       {servers && servers.length > 0 && (
@@ -112,7 +112,7 @@ export default function Servers() {
         <Card><Empty
           title={servers.length === 0 ? t('servers.empty') : t('servers.noMatch')}
           hint={servers.length === 0 ? t('servers.emptyHint') : t('servers.noMatchHint')}
-          action={servers.length === 0 ? <Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} />{t('common.createServer')}</Button> : undefined}
+          action={servers.length === 0 && me?.is_admin ? <Button variant="primary" onClick={() => setShowCreate(true)}><IconPlus width={15} height={15} />{t('common.createServer')}</Button> : undefined}
         /></Card>
       ) : view === 'grid' ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

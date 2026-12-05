@@ -100,7 +100,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-2">
             <Link to="/nodes"><Badge tone={data.nodes.offline ? 'warn' : 'ok'}>{t('dashboard.nodesOnline', { online: data.nodes.online, total: data.nodes.total })}</Badge></Link>
-            <Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> {t('common.newServer')}</Button></Link>
+            {me?.is_admin && <Link to="/servers"><Button variant="primary"><IconPlus width={15} height={15} /> {t('common.newServer')}</Button></Link>}
           </div>
         </div>
       </div>
@@ -131,7 +131,7 @@ export default function Dashboard() {
           {data.recent_servers.length === 0 ? (
             <Empty title={t('dashboard.emptyServers')}
               hint={t('dashboard.emptyServersHint')}
-              action={<Link to="/servers"><Button variant="primary" className="btn-sm"><IconPlus width={13} height={13} />{t('common.createServer')}</Button></Link>} />
+              action={me?.is_admin ? <Link to="/servers"><Button variant="primary" className="btn-sm"><IconPlus width={13} height={13} />{t('common.createServer')}</Button></Link> : undefined} />
           ) : (
             <ul className="divide-y divide-[var(--color-border-soft)]">
               {data.recent_servers.map((srv) => (
