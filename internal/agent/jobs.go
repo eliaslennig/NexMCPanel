@@ -352,10 +352,22 @@ func (a *Agent) writeStdin(serverID, line string) {
 		a.stdinByID[serverID] = nch
 		a.mu.Unlock()
 		go func() {
+			defer func() {
+				// The attach dies with the container (stop/restart) — drop
+				// the stale channel so the next command re-attaches instead
+				// of silently discarding input forever.
+				a.mu.Lock()
+				if a.stdinByID[serverID] == nch {
+					delete(a.stdinByID, serverID)
+				}
+				a.mu.Unlock()
+				_ = w.Close()
+			}()
 			for l := range nch {
-				_, _ = w.Write([]byte(l + "\n"))
+				if _, err := w.Write([]byte(l + "\n")); err != nil {
+					return
+				}
 			}
-			_ = w.Close()
 		}()
 		ch = nch
 	}
