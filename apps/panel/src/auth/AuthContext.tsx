@@ -12,6 +12,7 @@ export interface Me {
   email?: string | null;
   display_name: string;
   is_admin: boolean;
+  language?: string;
   created_at: string;
 }
 
@@ -52,11 +53,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refresh(); }, []);
 
-  // Restore the user's saved language once a session exists.
+  // Apply the language stored on the user account (source of truth);
+  // fall back to the locally cached preference for older sessions.
   useEffect(() => {
     if (!me) return;
-    const pref = localStorage.getItem(LANG_PREF_KEY);
-    if (pref && pref !== i18n.language) void i18n.changeLanguage(pref);
+    const lang = me.language || localStorage.getItem(LANG_PREF_KEY);
+    if (lang && lang !== i18n.language) {
+      void i18n.changeLanguage(lang);
+      localStorage.setItem(LANG_PREF_KEY, lang);
+    }
   }, [me]);
 
   const logout = async () => {

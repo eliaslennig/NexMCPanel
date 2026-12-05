@@ -188,7 +188,8 @@ func (d *deps) handleMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var createdAt time.Time
-	_ = d.pool.QueryRow(r.Context(), `SELECT created_at FROM users WHERE id=$1`, p.UserID).Scan(&createdAt)
+	var language string
+	_ = d.pool.QueryRow(r.Context(), `SELECT created_at, language FROM users WHERE id=$1`, p.UserID).Scan(&createdAt, &language)
 
 	WriteJSON(w, http.StatusOK, map[string]any{
 		"id":           p.UserID,
@@ -196,6 +197,7 @@ func (d *deps) handleMe(w http.ResponseWriter, r *http.Request) {
 		"email":        p.Email,
 		"display_name": p.DisplayName,
 		"is_admin":     p.IsAdmin,
+		"language":     language,
 		"created_at":   createdAt,
 	})
 }
@@ -211,10 +213,19 @@ func (d *deps) handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		DisplayName     string `json:"display_name"`
 		CurrentPassword string `json:"current_password"`
 		NewPassword     string `json:"new_password"`
+		Language        string `json:"language"`
 	}
 	if err := DecodeJSON(r, &req); err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if lang := strings.TrimSpace(req.Language); lang != "" {
+		if len(lang) > 20 {
+			WriteError(w, http.StatusBadRequest, "invalid language")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE users SET language=$2, updated_at=now() WHERE id=$1`,
+			p.UserID, lang)
 	}
 	if req.DisplayName != "" {
 		_, _ = d.pool.Exec(r.Context(), `UPDATE users SET display_name=$2, updated_at=now() WHERE id=$1`,

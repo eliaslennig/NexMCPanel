@@ -108,6 +108,7 @@ function LanguageCard() {
     void i18n.changeLanguage(code);
     localStorage.setItem('nex-lang', code);
     localStorage.setItem(LANG_PREF_KEY, code);
+    void api.patch('/api/v1/me', { language: code }).catch(() => {});
     setLang(code);
   };
   return (
