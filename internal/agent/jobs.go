@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"time"
 
@@ -165,6 +166,9 @@ func containerSpec(spec *agentprotocol.ServerSpec, dir string) *runtime.Spec {
 		Ports:       ports,
 		UDPPorts:    spec.UDPPorts,
 		Command:     spec.Startup,
+		// Run as the agent's own uid:gid so the bind-mounted server dir
+		// (owned by that user) is readable/writable inside the container.
+		User: fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
 	}
 }
 

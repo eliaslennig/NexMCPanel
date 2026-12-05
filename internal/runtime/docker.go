@@ -34,6 +34,7 @@ type Spec struct {
 	Ports       map[int]int // hostPort -> containerPort (TCP)
 	UDPPorts    []int       // host==container UDP ports to publish
 	Command     string      // shell command run inside container
+	User        string      // uid:gid inside container; empty = image default
 	StopTimeout time.Duration
 }
 
@@ -105,9 +106,13 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 	if spec.MemoryMinMB > 0 {
 		args = append(args, "--memory-reservation", fmt.Sprintf("%dm", spec.MemoryMinMB))
 	}
+	user := spec.User
+	if user == "" {
+		user = "1000:1000"
+	}
 	args = append(args,
 		"--cpus", fmt.Sprintf("%.2f", float64(spec.CPUPercent)/100.0),
-		"--user", "1000:1000",
+		"--user", user,
 		"--cap-drop", "ALL",
 		"--security-opt", "no-new-privileges",
 		"--workdir", spec.WorkDir,
