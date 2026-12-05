@@ -13,7 +13,7 @@
 #   ADMIN_USER    first admin username        (default: admin)
 #   ADMIN_PASS    first admin password        (default: random, printed once)
 #   PUBLIC_URL    panel URL agents use        (default: http://<public-ip>)
-#   NEX_VERSION   release version to download (default: latest)
+#   NEX_VERSION   release tag to install     (default: latest -> resolved via API)
 #   NEX_RELEASE_BASE  base URL for binary downloads
 #                     (default: github releases; override for self-hosting)
 #   SKIP_NODE=1   do not enroll this machine as a node
@@ -70,6 +70,32 @@ for cand in "$SCRIPT_DIR/panel" "$SCRIPT_DIR"; do
   [ -f "$cand/index.html" ] && PANEL_SRC="$cand" && break
 done
 
+# Resolve "latest" to a concrete tag via the GitHub API (only for the
+# default release base; custom bases must pass --version explicitly).
+if [ "$NEX_VERSION" = "latest" ] && [ "$NEX_RELEASE_BASE" = "https://github.com/eliaslennig/NexMCPanel/releases/download" ]; then
+  NEX_VERSION="$(curl -fsSL --max-time 10 https://api.github.com/repos/eliaslennig/NexMCPanel/releases/latest \
+    | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)"
+  [ -z "$NEX_VERSION" ] && die "could not resolve latest release tag"
+fi
+
+# Self-contained mode: when binaries or the panel are not next to the
+# script, download the release bundle once and use it for everything.
+BUNDLE_TMP=""
+if [ -z "$BIN_SRC" ] || [ -z "$PANEL_SRC" ]; then
+  log "fetching release bundle $NEX_VERSION"
+  BUNDLE_TMP="$(mktemp -d)"
+  if curl -fsSL -o "$BUNDLE_TMP/nex.tar.gz" "$NEX_RELEASE_BASE/$NEX_VERSION/nex-$NEX_VERSION.tar.gz" \
+     && tar -xzf "$BUNDLE_TMP/nex.tar.gz" -C "$BUNDLE_TMP"; then
+    [ -z "$BIN_SRC" ] && [ -f "$BUNDLE_TMP/bin/nex-api" ] && BIN_SRC="$BUNDLE_TMP/bin"
+    [ -z "$PANEL_SRC" ] && [ -f "$BUNDLE_TMP/panel/index.html" ] && PANEL_SRC="$BUNDLE_TMP/panel"
+    log "bundle ready (bin=${BIN_SRC:-none}, panel=${PANEL_SRC:-none})"
+  else
+    log "bundle download failed, falling back to per-binary download"
+    rm -rf "$BUNDLE_TMP"; BUNDLE_TMP=""
+  fi
+fi
+trap '[ -n "$BUNDLE_TMP" ] && rm -rf "$BUNDLE_TMP"' EXIT
+
 HOST_FQDN="$(hostname -f 2>/dev/null || hostname)"
 # Public IP for IP-only access (no domain). ipify first, then primary NIC.
 PUBLIC_IP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
@@ -123,7 +149,7 @@ install_bin() { # name
   if [ -n "$BIN_SRC" ] && [ -f "$BIN_SRC/$name" ]; then src="$BIN_SRC/$name"; else
     log "downloading $name ($NEX_VERSION)"
     src="/tmp/$name"
-    curl -fsSL -o "$src" "$NEX_RELEASE_BASE/v${NEX_VERSION#v}/$name"
+    curl -fsSL -o "$src" "$NEX_RELEASE_BASE/$NEX_VERSION/$name"
     chmod +x "$src"
   fi
   dst="/usr/local/bin/$name"
