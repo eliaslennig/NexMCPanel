@@ -35,6 +35,7 @@ type Spec struct {
 	UDPPorts    []int       // host==container UDP ports to publish
 	Command     string      // shell command run inside container
 	User        string      // uid:gid inside container; empty = image default
+	ServerID    string      // nex server UUID; stored as a container label
 	StopTimeout time.Duration
 }
 
@@ -100,6 +101,7 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 
 	args := []string{"create", "--name", spec.Name,
 		"--label", "managed-by=nex",
+		"--label", "nex-server-id=" + spec.ServerID,
 		"--restart", "unless-stopped",
 		// -i keeps stdin open so console commands via `docker attach` reach
 		// the server process; without it stdin is /dev/null and commands

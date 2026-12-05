@@ -10,8 +10,10 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -72,6 +74,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	if err := os.MkdirAll(a.dataPath("backups"), 0o750); err != nil {
 		return err
 	}
+	a.adoptContainers(ctx)
 
 	backoff := time.Second
 	for {
@@ -258,6 +261,69 @@ func (a *Agent) serverDir(spec *agentprotocol.ServerSpec) (string, error) {
 		return spec.Dir, nil
 	}
 	return nextruntime.EnsureServerDir(a.dataPath("servers"), spec.ID)
+}
+
+// adoptContainers re-registers containers this agent manages that survived a
+// restart: per-server stats and console log streams only work for servers in
+// the runtime registry, which is otherwise populated solely by job execution.
+// The nex-server-id label identifies the server; containers created before
+// that label existed fall back to matching the nex-<id12> name prefix against
+// on-disk server directories.
+func (a *Agent) adoptContainers(ctx context.Context) {
+	bin := a.cfg.DockerBin
+	if bin == "" {
+		bin = "docker"
+	}
+	out, err := exec.CommandContext(ctx, bin, "ps", "-aq", "--filter", "label=managed-by=nex").Output()
+	if err != nil {
+		return // docker unavailable; nothing to adopt
+	}
+	var ids []string
+	for _, id := range strings.Fields(string(out)) {
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return
+	}
+
+	// Map container-name prefix (nex-<first 12 of uuid>) -> server id for
+	// containers that predate the nex-server-id label.
+	prefixToID := map[string]string{}
+	if ents, err := os.ReadDir(a.dataPath("servers", "servers")); err == nil {
+		for _, e := range ents {
+			if e.IsDir() && len(e.Name()) == 36 {
+				prefixToID["nex-"+strings.ReplaceAll(e.Name()[:12], "-", "")] = e.Name()
+			}
+		}
+	}
+
+	for _, id := range ids {
+		info, err := exec.CommandContext(ctx, bin, "inspect", "--format",
+			`{{.Name}}|{{index .Config.Labels "nex-server-id"}}|{{.Id}}|{{.State.Status}}`, id).Output()
+		if err != nil {
+			continue
+		}
+		parts := strings.SplitN(strings.TrimSpace(string(info)), "|", 4)
+		if len(parts) != 4 {
+			continue
+		}
+		name := strings.TrimPrefix(parts[0], "/")
+		serverID := parts[1]
+		if serverID == "" {
+			serverID = prefixToID[name]
+		}
+		if serverID == "" {
+			continue
+		}
+		a.putRuntime(serverID, &serverRuntime{
+			Spec:      &agentprotocol.ServerSpec{ID: serverID},
+			Container: parts[2],
+		})
+		if parts[3] == "running" {
+			a.startLogStream(serverID, parts[2])
+		}
+		slog.Info("adopted container", "server", serverID, "container", name, "status", parts[3])
+	}
 }
 
 // GracefulShutdown stops log streams and closes connections.
