@@ -176,7 +176,7 @@ func List(ctx context.Context, pool *pgxpool.Pool, status, serverID string, limi
 		return nil, err
 	}
 	defer rows.Close()
-	var out []Job
+	out := []Job{} // non-nil so JSON marshals [] instead of null
 	for rows.Next() {
 		var j Job
 		if err := rows.Scan(&j.ID, &j.Type, &j.Status, &j.Payload, &j.Result, &j.Error,
