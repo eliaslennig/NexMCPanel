@@ -125,6 +125,8 @@ export DEBIAN_FRONTEND=noninteractive
 # Fresh VMs often run unattended-upgrades; apt's own lock timeout makes
 # every apt call below wait instead of failing immediately.
 APT="apt-get -o DPkg::Lock::Timeout=900"
+# A previously interrupted run leaves dpkg half-configured; repair it.
+dpkg --configure -a >/dev/null 2>&1 || true
 $APT update -qq
 $APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 >/dev/null
 # Docker is required to actually run game server containers.
