@@ -1158,7 +1158,10 @@ function FilesTab({ server }: { server: Server }) {
       for (let i = 0; i < bytes.length; i += 0x8000) {
         bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       }
-      const b64 = btoa(unescape(encodeURIComponent(bin)));
+      // bin is already a byte string (char code == byte value); btoa it
+      // directly. The UTF-8 encodeURIComponent trick used for text would
+      // corrupt binary files like plugin jars.
+      const b64 = btoa(bin);
       await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, f.name))}`, { content: b64 });
       loadDir(path);
     } catch (err) {
