@@ -474,6 +474,14 @@ func (h *Hub) applyServerStatus(st *agentprotocol.ServerStatusChange) {
 	if StatusHandler != nil {
 		StatusHandler(st)
 	}
+	// A fresh boot wipes the console history so reconnecting clients see a
+	// clean log instead of the previous run's output.
+	if st.Status == "installing" || st.Status == "starting" {
+		h.mu.Lock()
+		delete(h.logHistory, st.ServerID)
+		delete(h.serverStat, st.ServerID)
+		h.mu.Unlock()
+	}
 	// Map agent-reported states onto the servers.status CHECK constraint.
 	dbStatus := st.Status
 	switch st.Status {

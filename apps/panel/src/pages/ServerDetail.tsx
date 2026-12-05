@@ -519,6 +519,15 @@ function ConsoleTab({ server }: { server: Server }) {
     };
   }, [connect]);
 
+  // Fresh boot (install/start/restart): drop buffered lines so the console
+  // shows only the new run, matching the hub-side history reset.
+  useEffect(() => {
+    if (server.status === 'installing' || server.status === 'starting') {
+      setLines([]);
+      setPlayers([]);
+    }
+  }, [server.status]);
+
   useEffect(() => {
     if (autoScroll) scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [lines, autoScroll]);
