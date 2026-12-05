@@ -1453,10 +1453,10 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <form onSubmit={save} className="grid gap-4 lg:grid-cols-2">
       <Card className="p-5">
         <h3 className="mb-4 text-sm font-semibold">{t('settingsTab.general')}</h3>
-        <form onSubmit={save} className="space-y-3.5">
+        <div className="space-y-3.5">
           <Field label={t('common.name')}><Input value={name} onChange={(e) => setName(e.target.value)} required /></Field>
           <Field label={t('common.description')}><Input value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
@@ -1467,11 +1467,8 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
               <Input type="number" value={memoryMin} onChange={(e) => setMemoryMin(e.target.value)} min={0} max={65536} placeholder="0" />
             </Field>
           </div>
-          <div className="flex items-center gap-3 pt-1">
-            <Button type="submit" variant="primary" disabled={busy}>{busy ? t('common.saving') : t('common.saveChanges')}</Button>
-            {msg && (msg.ok ? <SuccessBox message={msg.text} /> : <ErrorBox message={msg.text} />)}
-          </div>
-        </form>
+          <SaveRow busy={busy} msg={msg} />
+        </div>
       </Card>
 
       <Card className="p-5">
@@ -1481,6 +1478,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         <div className="mt-3 flex items-center gap-2 text-xs text-[var(--color-faint)]">
           <IconClock width={13} height={13} /> {t('settingsTab.envRestartNote')}
         </div>
+        <SaveRow busy={busy} msg={msg} />
       </Card>
 
       <Card className="p-5">
@@ -1489,6 +1487,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         <Field label={t('settingsTab.networkName')}>
           <Input value={network} onChange={(e) => setNetwork(e.target.value)} placeholder={t('settingsTab.networkPlaceholder')} />
         </Field>
+        <SaveRow busy={busy} msg={msg} />
       </Card>
 
       <Card className="p-5">
@@ -1517,7 +1516,18 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
             </Field>
           </div>
         </div>
+        <SaveRow busy={busy} msg={msg} />
       </Card>
+    </form>
+  );
+}
+
+function SaveRow({ busy, msg }: { busy: boolean; msg: { ok: boolean; text: string } | null }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-3 pt-3">
+      <Button type="submit" variant="primary" disabled={busy}>{busy ? t('common.saving') : t('common.saveChanges')}</Button>
+      {msg && (msg.ok ? <SuccessBox message={msg.text} /> : <ErrorBox message={msg.text} />)}
     </div>
   );
 }
