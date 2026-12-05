@@ -258,8 +258,10 @@ if [ -n "$PANEL_SRC" ] && [ "$SKIP_CADDY" != "1" ]; then
     cp -a "$PANEL_SRC/." /opt/nex/panel/
     chown -R nex:nex /opt/nex/panel
 
-    # Site address = host[:port] from PUBLIC_URL (caddy handles :80/:443).
-    SITE_ADDR="$(echo "$PUBLIC_URL" | sed -e 's|^[a-z]*://||' -e 's|/.*||' -e 's|:8080$||')"
+    # Site address = scheme://host[:port] from PUBLIC_URL. Keeping the
+    # scheme matters: http://1.2.3.4 stays plain HTTP on :80 instead of
+    # Caddy trying (and failing) to get a TLS cert for an IP literal.
+    SITE_ADDR="$(echo "$PUBLIC_URL" | sed -e 's|/.*||')"
     API_PORT="${ADDR##*:}"
     cat > /etc/caddy/Caddyfile <<EOF
 $SITE_ADDR {
