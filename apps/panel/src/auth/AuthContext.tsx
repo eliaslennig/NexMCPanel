@@ -4,7 +4,7 @@ import i18n from '../i18n';
 
 // Language preference survives logout: it is stored separately from the
 // i18next detector cache (nex-lang), which is reset to English on logout.
-const LANG_PREF_KEY = 'nex-lang-user';
+export const LANG_PREF_KEY = 'nex-lang-user';
 
 export interface Me {
   id: string;

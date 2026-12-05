@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n, { LANGUAGES, RTL_LANGUAGES } from '../i18n';
 import { api } from '../api/client';
-import { useAuth } from '../auth/AuthContext';
+import { LANG_PREF_KEY, useAuth } from '../auth/AuthContext';
 import { Avatar, Badge, Button, Card, ConfirmDialog, CopyButton, ErrorBox, Field, Input, PageHeader, Select, SuccessBox, Tabs } from '../components/ui';
 import { IconKey, IconLanguages, IconShield, IconUsers, IconX } from '../components/icons';
 import { useToast } from '../components/Toast';
@@ -107,6 +107,7 @@ function LanguageCard() {
   const change = (code: string) => {
     void i18n.changeLanguage(code);
     localStorage.setItem('nex-lang', code);
+    localStorage.setItem(LANG_PREF_KEY, code);
     setLang(code);
   };
   return (
