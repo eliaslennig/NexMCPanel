@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = الاحتفاظ بالكل",
     "backupContents": "محتوى النسخة الاحتياطية",
     "worldFoldersOnly": "مجلدات العوالم فقط",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "المنافذ",
+    "portsHint": "مفصولة بفواصل (مثال: 25565). تُطبق بعد إعادة التشغيل.",
+    "portsInvalid": "يجب أن تكون المنافذ أرقامًا صالحة (1-65535) مفصولة بفواصل.",
+    "dockerNetTitle": "ملاحظة شبكة Docker",
+    "dockerNetBody": "إذا احتاجت حاوية (مثل Velocity) للوصول إلى حاوية Docker أخرى، فلن يعمل 127.0.0.1 بين الحاويات. استخدم عنوان IP لبوابة Docker الخاصة بالمضيف (غالبًا 172.17.0.1) أو عنوان شبكة Docker مشتركة.",
+    "dockerNetCmdLabel": "للعثور على IP البوابة:"
   },
   "detail": {
     "tabOverview": "نظرة عامة",

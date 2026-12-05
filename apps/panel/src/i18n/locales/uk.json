@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = зберігати всі",
     "backupContents": "Вміст копії",
     "worldFoldersOnly": "Лише папки світів",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "Порти",
+    "portsHint": "Через кому (наприклад, 25565). Набуде чинності після перезапуску.",
+    "portsInvalid": "Порти мають бути дійсними числами (1-65535), через кому.",
+    "dockerNetTitle": "Примітка щодо мережі Docker",
+    "dockerNetBody": "Якщо один контейнер (наприклад, Velocity) має з'єднатися з іншим контейнером Docker, 127.0.0.1 не працює між контейнерами. Використовуйте IP шлюзу Docker хоста (часто 172.17.0.1) або адресу спільної мережі Docker.",
+    "dockerNetCmdLabel": "Як дізнатися IP шлюзу:"
   },
   "detail": {
     "tabOverview": "Огляд",

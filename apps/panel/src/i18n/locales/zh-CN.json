@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = 保留全部",
     "backupContents": "备份内容",
     "worldFoldersOnly": "仅世界文件夹",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "端口",
+    "portsHint": "用逗号分隔（例如 25565）。重启后生效。",
+    "portsInvalid": "端口必须是有效数字（1-65535），并用逗号分隔。",
+    "dockerNetTitle": "Docker 网络提示",
+    "dockerNetBody": "如果一个容器（例如 Velocity）需要连接另一个 Docker 容器，127.0.0.1 在容器之间不可用。请改用主机的 Docker 网关 IP（通常为 172.17.0.1）或共享 Docker 网络地址。",
+    "dockerNetCmdLabel": "查找网关 IP："
   },
   "detail": {
     "tabOverview": "概览",

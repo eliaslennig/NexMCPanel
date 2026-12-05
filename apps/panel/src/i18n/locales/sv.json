@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = behåll alla",
     "backupContents": "Kopinnehåll",
     "worldFoldersOnly": "Endast världsmappar",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "Portar",
+    "portsHint": "Kommaseparerade (t.ex. 25565). Gäller efter omstart.",
+    "portsInvalid": "Portar måste vara giltiga nummer (1-65535), kommaseparerade.",
+    "dockerNetTitle": "Docker-nätverksnotis",
+    "dockerNetBody": "Om en container (t.ex. Velocity) behöver nå en annan Docker-container fungerar inte 127.0.0.1 mellan containrar. Använd istället hostens Docker-gateway-IP (ofta 172.17.0.1) eller en adress i ett delat Docker-nätverk.",
+    "dockerNetCmdLabel": "Hitta gateway-IP:"
   },
   "detail": {
     "tabOverview": "Översikt",

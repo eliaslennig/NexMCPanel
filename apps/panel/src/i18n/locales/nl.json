@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = alles bewaren",
     "backupContents": "Back-upinhoud",
     "worldFoldersOnly": "Alleen wereldmappen",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "Poorten",
+    "portsHint": "Komma-gescheiden (bijv. 25565). Wordt actief na herstart.",
+    "portsInvalid": "Poorten moeten geldige nummers zijn (1-65535), komma-gescheiden.",
+    "dockerNetTitle": "Docker-netwerk opmerking",
+    "dockerNetBody": "Als een container (bijv. Velocity) een andere Docker-container moet bereiken, werkt 127.0.0.1 niet tussen containers. Gebruik het Docker-gateway-IP van de host (vaak 172.17.0.1) of een gedeeld Docker-netwerkadres.",
+    "dockerNetCmdLabel": "Gateway-IP vinden:"
   },
   "detail": {
     "tabOverview": "Overzicht",

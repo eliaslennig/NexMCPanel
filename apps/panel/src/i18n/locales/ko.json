@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = 모두 유지",
     "backupContents": "백업 내용",
     "worldFoldersOnly": "월드 폴더만",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "포트",
+    "portsHint": "쉼표로 구분 (예: 25565). 재시작 후 적용됩니다.",
+    "portsInvalid": "포트는 유효한 숫자(1-65535)여야 하며 쉼표로 구분합니다.",
+    "dockerNetTitle": "Docker 네트워크 참고",
+    "dockerNetBody": "한 컨테이너(예: Velocity)에서 다른 Docker 컨테이너에 연결해야 하는 경우, 컨테이너 간에는 127.0.0.1이 작동하지 않습니다. 호스트의 Docker 게이트웨이 IP(보통 172.17.0.1) 또는 공유 Docker 네트워크 주소를 사용하세요.",
+    "dockerNetCmdLabel": "게이트웨이 IP 확인:"
   },
   "detail": {
     "tabOverview": "개요",

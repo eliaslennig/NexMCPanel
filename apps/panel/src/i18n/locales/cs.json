@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = uchovat všechny",
     "backupContents": "Obsah zálohy",
     "worldFoldersOnly": "Pouze složky světů",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "Porty",
+    "portsHint": "Oddělené čárkou (např. 25565). Projeví se po restartu.",
+    "portsInvalid": "Porty musí být platná čísla (1-65535), oddělená čárkou.",
+    "dockerNetTitle": "Poznámka k síti Docker",
+    "dockerNetBody": "Pokud se má jeden kontejner (např. Velocity) připojit k jinému Docker kontejneru, 127.0.0.1 mezi kontejnery nefunguje. Použijte IP brány Docker hostitele (často 172.17.0.1) nebo adresu sdílené Docker sítě.",
+    "dockerNetCmdLabel": "Zjistit IP brány:"
   },
   "detail": {
     "tabOverview": "Přehled",

@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = zachowaj wszystkie",
     "backupContents": "Zawartość kopii",
     "worldFoldersOnly": "Tylko foldery światów",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "Porty",
+    "portsHint": "Oddzielone przecinkami (np. 25565). Zadziała po restarcie.",
+    "portsInvalid": "Porty muszą być prawidłowymi liczbami (1-65535), oddzielonymi przecinkami.",
+    "dockerNetTitle": "Uwaga o sieci Docker",
+    "dockerNetBody": "Jeśli jeden kontener (np. Velocity) ma połączyć się z innym kontenerem Docker, 127.0.0.1 nie działa między kontenerami. Użyj adresu IP bramy Docker hosta (często 172.17.0.1) lub adresu wspólnej sieci Docker.",
+    "dockerNetCmdLabel": "Jak sprawdzić IP bramy:"
   },
   "detail": {
     "tabOverview": "Przegląd",

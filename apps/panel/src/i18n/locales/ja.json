@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = すべて保持",
     "backupContents": "バックアップ内容",
     "worldFoldersOnly": "ワールドフォルダのみ",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "ポート",
+    "portsHint": "カンマ区切り（例: 25565）。再起動後に反映されます。",
+    "portsInvalid": "ポートは有効な数値（1-65535）をカンマ区切りで指定してください。",
+    "dockerNetTitle": "Docker ネットワークの注意",
+    "dockerNetBody": "あるコンテナ（例: Velocity）から別の Docker コンテナへ接続する場合、コンテナ間では 127.0.0.1 は使えません。ホストの Docker ゲートウェイ IP（多くの場合 172.17.0.1）か、共有 Docker ネットワークのアドレスを使用してください。",
+    "dockerNetCmdLabel": "ゲートウェイ IP を確認:"
   },
   "detail": {
     "tabOverview": "概要",

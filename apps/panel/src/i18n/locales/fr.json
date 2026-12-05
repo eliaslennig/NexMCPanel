@@ -392,11 +392,11 @@
     "backupContents": "Contenu de la sauvegarde",
     "worldFoldersOnly": "Dossiers de monde uniquement",
     "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "portsHint": "Séparés par des virgules (ex. 25565). Pris en compte après redémarrage.",
+    "portsInvalid": "Les ports doivent être des nombres valides (1-65535), séparés par des virgules.",
+    "dockerNetTitle": "Note réseau Docker",
+    "dockerNetBody": "Si un conteneur (ex. Velocity) doit atteindre un autre conteneur Docker, 127.0.0.1 ne fonctionne pas entre conteneurs. Utilisez l'IP passerelle Docker de l'hôte (souvent 172.17.0.1) ou une adresse de réseau Docker partagé.",
+    "dockerNetCmdLabel": "Trouver l'IP de la passerelle :"
   },
   "detail": {
     "tabOverview": "Vue d'ensemble",

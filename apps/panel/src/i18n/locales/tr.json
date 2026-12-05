@@ -391,12 +391,12 @@
     "keepBackupsHint": "0 = tümünü tut",
     "backupContents": "Yedek içeriği",
     "worldFoldersOnly": "Yalnızca dünya klasörleri",
-    "ports": "Ports",
-    "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
-    "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "ports": "Portlar",
+    "portsHint": "Virgülle ayrılmış (örn. 25565). Yeniden başlatmadan sonra uygulanır.",
+    "portsInvalid": "Portlar geçerli sayılar olmalıdır (1-65535), virgülle ayrılmış.",
+    "dockerNetTitle": "Docker ağ notu",
+    "dockerNetBody": "Bir kapsayıcı (örn. Velocity) başka bir Docker kapsayıcısına ulaşması gerektiğinde, 127.0.0.1 kapsayıcılar arasında çalışmaz. Bunun yerine hostun Docker ağ geçidi IP'sini (genellikle 172.17.0.1) veya paylaşılan bir Docker ağ adresini kullanın.",
+    "dockerNetCmdLabel": "Ağ geçidi IP'sini bul:"
   },
   "detail": {
     "tabOverview": "Genel bakış",
