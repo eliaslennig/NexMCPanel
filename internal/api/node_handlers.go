@@ -160,6 +160,11 @@ func (d *deps) handleCreateNode(w http.ResponseWriter, r *http.Request) {
 	audit.Record(r.Context(), d.pool, r, p.UserID, "node.create", "node", id,
 		map[string]any{"fqdn": req.FQDN})
 
+	// Agents speak websocket; convert the panel's http(s) base URL.
+	connectURL := d.cfg.PublicURL + "/api/v1/agent/connect"
+	connectURL = strings.Replace(connectURL, "https://", "wss://", 1)
+	connectURL = strings.Replace(connectURL, "http://", "ws://", 1)
+
 	WriteJSON(w, http.StatusCreated, map[string]any{
 		"data": map[string]any{
 			"id":            id,
@@ -167,7 +172,7 @@ func (d *deps) handleCreateNode(w http.ResponseWriter, r *http.Request) {
 			"fqdn":          req.FQDN,
 			"daemon_port":   req.DaemonPort,
 			"agent_token":   token, // shown once; store it in the agent config
-			"connect_url":   d.cfg.PublicURL + "/api/v1/agent/connect",
+			"connect_url":   connectURL,
 			"data_dir_hint": d.cfg.AgentDataDirHint,
 		},
 	})
