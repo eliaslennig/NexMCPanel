@@ -225,9 +225,7 @@ function OverviewTab({ server }: { server: Server }) {
   const memPct = Math.min(100, (memUsedMB / memLimitMB) * 100);
   const cpuPct = st?.cpu_percent ?? 0;
 
-  const uptime = server.started_at
-    ? fmtDuration(Date.now() - new Date(server.started_at).getTime())
-    : '·';
+  const uptime = <Uptime since={server.started_at} />;
 
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -312,7 +310,7 @@ function Gauge({ icon, label, value, display }: { icon: React.ReactNode; label: 
   );
 }
 
-function MiniStat({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function MiniStat({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
   return (
     <div className="rounded-lg bg-[var(--color-panel2)]/60 px-3 py-2">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-faint)]">{label}</div>
@@ -328,6 +326,16 @@ function DetailRow({ label, value }: { label: string; value: string }) {
       <dd className="truncate font-medium">{value}</dd>
     </div>
   );
+}
+
+// Uptime ticks every second independently of the 3s stats poll.
+function Uptime({ since }: { since?: string | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <>{since ? fmtDuration(now - new Date(since).getTime()) : '·'}</>;
 }
 
 function fmtDuration(ms: number): string {
