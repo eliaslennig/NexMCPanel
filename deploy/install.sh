@@ -58,7 +58,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# SCRIPT_DIR is empty when the script is piped via stdin (curl | bash);
+# the release-bundle download below covers that case.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)" || SCRIPT_DIR=""
 BIN_SRC=""
 for cand in "$SCRIPT_DIR/bin" "$SCRIPT_DIR"; do
   [ -f "$cand/nex-api" ] && BIN_SRC="$cand" && break
@@ -117,6 +119,13 @@ case "${ID:-}" in debian|ubuntu) ;; *) die "this installer supports Debian/Ubunt
 
 log "installing packages"
 export DEBIAN_FRONTEND=noninteractive
+# Fresh VMs often run unattended-upgrades; wait until the dpkg lock is
+# free instead of failing (cloud images can hold it for minutes). The
+# probe acquires and immediately releases the lock — we don't hold it.
+for _ in $(seq 1 120); do
+  ( exec 8>/var/lib/dpkg/lock-frontend; flock -n 8 ) 2>/dev/null && break
+  sleep 5
+done
 apt-get update -qq
 apt-get install -y -qq postgresql postgresql-contrib curl ca-certificates python3 >/dev/null
 # Docker is required to actually run game server containers.
