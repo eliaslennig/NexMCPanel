@@ -259,7 +259,9 @@ func (a *Agent) collectServerStats() []agentprotocol.ServerStat {
 			st.Status = h.Status
 			if h.Status == "running" {
 				if cs, err := a.driver.Stats(context.Background(), rt.Container); err == nil {
-					st.CPUPercent = cs.CPUPercent
+					// docker reports CPU as % of a single core; normalize to
+					// % of the whole node so it matches node metrics.
+					st.CPUPercent = cs.CPUPercent / float64(runtime.NumCPU())
 					st.MemoryUsed = cs.MemoryUsed
 					st.MemoryBytes = cs.MemoryLimit
 				}
