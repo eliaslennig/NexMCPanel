@@ -143,7 +143,7 @@ systemctl enable --now postgresql >/dev/null 2>&1 || true
 if [ "$SKIP_IMAGES" != "1" ] && command -v docker >/dev/null 2>&1; then
   (
     sleep 10 # let dockerd finish initializing
-    for img in eclipse-temurin:21-jre itzg/minecraft-bedrock-server:latest; do
+    for img in eclipse-temurin:25-jre itzg/minecraft-bedrock-server:latest; do
       docker pull "$img" >>/var/log/nex-docker-pull.log 2>&1 || true
     done
   ) &
