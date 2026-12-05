@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -50,6 +51,9 @@ type serverRuntime struct {
 	Spec      *agentprotocol.ServerSpec
 	Container string
 	logCancel context.CancelFunc
+
+	diskUsedBytes int64
+	diskSampledAt time.Time
 }
 
 // New constructs an Agent.
@@ -234,14 +238,42 @@ func (a *Agent) heartbeatLoop(ctx context.Context) {
 }
 
 func (a *Agent) collectServerStats() []agentprotocol.ServerStat {
+	// Snapshot under lock, then do docker inspects and disk walks unlocked —
+	// holding a.mu across those would stall message handling.
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	out := make([]agentprotocol.ServerStat, 0, len(a.servers))
+	type entry struct {
+		id string
+		rt *serverRuntime
+	}
+	snapshot := make([]entry, 0, len(a.servers))
 	for id, rt := range a.servers {
+		snapshot = append(snapshot, entry{id, rt})
+	}
+	a.mu.Unlock()
+
+	out := make([]agentprotocol.ServerStat, 0, len(snapshot))
+	for _, e := range snapshot {
+		id, rt := e.id, e.rt
 		st := agentprotocol.ServerStat{ServerID: id, ContainerID: rt.Container, Status: "unknown"}
 		if h, err := a.driver.Inspect(context.Background(), rt.Container); err == nil {
 			st.Status = h.Status
 		}
+		// Disk usage is sampled at most once a minute per server; walking a
+		// large world directory every heartbeat would be wasteful.
+		if time.Since(rt.diskSampledAt) > time.Minute {
+			dir := ""
+			if rt.Spec != nil {
+				dir = rt.Spec.Dir
+			}
+			if dir == "" {
+				dir, _ = nextruntime.EnsureServerDir(a.dataPath("servers"), id)
+			}
+			if dir != "" {
+				rt.diskUsedBytes = dirSize(dir)
+				rt.diskSampledAt = time.Now()
+			}
+		}
+		st.DiskUsedBytes = rt.diskUsedBytes
 		out = append(out, st)
 	}
 	return out
@@ -261,6 +293,24 @@ func (a *Agent) serverDir(spec *agentprotocol.ServerSpec) (string, error) {
 		return spec.Dir, nil
 	}
 	return nextruntime.EnsureServerDir(a.dataPath("servers"), spec.ID)
+}
+
+// dirSize sums regular-file sizes under dir (symlinks are not followed).
+func dirSize(dir string) int64 {
+	var total int64
+	_ = filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			total += info.Size()
+		}
+		return nil
+	})
+	return total
 }
 
 // adoptContainers re-registers containers this agent manages that survived a

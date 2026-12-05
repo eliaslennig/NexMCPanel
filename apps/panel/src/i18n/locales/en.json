@@ -414,6 +414,7 @@
     "memHistory": "Memory history",
     "uptime": "Uptime",
     "diskLimit": "Disk limit",
+    "diskUsed": "Disk used",
     "cpuLimit": "CPU limit",
     "waitingMetrics": "Waiting for metrics from the node agent…",
     "startForMetrics": "Start the server to see live resource usage.",

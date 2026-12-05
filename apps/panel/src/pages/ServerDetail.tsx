@@ -27,7 +27,7 @@ interface Backup { id: string; name: string; status: string; size_bytes?: number
 interface FSEntry { name: string; is_dir: boolean; size: number; modified: number; }
 interface ServerStats {
   status?: string; container_id?: string;
-  stats?: { server_id: string; status: string; cpu_percent: number; memory_bytes: number; memory_used_bytes: number };
+  stats?: { server_id: string; status: string; cpu_percent: number; memory_bytes: number; memory_used_bytes: number; disk_used_bytes?: number };
   history?: { ts: number; cpu_percent: number; memory_used_bytes: number }[];
 }
 
@@ -257,7 +257,7 @@ function OverviewTab({ server }: { server: Server }) {
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <MiniStat label={t('detail.uptime')} value={uptime} />
           <MiniStat label={t('common.ports')} value={server.ports?.join(', ') || '·'} mono />
-          <MiniStat label={t('detail.diskLimit')} value={`${server.disk_mb} MB`} />
+          <MiniStat label={t('detail.diskUsed')} value={st?.disk_used_bytes ? formatSize(st.disk_used_bytes) : '·'} />
           <MiniStat label={t('detail.cpuLimit')} value={`${server.cpu_percent}%`} />
         </div>
         {!st && (

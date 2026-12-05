@@ -62,12 +62,13 @@ type Heartbeat struct {
 
 // ServerStat is per-server resource usage reported by the agent.
 type ServerStat struct {
-	ServerID    string  `json:"server_id"`
-	ContainerID string  `json:"container_id,omitempty"`
-	Status      string  `json:"status"`
-	CPUPercent  float64 `json:"cpu_percent"`
-	MemoryBytes int64   `json:"memory_bytes"`
-	MemoryUsed  int64   `json:"memory_used_bytes"`
+	ServerID      string  `json:"server_id"`
+	ContainerID   string  `json:"container_id,omitempty"`
+	Status        string  `json:"status"`
+	CPUPercent    float64 `json:"cpu_percent"`
+	MemoryBytes   int64   `json:"memory_bytes"`
+	MemoryUsed    int64   `json:"memory_used_bytes"`
+	DiskUsedBytes int64   `json:"disk_used_bytes,omitempty"`
 }
 
 // Job is dispatched to the agent for execution.
