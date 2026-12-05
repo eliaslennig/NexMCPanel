@@ -59,8 +59,11 @@ while [ $# -gt 0 ]; do
 done
 
 # SCRIPT_DIR is empty when the script is piped via stdin (curl | bash);
-# the release-bundle download below covers that case.
+# the release-bundle download below covers that case. nounset is relaxed
+# here because BASH_SOURCE is an unset array element in that case.
+set +u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)" || SCRIPT_DIR=""
+set -u
 BIN_SRC=""
 for cand in "$SCRIPT_DIR/bin" "$SCRIPT_DIR"; do
   [ -f "$cand/nex-api" ] && BIN_SRC="$cand" && break
@@ -119,19 +122,15 @@ case "${ID:-}" in debian|ubuntu) ;; *) die "this installer supports Debian/Ubunt
 
 log "installing packages"
 export DEBIAN_FRONTEND=noninteractive
-# Fresh VMs often run unattended-upgrades; wait until the dpkg lock is
-# free instead of failing (cloud images can hold it for minutes). The
-# probe acquires and immediately releases the lock — we don't hold it.
-for _ in $(seq 1 120); do
-  ( exec 8>/var/lib/dpkg/lock-frontend; flock -n 8 ) 2>/dev/null && break
-  sleep 5
-done
-apt-get update -qq
-apt-get install -y -qq postgresql postgresql-contrib curl ca-certificates python3 >/dev/null
+# Fresh VMs often run unattended-upgrades; apt's own lock timeout makes
+# every apt call below wait instead of failing immediately.
+APT="apt-get -o DPkg::Lock::Timeout=900"
+$APT update -qq
+$APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 >/dev/null
 # Docker is required to actually run game server containers.
 if ! command -v docker >/dev/null 2>&1; then
   log "installing docker.io"
-  apt-get install -y -qq docker.io >/dev/null || log "docker install failed, install it manually later"
+  $APT install -y -qq docker.io >/dev/null || log "docker install failed, install it manually later"
 fi
 systemctl enable --now docker >/dev/null 2>&1 || true
 systemctl enable --now postgresql >/dev/null 2>&1 || true
@@ -250,7 +249,7 @@ systemctl enable --now nex-api nex-scheduler
 if [ -n "$PANEL_SRC" ] && [ "$SKIP_CADDY" != "1" ]; then
   log "installing panel web server (caddy)"
   if ! command -v caddy >/dev/null 2>&1; then
-    apt-get install -y -qq caddy >/dev/null 2>&1 || log "caddy install failed, serve $PANEL_SRC manually"
+    $APT install -y -qq caddy >/dev/null 2>&1 || log "caddy install failed, serve $PANEL_SRC manually"
   fi
   if command -v caddy >/dev/null 2>&1; then
     mkdir -p /opt/nex/panel
