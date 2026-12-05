@@ -414,6 +414,7 @@ type updateServerRequest struct {
 	Network           *string            `json:"network"`
 	MemoryMB          *int               `json:"memory_mb"`
 	MemoryMinMB       *int               `json:"memory_min_mb"`
+	Ports             *[]int             `json:"ports"`
 	BackupIntervalMin *int               `json:"backup_interval_min"`
 	BackupKeep        *int               `json:"backup_keep"`
 	BackupWorldOnly   *bool              `json:"backup_world_only"`
@@ -502,6 +503,67 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET memory_min_mb=$2, updated_at=now() WHERE id=$1`, s.ID, min)
+	}
+	if req.Ports != nil {
+		ports := *req.Ports
+		if len(ports) == 0 {
+			WriteError(w, http.StatusBadRequest, "at least one port is required")
+			return
+		}
+		seen := map[int]bool{}
+		for _, pt := range ports {
+			if pt < 1 || pt > 65535 {
+				WriteError(w, http.StatusBadRequest, "invalid port")
+				return
+			}
+			if seen[pt] {
+				WriteError(w, http.StatusBadRequest, "duplicate port")
+				return
+			}
+			seen[pt] = true
+		}
+		if s.NodeID == "" {
+			WriteError(w, http.StatusConflict, "server has no node assigned")
+			return
+		}
+		// Ensure no other server on the same node uses any of these ports.
+		rows, err := d.pool.Query(r.Context(),
+			`SELECT unnest(ports) FROM servers WHERE node_id=$1 AND id<>$2`, s.NodeID, s.ID)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "failed to check port conflicts")
+			return
+		}
+		used := map[int]bool{}
+		for rows.Next() {
+			var p int
+			if err := rows.Scan(&p); err == nil {
+				used[p] = true
+			}
+		}
+		rows.Close()
+		for _, pt := range ports {
+			if used[pt] {
+				WriteError(w, http.StatusConflict, fmt.Sprintf("port %d is already used on this node", pt))
+				return
+			}
+		}
+		_, err = d.pool.Exec(r.Context(), `UPDATE servers SET ports=$2, updated_at=now() WHERE id=$1`, s.ID, ports)
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "failed to update ports")
+			return
+		}
+		// Keep primary PORT env in sync. If env is also being updated, patch PORT
+		// into that payload; otherwise update env directly.
+		if req.Env != nil {
+			(*req.Env)["PORT"] = strconv.Itoa(ports[0])
+		} else {
+			env := map[string]string{}
+			for k, v := range s.Env {
+				env[k] = v
+			}
+			env["PORT"] = strconv.Itoa(ports[0])
+			_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET env=$2::jsonb, updated_at=now() WHERE id=$1`, s.ID, mustJSON(env))
+		}
 	}
 	if req.Env != nil {
 		for k := range *req.Env {

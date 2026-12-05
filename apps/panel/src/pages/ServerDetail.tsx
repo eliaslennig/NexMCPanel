@@ -1431,6 +1431,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   const [description, setDescription] = useState(server.description);
   const [memory, setMemory] = useState(String(server.memory_mb));
   const [memoryMin, setMemoryMin] = useState(server.memory_min_mb ? String(server.memory_min_mb) : '');
+  const [ports, setPorts] = useState((server.ports ?? []).join(', '));
   const [envText, setEnvText] = useState(JSON.stringify(server.env ?? {}, null, 2));
   const [network, setNetwork] = useState(server.network ?? '');
   const [backupInterval, setBackupInterval] = useState(String(server.backup_interval_min ?? 0));
@@ -1448,8 +1449,17 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
       try { env = JSON.parse(envText); } catch { throw new Error('Environment must be valid JSON'); }
       const memMB = parseInt(memory, 10);
       const memMinMB = memoryMin.trim() ? parseInt(memoryMin, 10) : 0;
+      const parsedPorts = ports
+        .split(/[,\s]+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => parseInt(p, 10));
+      if (parsedPorts.length === 0 || parsedPorts.some((p) => !Number.isInteger(p) || p < 1 || p > 65535)) {
+        throw new Error(t('settingsTab.portsInvalid', { defaultValue: 'Ports must be valid numbers (1-65535), comma separated.' }));
+      }
       await api.patch(`/api/v1/servers/${server.id}`, {
         name, description, memory_mb: memMB, memory_min_mb: memMinMB, env,
+        ports: parsedPorts,
         network: network.trim(), backup_interval_min: parseInt(backupInterval, 10) || 0,
         backup_keep: parseInt(backupKeep, 10) || 0, backup_world_only: backupWorldOnly,
       });
@@ -1479,6 +1489,9 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
               <Input type="number" value={memoryMin} onChange={(e) => setMemoryMin(e.target.value)} min={0} max={65536} placeholder="0" />
             </Field>
           </div>
+          <Field label={t('settingsTab.ports', { defaultValue: 'Ports' })} hint={t('settingsTab.portsHint', { defaultValue: 'Comma separated (e.g. 25565). Takes effect after restart.' })}>
+            <Input value={ports} onChange={(e) => setPorts(e.target.value)} placeholder="25565" />
+          </Field>
           <SaveRow busy={busy} msg={msg} />
         </div>
       </Card>

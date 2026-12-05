@@ -195,32 +195,28 @@ func (a *Agent) jobStart(ctx context.Context, job *agentprotocol.Job) (string, e
 
 	a.reportStatus(spec.ID, "starting", "")
 
-	// Ensure container exists.
-	exists := false
-	if h, err := a.driver.Inspect(ctx, name); err == nil {
-		exists = true
-		_ = h
+	// If a container already exists, remove it so we recreate with the latest
+	// spec (ports/env/resources/image/command may have changed in the panel).
+	// The server must be stopped at this point; the running case was handled above.
+	if _, err := a.driver.Inspect(ctx, name); err == nil {
+		_ = a.driver.Stop(ctx, name, 10*time.Second)
+		if err := a.driver.Remove(ctx, name); err != nil {
+			a.reportStatus(spec.ID, "error", "")
+			return "", fmt.Errorf("remove old container: %w", err)
+		}
 	}
-	if !exists {
-		cs := containerSpec(spec, dir)
-		if _, err := a.driver.Create(ctx, cs); err != nil {
-			a.reportStatus(spec.ID, "error", "")
-			return "", fmt.Errorf("create container: %w", err)
-		}
-		if err := a.driver.Start(ctx, name); err != nil {
-			a.reportStatus(spec.ID, "error", "")
-			return "", fmt.Errorf("start container: %w", err)
-		}
-		a.putRuntime(spec.ID, &serverRuntime{Spec: spec, Container: name})
-		a.startLogStream(spec.ID, name)
-	} else {
-		if err := a.driver.Start(ctx, name); err != nil {
-			a.reportStatus(spec.ID, "error", "")
-			return "", fmt.Errorf("start container: %w", err)
-		}
-		a.putRuntime(spec.ID, &serverRuntime{Spec: spec, Container: name})
-		a.startLogStream(spec.ID, name)
+
+	cs := containerSpec(spec, dir)
+	if _, err := a.driver.Create(ctx, cs); err != nil {
+		a.reportStatus(spec.ID, "error", "")
+		return "", fmt.Errorf("create container: %w", err)
 	}
+	if err := a.driver.Start(ctx, name); err != nil {
+		a.reportStatus(spec.ID, "error", "")
+		return "", fmt.Errorf("start container: %w", err)
+	}
+	a.putRuntime(spec.ID, &serverRuntime{Spec: spec, Container: name})
+	a.startLogStream(spec.ID, name)
 
 	// Confirm running state.
 	time.Sleep(500 * time.Millisecond)

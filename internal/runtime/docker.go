@@ -113,6 +113,7 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 	args := []string{"create", "--name", spec.Name,
 		"--label", "managed-by=nex",
 		"--label", "nex-server-id=" + spec.ServerID,
+		"--label", "nex-ports=" + portsLabel(spec.Ports),
 		"--restart", "unless-stopped",
 		// -i keeps stdin open so console commands via `docker attach` reach
 		// the server process; without it stdin is /dev/null and commands
@@ -288,6 +289,18 @@ func (d *dockerDriver) Stdin(ctx context.Context, name string) (io.WriteCloser, 
 	// with stdin open. We keep one attach process per container managed by the
 	// agent's console manager (see agent/console.go).
 	return newAttachStdin(ctx, d.bin, name)
+}
+
+func portsLabel(ports map[int]int) string {
+	if len(ports) == 0 {
+		return ""
+	}
+	pairs := make([]string, 0, len(ports))
+	for hp, cp := range ports {
+		pairs = append(pairs, fmt.Sprintf("%d:%d", hp, cp))
+	}
+	sort.Strings(pairs)
+	return strings.Join(pairs, ",")
 }
 
 // ContainerName derives the docker container name for a server.
