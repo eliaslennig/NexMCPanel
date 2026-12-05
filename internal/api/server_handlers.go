@@ -227,9 +227,18 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "memory_min_mb must be >= 128 when set")
 		return
 	}
+	// CPU scales with allocated RAM (~1 core per 4 GiB, min 1 core) unless
+	// the caller picked a value explicitly; never below the template
+	// default, and capped by the node's core count below.
 	cpu := req.CPUPercent
 	if cpu <= 0 {
 		cpu = defCPU
+		if scaled := (memoryMB+4095)/4096*100; scaled > cpu {
+			cpu = scaled
+		}
+		if cpu < 100 {
+			cpu = 100
+		}
 	}
 	if cpu < 10 || cpu > 1600 {
 		WriteError(w, http.StatusBadRequest, "cpu_percent must be 10-1600")
@@ -250,11 +259,16 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var nodeOwnerID *string
+	var nodeCores int
 	err = d.pool.QueryRow(r.Context(),
-		`SELECT owner_id::text FROM nodes WHERE id=$1`, req.NodeID).Scan(&nodeOwnerID)
+		`SELECT owner_id::text, COALESCE(cpu_cores,0) FROM nodes WHERE id=$1`, req.NodeID).
+		Scan(&nodeOwnerID, &nodeCores)
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, "node not found")
 		return
+	}
+	if nodeCores > 0 && cpu > nodeCores*100 {
+		cpu = nodeCores * 100
 	}
 	if nodeOwnerID != nil && *nodeOwnerID != "" && *nodeOwnerID != p.UserID && !p.IsAdmin {
 		WriteError(w, http.StatusForbidden, "node belongs to a different user")
