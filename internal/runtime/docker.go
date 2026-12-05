@@ -101,6 +101,10 @@ func (d *dockerDriver) Create(ctx context.Context, spec *Spec) (*Handle, error) 
 	args := []string{"create", "--name", spec.Name,
 		"--label", "managed-by=nex",
 		"--restart", "unless-stopped",
+		// -i keeps stdin open so console commands via `docker attach` reach
+		// the server process; without it stdin is /dev/null and commands
+		// silently disappear.
+		"-i",
 		"--memory", fmt.Sprintf("%dm", spec.MemoryMB),
 	}
 	if spec.MemoryMinMB > 0 {
