@@ -85,6 +85,29 @@ func (d *deps) loadServer(ctx context.Context, id string) (*serverView, error) {
 	return s, err
 }
 
+// checkNodeMemoryCapacity ensures that adding extraMB to a node's allocated
+// server memory stays within the RAM the node last reported via heartbeat.
+// Nodes that have not reported memory yet (0) are not limited.
+func (d *deps) checkNodeMemoryCapacity(ctx context.Context, nodeID string, extraMB int) error {
+	var nodeMemBytes, allocatedMB int64
+	err := d.pool.QueryRow(ctx,
+		`SELECT COALESCE(n.memory_bytes,0),
+			(SELECT COALESCE(SUM(s.memory_mb),0) FROM servers s WHERE s.node_id=n.id)
+		 FROM nodes n WHERE n.id=$1::uuid`, nodeID).Scan(&nodeMemBytes, &allocatedMB)
+	if err != nil {
+		return fmt.Errorf("failed to check node capacity")
+	}
+	if nodeMemBytes <= 0 {
+		return nil
+	}
+	nodeMB := nodeMemBytes / (1024 * 1024)
+	if allocatedMB+int64(extraMB) > nodeMB {
+		return fmt.Errorf("node has %d MB RAM; %d MB already allocated by servers, cannot add %d MB",
+			nodeMB, allocatedMB, extraMB)
+	}
+	return nil
+}
+
 // ---- CRUD ------------------------------------------------------------------
 
 func (d *deps) handleListServers(w http.ResponseWriter, r *http.Request) {
@@ -235,6 +258,10 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	if nodeOwnerID != nil && *nodeOwnerID != "" && *nodeOwnerID != p.UserID && !p.IsAdmin {
 		WriteError(w, http.StatusForbidden, "node belongs to a different user")
+		return
+	}
+	if err := d.checkNodeMemoryCapacity(r.Context(), req.NodeID, memoryMB); err != nil {
+		WriteError(w, http.StatusConflict, err.Error())
 		return
 	}
 
@@ -412,6 +439,14 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 		if *req.MemoryMB < 128 || *req.MemoryMB > 65536 {
 			WriteError(w, http.StatusBadRequest, "memory_mb must be 128-65536")
 			return
+		}
+		// Only increases consume extra capacity; the server's own current
+		// allocation is already counted in the node's sum.
+		if extra := *req.MemoryMB - s.MemoryMB; extra > 0 {
+			if err := d.checkNodeMemoryCapacity(r.Context(), s.NodeID, extra); err != nil {
+				WriteError(w, http.StatusConflict, err.Error())
+				return
+			}
 		}
 		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET memory_mb=$2, updated_at=now() WHERE id=$1`, s.ID, *req.MemoryMB)
 	}
