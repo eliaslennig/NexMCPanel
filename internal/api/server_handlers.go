@@ -814,7 +814,14 @@ func (d *deps) handleFileOp(w http.ResponseWriter, r *http.Request, op string) {
 		NewPath string `json:"new_path"` // rename target
 	}
 	if r.Method == http.MethodPut || r.Method == http.MethodPost {
-		_ = DecodeJSON(r, &body)
+		// File writes carry base64 payloads far beyond DecodeJSON's 1 MiB
+		// cap; decode with a dedicated limit and surface errors instead of
+		// silently writing an empty file.
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<20))
+		if err := dec.Decode(&body); err != nil {
+			WriteError(w, http.StatusBadRequest, "invalid request body: "+err.Error())
+			return
+		}
 		req.Content = body.Content
 		req.NewPath = body.NewPath
 	}
