@@ -1513,9 +1513,9 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           <Input value={network} onChange={(e) => setNetwork(e.target.value)} placeholder={t('settingsTab.networkPlaceholder')} />
         </Field>
         <div className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-xs text-[var(--color-muted)]">
-          <p className="font-medium text-[var(--color-text)]">Hinweis (Docker/Velocity)</p>
-          <p className="mt-1">Wenn ein Server (z. B. Velocity) einen anderen Server im Docker-Container erreichen soll, funktioniert <code>127.0.0.1</code> nicht container-übergreifend. Nutze stattdessen die Docker-Gateway-IP des Hosts (oft <code>172.17.0.1</code>) oder eine gemeinsame Docker-Network-Adresse.</p>
-          <p className="mt-2">Gateway-IP herausfinden:</p>
+          <p className="font-medium text-[var(--color-text)]">{t('settingsTab.dockerNetTitle')}</p>
+          <p className="mt-1">{t('settingsTab.dockerNetBody')}</p>
+          <p className="mt-2">{t('settingsTab.dockerNetCmdLabel')}</p>
           <pre className="mt-1 overflow-x-auto rounded bg-black/20 p-2 text-[11px] text-[var(--color-text)]"><code>docker inspect &lt;container-name&gt; --format '&#123;&#123;.NetworkSettings.Gateway&#125;&#125;'</code></pre>
         </div>
         <SaveRow busy={busy} msg={msg} />
