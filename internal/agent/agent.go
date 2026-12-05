@@ -257,6 +257,13 @@ func (a *Agent) collectServerStats() []agentprotocol.ServerStat {
 		st := agentprotocol.ServerStat{ServerID: id, ContainerID: rt.Container, Status: "unknown"}
 		if h, err := a.driver.Inspect(context.Background(), rt.Container); err == nil {
 			st.Status = h.Status
+			if h.Status == "running" {
+				if cs, err := a.driver.Stats(context.Background(), rt.Container); err == nil {
+					st.CPUPercent = cs.CPUPercent
+					st.MemoryUsed = cs.MemoryUsed
+					st.MemoryBytes = cs.MemoryLimit
+				}
+			}
 		}
 		// Disk usage is sampled at most once a minute per server; walking a
 		// large world directory every heartbeat would be wasteful.

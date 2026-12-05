@@ -8,6 +8,7 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -62,6 +63,16 @@ type Driver interface {
 	// closed by the caller when finished; implementations may return a no-op
 	// closer if unsupported.
 	Stdin(ctx context.Context, name string) (io.WriteCloser, error)
+	// Stats returns a point-in-time CPU/memory reading for a running
+	// container. It should only be called for running containers.
+	Stats(ctx context.Context, name string) (*ContainerStats, error)
+}
+
+// ContainerStats is a point-in-time resource reading for one container.
+type ContainerStats struct {
+	CPUPercent  float64 // percent of one core (docker's CPUPerc)
+	MemoryUsed  int64   // bytes currently used
+	MemoryLimit int64   // bytes the container may use
 }
 
 // dockerDriver implements Driver via the docker CLI.
@@ -207,6 +218,69 @@ func (d *dockerDriver) Logs(ctx context.Context, name string, stdout, stderr io.
 	cmd.Stdout = stdout
 	cmd.Stderr = stderr
 	return cmd.Run()
+}
+
+func (d *dockerDriver) Stats(ctx context.Context, name string) (*ContainerStats, error) {
+	out, err := d.run(ctx, "stats", "--no-stream", "--format", "{{json .}}", name)
+	if err != nil {
+		return nil, err
+	}
+	var raw struct {
+		CPUPerc  string `json:"CPUPerc"`
+		MemUsage string `json:"MemUsage"`
+	}
+	if err := json.Unmarshal([]byte(out), &raw); err != nil {
+		return nil, fmt.Errorf("docker stats: %w", err)
+	}
+	st := &ContainerStats{}
+	st.CPUPercent, _ = strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(raw.CPUPerc), "%"), 64)
+	parts := strings.SplitN(raw.MemUsage, "/", 2)
+	if len(parts) == 2 {
+		st.MemoryUsed = parseDockerSize(parts[0])
+		st.MemoryLimit = parseDockerSize(parts[1])
+	}
+	return st, nil
+}
+
+// parseDockerSize parses docker's human-readable sizes ("512B", "912KiB",
+// "120.4MiB", "3.8GiB") into bytes.
+func parseDockerSize(s string) int64 {
+	s = strings.TrimSpace(s)
+	i := 0
+	for i < len(s) && (s[i] >= '0' && s[i] <= '9' || s[i] == '.') {
+		i++
+	}
+	if i == 0 {
+		return 0
+	}
+	f, err := strconv.ParseFloat(s[:i], 64)
+	if err != nil {
+		return 0
+	}
+	var mult float64 = 1
+	switch u := s[i:]; {
+	case strings.HasPrefix(u, "KiB"):
+		mult = 1 << 10
+	case strings.HasPrefix(u, "MiB"):
+		mult = 1 << 20
+	case strings.HasPrefix(u, "GiB"):
+		mult = 1 << 30
+	case strings.HasPrefix(u, "TiB"):
+		mult = 1 << 40
+	case strings.HasPrefix(u, "PiB"):
+		mult = 1 << 50
+	case strings.HasPrefix(u, "EiB"):
+		mult = 1 << 60
+	case strings.HasPrefix(u, "kB"), strings.HasPrefix(u, "KB"):
+		mult = 1e3
+	case strings.HasPrefix(u, "MB"):
+		mult = 1e6
+	case strings.HasPrefix(u, "GB"):
+		mult = 1e9
+	case strings.HasPrefix(u, "TB"):
+		mult = 1e12
+	}
+	return int64(f * mult)
 }
 
 func (d *dockerDriver) Stdin(ctx context.Context, name string) (io.WriteCloser, error) {
