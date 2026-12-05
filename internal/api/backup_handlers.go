@@ -2,8 +2,13 @@ package api
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/eliaslennig/NexMCPanel/internal/audit"
@@ -169,6 +174,87 @@ func (d *deps) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"backup.restore", "backup", b.ID, map[string]any{"server": s.ID, "job": job.ID})
 	WriteJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"job_id": job.ID}})
+}
+
+// handleDownloadBackup streams a ready backup archive from its node to the
+// client in chunks (backups can far exceed the single-read size cap).
+func (d *deps) handleDownloadBackup(w http.ResponseWriter, r *http.Request) {
+	b, s, ok := d.backupByID(w, r, "backups")
+	if !ok {
+		return
+	}
+	if b.Status != "ready" || b.StorageRef == "" {
+		WriteError(w, http.StatusConflict, "backup is not downloadable (status: "+b.Status+")")
+		return
+	}
+	if s.NodeID == "" || !d.hub.IsOnline(s.NodeID) {
+		WriteError(w, http.StatusConflict, "node agent is not connected")
+		return
+	}
+	dir, base := filepath.Split(strings.TrimSuffix(b.StorageRef, "/"))
+	dir = strings.TrimSuffix(dir, "/")
+	if dir == "" || base == "" || strings.Contains(base, "/") {
+		WriteError(w, http.StatusConflict, "backup storage reference is invalid")
+		return
+	}
+
+	fsReq := func(op string, offset, size int64) (*agentprotocol.FSResult, error) {
+		return d.hub.FSRequest(r.Context(), s.NodeID, &agentprotocol.FSRequest{
+			ID: fmt.Sprintf("fs-%d", time.Now().UnixNano()), ServerID: s.ID,
+			Op: op, Path: base, Dir: dir, Offset: offset, Size: size,
+		}, 60*time.Second)
+	}
+
+	st, err := fsReq("stat", 0, 0)
+	if err != nil || !st.OK {
+		msg := "file operation failed"
+		if err != nil {
+			msg = err.Error()
+		} else if st.Error != "" {
+			msg = st.Error
+		}
+		WriteError(w, http.StatusBadGateway, msg)
+		return
+	}
+	total := st.Size
+
+	name := b.Name
+	if name == "" {
+		name = "backup"
+	}
+	var sb strings.Builder
+	for _, c := range name {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '.' || c == '_' || c == '-' {
+			sb.WriteRune(c)
+		} else {
+			sb.WriteByte('-')
+		}
+	}
+	fname := sb.String() + ".tar.gz"
+
+	w.Header().Set("Content-Type", "application/gzip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", fname))
+	w.Header().Set("Content-Length", strconv.FormatInt(total, 10))
+	w.WriteHeader(http.StatusOK)
+
+	const chunk = 4 << 20 // 4 MiB per agent round-trip
+	for offset := int64(0); offset < total; {
+		res, err := fsReq("read", offset, chunk)
+		if err != nil {
+			return // client sees truncated stream; headers already sent
+		}
+		if !res.OK {
+			return
+		}
+		data, err := base64.StdEncoding.DecodeString(res.Content)
+		if err != nil || len(data) == 0 {
+			return
+		}
+		if _, err := w.Write(data); err != nil {
+			return
+		}
+		offset += int64(len(data))
+	}
 }
 
 // enqueueServerJobWithBackup enqueues a job whose agent params include the

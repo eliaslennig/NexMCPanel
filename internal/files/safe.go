@@ -6,6 +6,7 @@ package files
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -117,6 +118,46 @@ func ReadFile(root, rel string) ([]byte, error) {
 		return nil, fmt.Errorf("file exceeds %d byte limit", MaxFileSize)
 	}
 	return os.ReadFile(p)
+}
+
+// MaxChunkSize caps a single ranged read (used for backup downloads).
+const MaxChunkSize = 8 << 20 // 8 MiB
+
+// ReadFileChunk reads up to size bytes of rel starting at offset. size <= 0
+// or > MaxChunkSize reads a full chunk. Returns fewer bytes at EOF.
+func ReadFileChunk(root, rel string, offset, size int64) ([]byte, error) {
+	p, err := ResolveExisting(root, rel)
+	if err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(p)
+	if err != nil {
+		return nil, err
+	}
+	if info.IsDir() {
+		return nil, errors.New("path is a directory")
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= info.Size() {
+		return []byte{}, nil
+	}
+	if size <= 0 || size > MaxChunkSize {
+		size = MaxChunkSize
+	}
+	if remaining := info.Size() - offset; size > remaining {
+		size = remaining
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if _, err := f.Seek(offset, io.SeekStart); err != nil {
+		return nil, err
+	}
+	return io.ReadAll(io.LimitReader(f, size))
 }
 
 // WriteFile writes data to rel, creating parent directories. Existing

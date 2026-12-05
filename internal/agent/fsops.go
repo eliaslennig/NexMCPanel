@@ -55,7 +55,14 @@ func (a *Agent) handleFSRequest(ctx context.Context, req *agentprotocol.FSReques
 			res.Entries = append(res.Entries, fe)
 		}
 	case "read":
-		data, err := files.ReadFile(root, req.Path)
+		var data []byte
+		var err error
+		if req.Offset != 0 || req.Size != 0 {
+			// Ranged read for large-file downloads (e.g. backup archives).
+			data, err = files.ReadFileChunk(root, req.Path, req.Offset, req.Size)
+		} else {
+			data, err = files.ReadFile(root, req.Path)
+		}
 		if err != nil {
 			res.Error = err.Error()
 			break

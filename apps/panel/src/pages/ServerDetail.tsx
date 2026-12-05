@@ -1377,7 +1377,13 @@ function BackupsTab({ server }: { server: Server }) {
                 <td className="td">
                   <div className="flex justify-end gap-1">
                     {b.status === 'ready' && (
-                      <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => setConfirmBk({ action: 'restore', b })}>{t('detail.restore')}</Button>
+                      <>
+                        <Button variant="ghost" className="btn-sm" title={t('common.download')}
+                          onClick={() => window.open(`/api/v1/backups/${b.id}/download`, '_blank')}>
+                          <IconDownload width={13} height={13} />
+                        </Button>
+                        <Button variant="ghost" className="btn-sm" disabled={!!busy} onClick={() => setConfirmBk({ action: 'restore', b })}>{t('detail.restore')}</Button>
+                      </>
                     )}
                     <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => setConfirmBk({ action: 'delete', b })}><IconTrash width={13} height={13} /></Button>
                   </div>

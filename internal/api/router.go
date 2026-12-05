@@ -165,6 +165,7 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			r.Post("/servers/{id}/backups", d.handleCreateBackup)
 			r.Post("/backups/{backupId}/restore", d.handleRestoreBackup)
 			r.Delete("/backups/{backupId}", d.handleDeleteBackup)
+			r.Get("/backups/{backupId}/download", d.handleDownloadBackup)
 
 			// Jobs
 			r.Get("/jobs", d.handleListJobs)
