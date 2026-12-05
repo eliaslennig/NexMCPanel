@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # NexMCPanel one-shot installer for Debian/Ubuntu.
 #
-# Installs PostgreSQL, nex-api, nex-scheduler and nex-agent, registers the
+# Installs PostgreSQL, nex-api (with embedded job scheduler) and nex-agent,
+# registers the
 # first admin account and automatically enrolls this machine as a node.
 #
 # Usage:
@@ -167,7 +168,6 @@ install_bin() { # name
   rm -f "/tmp/$name"
 }
 install_bin nex-api
-install_bin nex-scheduler
 install_bin nex-cli
 [ "$SKIP_NODE" = "1" ] || install_bin nex-agent
 
@@ -222,30 +222,14 @@ ReadWritePaths=/var/lib/nex
 WantedBy=multi-user.target
 EOF
 
-cat > /etc/systemd/system/nex-scheduler.service <<'EOF'
-[Unit]
-Description=NexMCPanel job scheduler
-After=network-online.target nex-api.service postgresql.service
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=nex
-Group=nex
-EnvironmentFile=/etc/nex/api.env
-ExecStart=/usr/local/bin/nex-scheduler
-Restart=always
-RestartSec=5
-NoNewPrivileges=true
-ProtectSystem=full
-ProtectHome=true
-
-[Install]
-WantedBy=multi-user.target
-EOF
+# The job dispatcher runs embedded in nex-api: it must share the process's
+# agent WebSocket hub, so a standalone nex-scheduler can never see agents.
+# Remove a stale unit from older installs.
+systemctl disable --now nex-scheduler >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/nex-scheduler.service /usr/local/bin/nex-scheduler
 
 systemctl daemon-reload
-systemctl enable --now nex-api nex-scheduler
+systemctl enable --now nex-api
 
 # ---------- panel web server (caddy) ----------------------------------------
 if [ -n "$PANEL_SRC" ] && [ "$SKIP_CADDY" != "1" ]; then

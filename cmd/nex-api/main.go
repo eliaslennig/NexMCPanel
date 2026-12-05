@@ -24,7 +24,11 @@ import (
 
 func main() {
 	var (
-		withScheduler = flag.Bool("scheduler", envOr("NEX_EMBED_SCHEDULER", "") == "1", "run job dispatcher in-process (dev convenience; use nex-scheduler in production)")
+		// The dispatcher must share this process's agent hub: agent WebSocket
+		// connections live here, so a separate nex-scheduler process would see
+		// every node as offline and never dispatch jobs. On by default;
+		// disable with -scheduler=false or NEX_EMBED_SCHEDULER=0.
+		withScheduler = flag.Bool("scheduler", envOr("NEX_EMBED_SCHEDULER", "1") != "0", "run the job dispatcher in-process (required: it shares the agent connection hub)")
 	)
 	flag.Parse()
 
