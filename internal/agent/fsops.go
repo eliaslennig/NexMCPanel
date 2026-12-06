@@ -47,6 +47,9 @@ func (a *Agent) handleFSRequest(ctx context.Context, req *agentprotocol.FSReques
 			break
 		}
 		res.OK = true
+		// Always emit a JSON array — a nil slice serializes to null and
+		// crashes panel code that expects entries to be a list.
+		res.Entries = []agentprotocol.FSEntry{}
 		for _, e := range entries {
 			info, ierr := e.Info()
 			fe := agentprotocol.FSEntry{Name: e.Name(), IsDir: e.IsDir()}

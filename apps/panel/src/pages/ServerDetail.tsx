@@ -1160,7 +1160,7 @@ function FilesTab({ server, initialPath = '.', onNavigate }: {
     const t = setTimeout(() => {
       api.get<{ data: { entries: FSEntry[] } }>(
         `/api/v1/servers/${server.id}/files/search?q=${encodeURIComponent(q)}&path=${encodeURIComponent(path === '.' ? '.' : path)}`)
-        .then((r) => setSearchResults(r.data.entries))
+        .then((r) => setSearchResults(r.data.entries ?? []))
         .catch(() => setSearchResults([]))
         .finally(() => setSearching(false));
     }, 300);
@@ -1171,7 +1171,7 @@ function FilesTab({ server, initialPath = '.', onNavigate }: {
     setLoading(true);
     setError('');
     api.get<{ data: { entries: FSEntry[] } }>(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}`)
-      .then((r) => { setEntries(r.data.entries); setPath(p); setSelected(new Set()); setSearchQ(''); setSearchResults(null); onNavigate?.(p); })
+      .then((r) => { setEntries(r.data.entries ?? []); setPath(p); setSelected(new Set()); setSearchQ(''); setSearchResults(null); onNavigate?.(p); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [server.id]);
