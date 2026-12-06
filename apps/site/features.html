@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Features | NexMCPanel</title>
+<meta name="description" content="NexMCPanel features: live console, file manager, Modrinth plugin browser, backups, live stats, multi-node support, permissions and Docker isolation." />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="NexMCPanel logo" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <button class="burger" aria-label="Menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="nav-links">
+      <a href="features.html" class="active">Features</a>
+      <a href="index.html#games">Games</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html">Docs</a>
+      <a class="nav-cta" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="kicker">Features</div>
+    <h1>Built for the people who run the servers</h1>
+    <p>Every feature exists because running a Minecraft community needs it. No billing, no enterprise bloat.</p>
+  </div>
+</header>
+
+<section style="padding-top:20px">
+  <div class="wrap" style="max-width:960px">
+
+    <div class="feat-row reveal" id="console">
+      <div class="feat-text">
+        <div class="feat-num">01 / CONSOLE</div>
+        <h2>Live console that feels like the real thing</h2>
+        <p>Watch your server boot, chat and crash in real time. Minecraft § color codes and ANSI output render properly, commands go straight to stdin, and history is preserved across reconnects.</p>
+        <ul>
+          <li>Error, chat and server log filters</li>
+          <li>Quick commands: say, op, whitelist, save-all</li>
+          <li>Offline-aware: shows "server offline" instead of stale logs</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>[12:04:31] Done (3.2s)! For help, type "help"</div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>&lt;Steve&gt; anyone at spawn?</div>
+        <div class="fv-line"><span class="dot" style="background:var(--warn)"></span>[Server] Steve joined the game</div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span><span style="color:var(--text)">&gt;</span> say Server restarts in 5 minutes</div>
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>[Server] Server restarts in 5 minutes</div>
+      </div>
+    </div>
+
+    <div class="feat-row flip reveal" id="files">
+      <div class="feat-text">
+        <div class="feat-num">02 / FILES</div>
+        <h2>A file manager that doesn't fight you</h2>
+        <p>Browse, edit, upload and download inside the server directory. Drag and drop whole folders for world imports, search recursively through thousands of files, and select multiple entries for batch operations.</p>
+        <ul>
+          <li>Recursive filename search across the whole server</li>
+          <li>Folder upload with parallel workers and progress</li>
+          <li>Multi-select delete, inline text editing, safe path handling</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-metric"><span>world/region/r.0.0.mca</span><span>4.2 MB</span></div>
+        <div class="fv-metric"><span>plugins/LuckPerms.jar</span><span>7.8 MB</span></div>
+        <div class="fv-metric"><span>plugins/</span><span style="color:var(--accent-bright)">8 items</span></div>
+        <div class="fv-line" style="margin-top:6px"><span class="dot" style="background:var(--ok)"></span>Upload complete: 42/42 files</div>
+      </div>
+    </div>
+
+    <div class="feat-row reveal" id="plugins">
+      <div class="feat-text">
+        <div class="feat-num">03 / PLUGINS</div>
+        <h2>Plugin browser powered by Modrinth</h2>
+        <p>Search Modrinth without leaving the panel, install plugins with one click and see exactly what's on your server. Update detection tells you when a newer version exists.</p>
+        <ul>
+          <li>Live Modrinth search with version/game filtering</li>
+          <li>Installed-plugin list read straight from plugins/</li>
+          <li>Works for Paper, Spigot, Fabric and friends</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>LuckPerms <span style="margin-left:auto;color:var(--faint)">v5.4.141</span></div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>ViaVersion <span style="margin-left:auto;color:var(--ok)">latest</span></div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>WorldEdit <span style="margin-left:auto;color:var(--warn)">update available</span></div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>Vault <span style="margin-left:auto;color:var(--faint)">v1.7.3</span></div>
+      </div>
+    </div>
+
+    <div class="feat-row flip reveal" id="backups">
+      <div class="feat-text">
+        <div class="feat-num">04 / BACKUPS</div>
+        <h2>Snapshots you can actually trust</h2>
+        <p>Real .tar.gz archives with SHA-256 checksums, created and restored through the panel. Schedule them, keep the last N, or back up world folders only.</p>
+        <ul>
+          <li>Manual and scheduled backups (interval configurable)</li>
+          <li>World-only mode for fast world snapshots</li>
+          <li>Checksum verification on restore</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-metric"><span>backup-2026-12-06.tar.gz</span><span style="color:var(--ok)">verified</span></div>
+        <div class="fv-metric"><span>world-only snapshot</span><span>1.9 GB</span></div>
+        <div class="fv-metric"><span>retention</span><span>keep last 7</span></div>
+        <div class="fv-line" style="margin-top:6px"><span class="dot" style="background:var(--ok)"></span>Next scheduled run: in 6h 12m</div>
+      </div>
+    </div>
+
+    <div class="feat-row reveal" id="stats">
+      <div class="feat-text">
+        <div class="feat-num">05 / STATS</div>
+        <h2>Know what your servers are doing</h2>
+        <p>Live CPU, RAM and disk per server with history sparklines, plus node-level metrics. The agent samples real container stats, not guesses.</p>
+        <ul>
+          <li>CPU as percent of the whole node, not per-core confusion</li>
+          <li>RAM and disk usage polled every few seconds</li>
+          <li>History sparklines for spotting trends and leaks</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-metric"><span>CPU</span><span>6.3%</span></div>
+        <div class="fv-bar"><i style="width:6%"></i></div>
+        <div class="fv-metric" style="margin-top:8px"><span>RAM</span><span>20.4 / 24 GB</span></div>
+        <div class="fv-bar"><i style="width:85%;background:linear-gradient(90deg,#7a4b12,var(--warn))"></i></div>
+        <div class="fv-metric" style="margin-top:8px"><span>Disk</span><span>31.2 GB</span></div>
+        <div class="fv-bar"><i style="width:34%"></i></div>
+      </div>
+    </div>
+
+    <div class="feat-row flip reveal" id="nodes">
+      <div class="feat-text">
+        <div class="feat-num">06 / NODES</div>
+        <h2>One panel, every machine you own</h2>
+        <p>Add VPS, dedicated servers or home machines as nodes. Agents connect outbound over WebSocket, so nodes behind NAT work without port forwarding.</p>
+        <ul>
+          <li>One-click node enrollment with ready-made install script</li>
+          <li>RAM overcommit protection per node</li>
+          <li>CPU auto-scales with allocated RAM on server creation</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>node-fra-01 &middot; online &middot; 48 GB RAM</div>
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>home-lab &middot; online &middot; 64 GB RAM</div>
+        <div class="fv-line"><span class="dot" style="background:var(--faint)"></span>node-nyc-02 &middot; offline &middot; 32 GB RAM</div>
+        <div class="fv-line" style="margin-top:6px"><span class="dot" style="background:var(--accent)"></span>3 servers running across 2 nodes</div>
+      </div>
+    </div>
+
+    <div class="feat-row reveal" id="users">
+      <div class="feat-text">
+        <div class="feat-num">07 / ACCESS</div>
+        <h2>Share servers without sharing everything</h2>
+        <p>Admins control the platform. Regular users only see the servers you assign them, with per-server roles from read-only viewer to full member.</p>
+        <ul>
+          <li>Per-server roles: viewer, member, custom permissions</li>
+          <li>Server creation is admin-only</li>
+          <li>No public registration; admins create every account</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>admin &middot; full access</div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>lena &middot; CityBuild: member</div>
+        <div class="fv-line"><span class="dot" style="background:var(--accent)"></span>max &middot; CityBuild: viewer</div>
+        <div class="fv-line"><span class="dot" style="background:var(--faint)"></span>guest42 &middot; no server access</div>
+      </div>
+    </div>
+
+    <div class="feat-row flip reveal" id="isolation">
+      <div class="feat-text">
+        <div class="feat-num">08 / ISOLATION</div>
+        <h2>Every server in its own container</h2>
+        <p>Game servers run as unprivileged Docker containers with CPU and RAM limits. One crashed or exploited server can't take down the node.</p>
+        <ul>
+          <li>Per-server CPU and memory caps enforced by Docker</li>
+          <li>Resource limits match what you allocate in the panel</li>
+          <li>Node agent manages containers through the Docker socket</li>
+        </ul>
+      </div>
+      <div class="feat-visual">
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>nex-81b3ba64 &middot; running &middot; 2 GB / 100% CPU</div>
+        <div class="fv-line"><span class="dot" style="background:var(--ok)"></span>nex-36495f72 &middot; running &middot; 20 GB / 500% CPU</div>
+        <div class="fv-line"><span class="dot" style="background:var(--faint)"></span>nex-test-lobby &middot; stopped</div>
+        <div class="fv-line" style="margin-top:6px"><span class="dot" style="background:var(--accent)"></span>unprivileged &middot; read-only rootfs &middot; no caps</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="cta-band alt">
+  <div class="wrap">
+    <div class="cta-card reveal">
+      <h2>Ready to run it?</h2>
+      <p>One command installs the whole stack on Debian or Ubuntu.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="install.html">Install guide</a>
+        <a class="btn btn-ghost" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="" style="width:20px;height:20px;border-radius:5px" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <span class="foot-copy">Open source &middot; Built with Go &amp; React</span>
+    <div class="foot-links">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

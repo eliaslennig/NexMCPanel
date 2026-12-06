@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Updating | NexMCPanel Docs</title>
+<meta name="description" content="How to update NexMCPanel: re-run the installer, update single components, database migrations." />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="NexMCPanel logo" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <button class="burger" aria-label="Menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="nav-links">
+      <a href="features.html">Features</a>
+      <a href="index.html#games">Games</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html" class="active">Docs</a>
+      <a class="nav-cta" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="kicker">Docs</div>
+    <h1>Updating</h1>
+    <p>Keep the panel current without losing data.</p>
+  </div>
+</header>
+
+<section style="padding-top:20px">
+  <div class="wrap docs-grid">
+    <aside class="docs-nav">
+      <a href="docs.html">All docs</a>
+      <a href="install.html">Install</a>
+      <a href="nodes.html">Adding nodes</a>
+      <a href="users.html">Users &amp; permissions</a>
+      <a href="backups.html">Backups</a>
+      <a href="updating.html">Updating</a>
+      <a href="troubleshooting.html">Troubleshooting</a>
+      <a href="development.html">Development</a>
+    </aside>
+
+    <div class="doc">
+      <h2>Full update</h2>
+      <p>Re-run the installer. It upgrades the binaries in place and keeps your database, configuration and all running servers:</p>
+      <pre><code>curl -fsSL https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh | sudo bash</code></pre>
+      <p>Pin a specific release with <code>NEX_VERSION=vX.Y.Z</code> or <code>--version</code>.</p>
+
+      <h2>Single component</h2>
+      <p>Update just the API (same pattern works for <code>nex-agent</code>, <code>nex-cli</code>):</p>
+      <pre><code>systemctl stop nex-api
+curl -fsSL -o /usr/local/bin/nex-api \
+  https://github.com/eliaslennig/NexMCPanel/releases/latest/download/nex-api
+chmod +x /usr/local/bin/nex-api
+systemctl start nex-api</code></pre>
+
+      <h2>Panel frontend</h2>
+      <p>The panel is a static build served by Caddy from <code>/opt/nex/panel</code>. To update it, extract the <code>panel/</code> directory from the release tarball and swap it in:</p>
+      <pre><code>cd /tmp && curl -fsSL -o nex.tar.gz \
+  https://github.com/eliaslennig/NexMCPanel/releases/latest/download/nex-v0.1.0.tar.gz \
+  && tar xzf nex.tar.gz panel \
+  && rm -rf /opt/nex/panel.old && mv /opt/nex/panel /opt/nex/panel.old \
+  && mv panel /opt/nex/panel</code></pre>
+      <p>Hard-refresh the browser afterwards (Ctrl+F5).</p>
+
+      <h2>Database migrations</h2>
+      <p>Migrations are embedded in <code>nex-api</code> and run automatically at startup. Always back up important servers before major version jumps.</p>
+
+      <h2>Downtime expectations</h2>
+      <ul>
+        <li><code>nex-api</code> restart: panel unreachable for a few seconds; running game servers keep running (agents reconnect).</li>
+        <li><code>nex-agent</code> restart: in-flight jobs retry automatically.</li>
+        <li>Game servers themselves are not restarted by panel updates.</li>
+      </ul>
+
+      <div class="note"><strong>Tip:</strong> check <a href="https://github.com/eliaslennig/NexMCPanel/releases" target="_blank" rel="noopener">GitHub Releases</a> for changelogs before updating.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="" style="width:20px;height:20px;border-radius:5px" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <span class="foot-copy">Open source &middot; Built with Go &amp; React</span>
+    <div class="foot-links">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
