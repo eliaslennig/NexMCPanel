@@ -26,6 +26,10 @@ interface UpdatesStatus {
   auto_update?: AutoUpdateInfo;
 }
 
+// Versions may be stamped with or without a leading "v" depending on the
+// build; normalize so the UI never shows "vv…".
+const fmtVer = (v: string) => `v${v.replace(/^v+/, '')}`;
+
 const COMPONENT_LABELS: Record<string, string> = {
   'nex-api': 'API',
   'nex-agent': 'Node Agent',
@@ -110,12 +114,12 @@ export default function Updates() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-xs uppercase tracking-wide text-[var(--color-faint)]">{t('updates.installed')}</div>
-              <div className="mono mt-0.5 text-lg font-semibold">v{status.current_version}</div>
+              <div className="mono mt-0.5 text-lg font-semibold">{fmtVer(status.current_version)}</div>
             </div>
             <div className="text-right">
               <div className="text-xs uppercase tracking-wide text-[var(--color-faint)]">{t('updates.latest')}</div>
               <div className="mono mt-0.5 text-lg font-semibold">
-                {status.latest_version ? `v${status.latest_version}` : '·'}
+                {status.latest_version ? fmtVer(status.latest_version) : '·'}
               </div>
             </div>
             <div className="flex items-center gap-2">

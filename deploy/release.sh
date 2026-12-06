@@ -17,7 +17,9 @@ cd "$ROOT"
 mkdir -p "$OUT/bin"
 for b in "${BINARIES[@]}"; do
   echo "==> building $b ($VERSION)"
-  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o "$OUT/bin/$b" "./cmd/$b"
+  # Stamp without the leading "v" — the API reports this verbatim and UIs
+  # add the prefix themselves.
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.version=${VERSION#v}" -o "$OUT/bin/$b" "./cmd/$b"
 done
 
 # --- Panel --------------------------------------------------------------------
