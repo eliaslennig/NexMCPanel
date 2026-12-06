@@ -17,37 +17,13 @@ import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import Users from './pages/Users';
 
-// Polls the API version and the served bundle hash; reloads the page when
-// either changes so panel/API updates reach open sessions without a manual
-// refresh. Baselines are captured on first successful check.
+// Hard-reloads the whole page every 3 seconds so open sessions always show
+// the freshest panel/API state without any manual refresh.
 function useAutoReload(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
-    let lastVersion = '';
-    let lastAsset = '';
-    const checkVersion = async () => {
-      try {
-        const r = await api.get<{ data: { version: string } }>('/api/v1/system/version');
-        const v = r.data.version ?? '';
-        if (lastVersion && v && v !== lastVersion) location.reload();
-        if (v) lastVersion = v;
-      } catch { /* API restarting mid-update */ }
-    };
-    const checkAsset = async () => {
-      try {
-        const res = await fetch(`/?ts=${Date.now()}`, { cache: 'no-store' });
-        const html = await res.text();
-        const m = html.match(/assets\/index-[\w-]+\.js/);
-        const a = m ? m[0] : '';
-        if (lastAsset && a && a !== lastAsset) location.reload();
-        if (a) lastAsset = a;
-      } catch { /* offline */ }
-    };
-    void checkVersion();
-    void checkAsset();
-    const t1 = setInterval(checkVersion, 3_000);
-    const t2 = setInterval(checkAsset, 3_000);
-    return () => { clearInterval(t1); clearInterval(t2); };
+    const t = setInterval(() => location.reload(), 3_000);
+    return () => clearInterval(t);
   }, [enabled]);
 }
 
