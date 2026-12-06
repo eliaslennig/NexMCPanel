@@ -28,9 +28,10 @@ fi
 (cd apps/panel && npm run build)
 rm -rf "$OUT/panel"
 cp -r apps/panel/dist "$OUT/panel"
-cp deploy/install.sh "$OUT/install.sh"
-cp deploy/publish.sh "$OUT/publish.sh"
-chmod +x "$OUT/publish.sh"
+# Strip CRLF: scripts must stay LF-clean for direct ./ execution on Linux.
+sed 's/\r$//' deploy/install.sh > "$OUT/install.sh"
+sed 's/\r$//' deploy/publish.sh > "$OUT/publish.sh"
+chmod +x "$OUT/install.sh" "$OUT/publish.sh"
 
 # --- Archives -----------------------------------------------------------------
 tar -czf "$OUT/nex-$VERSION.tar.gz" -C "$OUT" bin panel install.sh publish.sh
