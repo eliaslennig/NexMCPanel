@@ -528,10 +528,28 @@ func (d *deps) handleApplyUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer autoUpdateMu.Unlock()
+	// Gracefully stop host game servers before swapping binaries that
+	// restart services; nex-api restores them via the boot hook, nex-agent
+	// restores inline once it's back (jobs queue until reconnect).
+	needsDrain := component == "nex-agent" || component == "nex-api"
+	if needsDrain {
+		d.drainServersForUpdate()
+	}
 	result, err := d.applyComponent(r.Context(), component, version)
 	if err != nil {
+		if needsDrain {
+			d.restorePendingServers()
+		}
 		WriteError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	switch component {
+	case "nex-agent":
+		d.restorePendingServers()
+	case "nex-api":
+		// API restarts itself; boot hook restores. Safety net below covers
+		// a failed restart.
+		d.schedulePendingRestore(60 * time.Second)
 	}
 	audit.Record(r.Context(), d.pool, r, p.UserID, "system.update", "component", component,
 		map[string]any{"version": version, "result": result})
@@ -548,10 +566,23 @@ func (d *deps) handleRollbackUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	component := PathID(r, "component")
+	needsDrain := component == "nex-agent" || component == "nex-api"
+	if needsDrain {
+		d.drainServersForUpdate()
+	}
 	result, err := d.rollbackComponent(component)
 	if err != nil {
+		if needsDrain {
+			d.restorePendingServers()
+		}
 		WriteError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	switch component {
+	case "nex-agent":
+		d.restorePendingServers()
+	case "nex-api":
+		d.schedulePendingRestore(60 * time.Second)
 	}
 	audit.Record(r.Context(), d.pool, r, p.UserID, "system.rollback", "component", component, nil)
 	WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
@@ -608,6 +639,11 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 		dlURL = fmt.Sprintf("%s/api/v1/agent/download/nex-agent?version=%s", base, version)
 	}
 
+	// Gracefully stop this node's game servers before its agent swaps its
+	// own binary; they are restarted once the agent is back (jobs queue in
+	// the DB while it's down).
+	drained := d.drainNodeServersForUpdate(id)
+
 	payload, _ := json.Marshal(map[string]any{
 		"params": map[string]string{
 			"url":      dlURL,
@@ -624,8 +660,19 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 		MaxAttempts: 3,
 	})
 	if err != nil {
+		if len(drained) > 0 {
+			d.startServers(drained)
+		}
 		WriteError(w, http.StatusInternalServerError, "failed to enqueue update job")
 		return
+	}
+	if len(drained) > 0 {
+		// Give the agent time to download, swap and restart before the
+		// start jobs are dispatched; they queue harmlessly regardless.
+		go func() {
+			time.Sleep(45 * time.Second)
+			d.startServers(drained)
+		}()
 	}
 	audit.Record(r.Context(), d.pool, r, p.UserID, "node.agent_update", "node", id,
 		map[string]any{"version": version})
@@ -913,9 +960,23 @@ func (d *deps) maybeAutoUpdate() {
 		setAutoStatus("manifest fetch failed: "+err.Error(), latest)
 		return
 	}
+	// Gracefully stop game servers on the host before touching binaries;
+	// they are restarted by the boot hook after nex-api comes back (or
+	// inline below if the sequence fails before that).
+	drained := false
+	apiWillRestart := false
+	defer func() {
+		if drained && !apiWillRestart {
+			d.restorePendingServers()
+		}
+	}()
 	for _, id := range []string{"nex-agent", "panel", "nex-api"} {
 		if _, ok := m.Files[id]; !ok {
 			continue
+		}
+		if !drained && (id == "nex-agent" || id == "nex-api") {
+			d.drainServersForUpdate()
+			drained = true
 		}
 		res, err := d.applyComponent(ctx, id, latest)
 		if err != nil {
@@ -924,6 +985,11 @@ func (d *deps) maybeAutoUpdate() {
 			return
 		}
 		slog.Info("auto-update: applied", "component", id, "version", latest, "result", res)
+		if id == "nex-api" {
+			apiWillRestart = true
+			// Safety net in case the restart itself fails.
+			d.schedulePendingRestore(60 * time.Second)
+		}
 		if id != "nex-api" {
 			// Let the restarted unit settle before touching the next one.
 			select {

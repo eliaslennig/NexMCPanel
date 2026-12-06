@@ -34,6 +34,13 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 	// Periodic self-update from the configured release source.
 	d.startAutoUpdater()
 
+	// If the previous run drained game servers for an update and then
+	// restarted nex-api, bring them back up now that we're healthy again.
+	go func() {
+		time.Sleep(5 * time.Second)
+		d.restorePendingServers()
+	}()
+
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
