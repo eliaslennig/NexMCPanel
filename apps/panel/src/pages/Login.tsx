@@ -23,12 +23,12 @@ export function AuthShell({ title, subtitle, children, footer }: {
         <div className="auth-grid pointer-events-none absolute inset-0" />
 
         <div className="relative flex items-center gap-3">
-          <img src={logo} alt="NexMCPanel" className="h-10 w-10 rounded-xl object-contain" />
+          <img src={logo} alt="NexMCPanel" className="auth-logo h-11 w-11 rounded-2xl object-contain" />
           <span className="text-sm font-bold tracking-[0.14em]">NexMCPanel</span>
         </div>
 
         <div className="relative max-w-md">
-          <h1 className="text-4xl font-bold leading-[1.15] tracking-tight xl:text-[2.75rem]">
+          <h1 className="auth-headline text-4xl font-bold leading-[1.15] tracking-tight xl:text-[2.75rem]">
             {t('brand.tagline')}
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[var(--color-muted)]">
@@ -43,7 +43,7 @@ export function AuthShell({ title, subtitle, children, footer }: {
       <div className="auth-form-side relative flex flex-1 items-center justify-center overflow-hidden p-6">
         <div className="auth-orb right-[10%] top-[15%] h-72 w-72 bg-[var(--color-accent)] opacity-[0.12]" />
         <div className="auth-orb bottom-[5%] left-[5%] h-80 w-80 bg-[var(--color-purple)] opacity-[0.1]" />
-        <div className="auth-orb left-1/2 top-1/2 h-64 w-[500px] -translate-x-1/2 -translate-y-1/2 bg-[var(--color-accent)] opacity-[0.05]" />
+        <div className="auth-orb left-[calc(50%-250px)] top-[calc(50%-128px)] h-64 w-[500px] bg-[var(--color-accent)] opacity-[0.05]" />
 
         <div className="fade-in relative w-full max-w-[400px]">
           <div className="mb-8 flex flex-col items-center gap-3.5 lg:hidden">
@@ -54,10 +54,12 @@ export function AuthShell({ title, subtitle, children, footer }: {
             </div>
           </div>
 
-          <div className="auth-card p-7">
-            <h2 className="text-lg font-bold tracking-tight">{title}</h2>
-            <p className="mb-6 mt-1 text-sm text-[var(--color-muted)]">{subtitle}</p>
-            {children}
+          <div className="auth-card-border">
+            <div className="auth-card p-7">
+              <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+              <p className="mb-6 mt-1 text-sm text-[var(--color-muted)]">{subtitle}</p>
+              {children}
+            </div>
           </div>
 
           <p className="mt-6 text-center text-[13px] text-[var(--color-muted)]">{footer}</p>
