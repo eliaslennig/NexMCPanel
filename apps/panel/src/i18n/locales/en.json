@@ -499,7 +499,13 @@
       "stop": "Stop the server"
     },
     "quick": "Quick",
-    "dirEmpty": "This directory is empty"
+    "dirEmpty": "This directory is empty",
+    "dirEmptyHint": "Upload files or create a folder to get started",
+    "serverOffline": "Server is offline",
+    "serverOfflineHint": "The console is only available while the server is running or starting. Start the server to see live output.",
+    "uploadFolder": "Upload folder",
+    "uploadFolderHint": "Upload a whole folder (e.g. a world) with its directory structure",
+    "uploadFolderFailed": "{{count}} file(s) failed to upload"
   },
   "props": {
     "loading": "Loading server.properties…",

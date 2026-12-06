@@ -30,7 +30,7 @@ export default function Activity() {
 
   useEffect(load, []);
   useEffect(() => {
-    const t = setInterval(load, 8000);
+    const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, []);
 

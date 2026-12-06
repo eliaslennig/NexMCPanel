@@ -54,7 +54,7 @@ export default function Dashboard() {
   };
   useEffect(() => {
     load();
-    const t = setInterval(load, 15000);
+    const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, []);
 

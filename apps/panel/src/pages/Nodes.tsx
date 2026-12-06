@@ -40,7 +40,7 @@ export default function Nodes() {
   };
   useEffect(load, []);
   useEffect(() => {
-    const t = setInterval(load, 15000);
+    const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, []);
 
@@ -148,7 +148,7 @@ function NodeCard({ node: n, canManage, onRotate, onRemove }: {
         .catch(() => {});
     };
     poll();
-    const t = setInterval(poll, 15000);
+    const t = setInterval(poll, 5000);
     return () => { dead = true; clearInterval(t); };
   }, [n.id, n.status]);
 

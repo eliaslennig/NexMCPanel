@@ -216,7 +216,7 @@ func (a *Agent) handleMessage(ctx context.Context, data []byte) {
 }
 
 func (a *Agent) heartbeatLoop(ctx context.Context) {
-	t := time.NewTicker(15 * time.Second)
+	t := time.NewTicker(5 * time.Second)
 	defer t.Stop()
 	for {
 		select {

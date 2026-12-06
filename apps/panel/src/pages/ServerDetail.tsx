@@ -63,7 +63,7 @@ export default function ServerDetail() {
   // Subtle background refresh: fast while a job is transitioning, slower
   // otherwise, so status/crashes/uptime stay live without a manual reload.
   useEffect(() => {
-    const ms = server && ['installing', 'starting', 'stopping'].includes(server.status) ? 2000 : 8000;
+    const ms = server && ['installing', 'starting', 'stopping'].includes(server.status) ? 2000 : 3000;
     const t = setInterval(load, ms);
     return () => clearInterval(t);
   }, [server?.status, load]);
@@ -213,7 +213,7 @@ function OverviewTab({ server }: { server: Server }) {
         .catch(() => {});
     };
     poll();
-    const t = setInterval(poll, 3000);
+    const t = setInterval(poll, 2000);
     return () => { dead = true; clearInterval(t); };
   }, [server.id]);
 
@@ -600,6 +600,18 @@ function ConsoleTab({ server }: { server: Server }) {
   };
 
   const stateColor = { connecting: 'warn', open: 'ok', closed: 'muted', error: 'danger' } as const;
+
+  // Server not running: don't replay stale console history — say so instead.
+  if (!['running', 'starting'].includes(server.status)) {
+    return (
+      <Card className="flex h-[640px] flex-col items-center justify-center gap-3 p-8 text-center">
+        <IconStop width={30} height={30} className="text-[var(--color-faint)]" />
+        <div className="text-sm font-semibold">{t('detail.serverOffline')}</div>
+        <div className="max-w-xs text-xs leading-relaxed text-[var(--color-faint)]">{t('detail.serverOfflineHint')}</div>
+        <Badge tone={statusTone(server.status)}>{server.status}</Badge>
+      </Card>
+    );
+  }
 
   return (
     <Card className="flex h-[640px] flex-col overflow-hidden">
@@ -1075,8 +1087,15 @@ function FilesTab({ server }: { server: Server }) {
   const [editContent, setEditContent] = useState('');
   const [newFolder, setNewFolder] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [delFile, setDelFile] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
+
+  // Folder picker needs the non-standard webkitdirectory attribute.
+  useEffect(() => {
+    folderInput.current?.setAttribute('webkitdirectory', '');
+  }, []);
 
   const loadDir = useCallback((p: string) => {
     setLoading(true);
@@ -1152,16 +1171,7 @@ function FilesTab({ server }: { server: Server }) {
     setUploading(true);
     setError('');
     try {
-      const buf = await f.arrayBuffer();
-      let bin = '';
-      const bytes = new Uint8Array(buf);
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      }
-      // bin is already a byte string (char code == byte value); btoa it
-      // directly. The UTF-8 encodeURIComponent trick used for text would
-      // corrupt binary files like plugin jars.
-      const b64 = btoa(bin);
+      const b64 = await fileToB64(f);
       await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, f.name))}`, { content: b64 });
       loadDir(path);
     } catch (err) {
@@ -1170,6 +1180,47 @@ function FilesTab({ server }: { server: Server }) {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = '';
     }
+  };
+
+  const fileToB64 = async (f: File): Promise<string> => {
+    const buf = await f.arrayBuffer();
+    let bin = '';
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  };
+
+  // Folder upload (e.g. a whole world/): preserves the relative paths and
+  // uploads with a few parallel workers. Parent dirs are created server-side.
+  const uploadFolder = async (e: ChangeEvent<HTMLInputElement>) => {
+    const all = Array.from(e.target.files ?? []);
+    if (!all.length) return;
+    setUploading(true);
+    setError('');
+    setUploadProgress({ done: 0, total: all.length });
+    const queue = [...all];
+    let failed = 0;
+    const worker = async () => {
+      while (queue.length) {
+        const f = queue.shift()!;
+        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath?.split('/').slice(1).join('/') || f.name;
+        try {
+          const b64 = await fileToB64(f);
+          await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, rel))}`, { content: b64 });
+        } catch {
+          failed++;
+        }
+        setUploadProgress((p) => p && { ...p, done: p.done + 1 });
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    setUploadProgress(null);
+    setUploading(false);
+    if (folderInput.current) folderInput.current.value = '';
+    loadDir(path);
+    if (failed > 0) setError(t('detail.uploadFolderFailed', { count: failed }));
   };
 
   const download = (name: string) => {
@@ -1218,14 +1269,24 @@ function FilesTab({ server }: { server: Server }) {
             className="w-36" onKeyDown={(e) => e.key === 'Enter' && createFolder()} />
           <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> {t('detail.newFolder')}</Button>
           <Button className="btn-sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
-            <IconUpload width={13} height={13} /> {uploading ? t('common.working') : t('detail.upload')}
+            <IconUpload width={13} height={13} /> {uploadProgress ? `${uploadProgress.done}/${uploadProgress.total}` : uploading ? t('common.working') : t('detail.upload')}
+          </Button>
+          <Button className="btn-sm" onClick={() => folderInput.current?.click()} disabled={uploading} title={t('detail.uploadFolderHint')}>
+            <IconFolder width={13} height={13} /> {t('detail.uploadFolder')}
           </Button>
           <input ref={fileInput} type="file" className="hidden" onChange={uploadFile} />
+          <input ref={folderInput} type="file" className="hidden" onChange={uploadFolder} />
         </div>
       </div>
 
       {error && <div className="px-4 pt-3"><ErrorBox message={error} /></div>}
-      {loading ? <div className="p-6"><Loading /></div> : (
+      {loading ? <div className="p-6"><Loading /></div> : entries.length === 0 ? (
+        <div className="flex flex-col items-center gap-2.5 py-16 text-[var(--color-faint)]">
+          <IconFolder width={30} height={30} />
+          <div className="text-sm font-medium">{t('detail.dirEmpty')}</div>
+          <div className="text-xs">{t('detail.dirEmptyHint')}</div>
+        </div>
+      ) : (
         <table className="w-full text-sm">
           <tbody>
             {[...entries].sort((a, b) => Number(b.is_dir) - Number(a.is_dir) || a.name.localeCompare(b.name)).map((e) => (
@@ -1260,9 +1321,6 @@ function FilesTab({ server }: { server: Server }) {
                 </td>
               </tr>
             ))}
-            {entries.length === 0 && (
-              <tr><td className="px-4 py-10 text-center text-[var(--color-faint)]">{t('detail.dirEmpty')}</td></tr>
-            )}
           </tbody>
         </table>
       )}

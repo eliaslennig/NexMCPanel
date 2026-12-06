@@ -498,7 +498,13 @@
       "stop": "Server stoppen"
     },
     "quick": "Schnell",
-    "dirEmpty": "Dieses Verzeichnis ist leer"
+    "dirEmpty": "Dieses Verzeichnis ist leer",
+    "dirEmptyHint": "Lade Dateien hoch oder erstelle einen Ordner",
+    "serverOffline": "Server ist offline",
+    "serverOfflineHint": "Die Konsole ist nur verfügbar, solange der Server läuft oder startet. Starte den Server für Live-Ausgabe.",
+    "uploadFolder": "Ordner hochladen",
+    "uploadFolderHint": "Einen ganzen Ordner (z. B. eine Welt) mit Verzeichnisstruktur hochladen",
+    "uploadFolderFailed": "{{count}} Datei(en) konnten nicht hochgeladen werden"
   },
   "props": {
     "loading": "Lade server.properties…",

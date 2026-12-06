@@ -40,7 +40,7 @@ export default function Servers() {
   useEffect(load, []);
   // Light polling so status badges stay fresh.
   useEffect(() => {
-    const t = setInterval(load, 10000);
+    const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, []);
 
