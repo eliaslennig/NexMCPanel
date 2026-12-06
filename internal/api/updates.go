@@ -866,7 +866,7 @@ func (d *deps) startAutoUpdater() {
 	}
 	interval := d.cfg.AutoUpdateInterval
 	if interval <= 0 {
-		interval = 30 * time.Minute
+		interval = 2 * time.Minute
 	}
 	go func() {
 		// First check shortly after boot so a fresh release is picked up

@@ -221,6 +221,9 @@ NEX_PUBLIC_URL=$PUBLIC_URL
 NEX_SECURE_COOKIES=$([ "${PUBLIC_URL#https}" != "$PUBLIC_URL" ] && echo 1 || echo 0)
 NEX_REGISTRATION_OPEN=1
 NEX_AGENT_DATA_DIR=/var/lib/nex
+# Auto-updater: check the release mirror every 2 minutes.
+NEX_AUTO_UPDATE=1
+NEX_AUTO_UPDATE_INTERVAL=2m
 EOF
 chmod 600 /etc/nex/api.env
 chown nex:nex /etc/nex/api.env /var/lib/nex
