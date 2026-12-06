@@ -407,7 +407,7 @@
     "restartWarn": "Waarschuw spelers (min)",
     "restartWarnHint": "Chatwaarschuwing vóór herstart, 0 = geen.",
     "webhookUrl": "Webhook-URL",
-    "webhookUrlHint": "Discord-compatibele webhook voor start/stop/crash-evenementen. Leeg = uit.",
+    "webhookUrlHint": "Discord-compatibele webhook voor uitgebreide start/stop/crash/plugin-meldingen. Leeg = uit.",
     "pluginsAutoUpdate": "Plug-ins voor automatische updates",
     "pluginsAutoUpdateHint": "Controleert Modrinth dagelijks en installeert compatibele updates voor plug-ins die via dit paneel zijn geïnstalleerd.",
     "intervalWeekly": "Wekelijks"

@@ -407,7 +407,7 @@
     "restartWarn": "Oyuncuları uyar (dk)",
     "restartWarnHint": "Yeniden başlatmadan önce sohbet uyarısı, 0 = yok.",
     "webhookUrl": "Web kancası URL'si",
-    "webhookUrlHint": "Başlatma/durdurma/çökme olayları için Discord uyumlu webhook. Boş = kapalı.",
+    "webhookUrlHint": "Zengin başlatma/durdurma/çökme/eklenti bildirimleri için Discord uyumlu web kancası. Boş = kapalı.",
     "pluginsAutoUpdate": "Eklentileri otomatik güncelleme",
     "pluginsAutoUpdateHint": "Modrinth'i günlük olarak kontrol eder ve bu panel aracılığıyla yüklenen eklentiler için uyumlu güncellemeleri yükler.",
     "intervalWeekly": "Haftalık"

@@ -99,7 +99,7 @@ func (d *deps) runScheduledRestart(serverID, nodeID, name string, warnMin int) {
 		return
 	}
 	slog.Info("scheduled restart: enqueued", "server", name)
-	d.notifyWebhook(serverID, "🔄 scheduled restart")
+	d.notifyWebhook(serverID, evtScheduledRestart, 0x5b8cff)
 }
 
 // checkPluginAutoUpdates runs the daily Modrinth update check for servers
@@ -151,6 +151,6 @@ func (d *deps) autoUpdateServerPlugins(serverID string) {
 			"to", u.LatestVersionNumber)
 	}
 	if len(updated) > 0 {
-		d.notifyWebhook(serverID, fmt.Sprintf("📦 auto-updated %d plugin(s)", len(updated)))
+		d.notifyWebhook(serverID, fmt.Sprintf("%s (%d)", evtPluginAutoUpdate, len(updated)), 0xa371f7)
 	}
 }

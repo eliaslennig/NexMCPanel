@@ -407,7 +407,7 @@
     "restartWarn": "プレイヤーに警告する (分)",
     "restartWarnHint": "再起動前のチャット警告、0 = なし。",
     "webhookUrl": "Webhook URL",
-    "webhookUrlHint": "開始/停止/クラッシュ イベント用の Discord 互換 Webhook。空 = オフ。",
+    "webhookUrlHint": "豊富な開始/停止/クラッシュ/プラグイン通知のための Discord 互換 Webhook。空 = オフ。",
     "pluginsAutoUpdate": "プラグインの自動更新",
     "pluginsAutoUpdateHint": "Modrinth を毎日チェックし、このパネル経由でインストールされたプラグインと互換性のあるアップデートをインストールします。",
     "intervalWeekly": "毎週"

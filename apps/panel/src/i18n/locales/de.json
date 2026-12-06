@@ -431,7 +431,7 @@
     "restartWarn": "Spieler warnen (Min)",
     "restartWarnHint": "Chat-Warnung vor dem Neustart, 0 = keine.",
     "webhookUrl": "Webhook-URL",
-    "webhookUrlHint": "Discord-kompatibler Webhook für Start/Stopp/Crash-Events. Leer = aus.",
+    "webhookUrlHint": "Discord-kompatibler Webhook für Rich-Notifications bei Start/Stopp/Crash/Plugins. Leer = aus.",
     "pluginsAutoUpdate": "Plugins auto-updaten",
     "pluginsAutoUpdateHint": "Prüft Modrinth täglich und installiert kompatible Updates für über dieses Panel installierte Plugins.",
     "intervalWeekly": "Wöchentlich"

@@ -407,7 +407,7 @@
     "restartWarn": "Ostrzegaj graczy (min)",
     "restartWarnHint": "Ostrzeżenie czatu przed ponownym uruchomieniem, 0 = brak.",
     "webhookUrl": "Adres URL webhooka",
-    "webhookUrlHint": "Webhook zgodny z Discordem do obsługi zdarzeń uruchamiania/zatrzymywania/awarii. Pusty = wyłączony.",
+    "webhookUrlHint": "Webhook kompatybilny z Discordem, zapewniający rozbudowane powiadomienia o uruchomieniu/zatrzymaniu/awarii/wtyczce. Pusty = wyłączony.",
     "pluginsAutoUpdate": "Wtyczki automatycznej aktualizacji",
     "pluginsAutoUpdateHint": "Codziennie sprawdza Modrinth i instaluje kompatybilne aktualizacje dla wtyczek zainstalowanych za pośrednictwem tego panelu.",
     "intervalWeekly": "Co tydzień"

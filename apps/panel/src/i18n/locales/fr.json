@@ -407,7 +407,7 @@
     "restartWarn": "Avertir les joueurs (min)",
     "restartWarnHint": "Avertissement de chat avant le redémarrage, 0 = aucun.",
     "webhookUrl": "URL du webhook",
-    "webhookUrlHint": "Webhook compatible Discord pour les événements de démarrage/arrêt/plantage. Vide = éteint.",
+    "webhookUrlHint": "Webhook compatible Discord pour des notifications riches de démarrage/arrêt/crash/plugin. Vide = éteint.",
     "pluginsAutoUpdate": "Plugins de mise à jour automatique",
     "pluginsAutoUpdateHint": "Vérifie quotidiennement Modrinth et installe les mises à jour compatibles pour les plugins installés via ce panneau.",
     "intervalWeekly": "Hebdomadaire"

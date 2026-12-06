@@ -407,7 +407,7 @@
     "restartWarn": "Varna spelare (min)",
     "restartWarnHint": "Chattvarning före omstart, 0 = ingen.",
     "webhookUrl": "Webhook URL",
-    "webhookUrlHint": "Discord-kompatibel webhook för start/stopp/krasch-evenemang. Tom = av.",
+    "webhookUrlHint": "Discord-kompatibel webhook för rika start/stopp/krasch/plugin-aviseringar. Tom = av.",
     "pluginsAutoUpdate": "Automatisk uppdatering av plugins",
     "pluginsAutoUpdateHint": "Kontrollerar Modrinth dagligen och installerar kompatibla uppdateringar för plugins installerade via denna panel.",
     "intervalWeekly": "Varje vecka"

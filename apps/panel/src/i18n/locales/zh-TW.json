@@ -407,7 +407,7 @@
     "restartWarn": "警告玩家（分鐘）",
     "restartWarnHint": "重啟前聊天警告，0 = 無。",
     "webhookUrl": "網路鉤子 URL",
-    "webhookUrlHint": "用於啟動/停止/崩潰事件的 Discord 相容於 Webhook。空=關閉。",
+    "webhookUrlHint": "與 Discord 相容的 Webhook，用於豐富的啟動/停止/崩潰/外掛程式通知。空=關閉。",
     "pluginsAutoUpdate": "自動更新插件",
     "pluginsAutoUpdateHint": "每天檢查 Modrinth 並安裝透過此面板安裝的插件的兼容更新。",
     "intervalWeekly": "每週"
