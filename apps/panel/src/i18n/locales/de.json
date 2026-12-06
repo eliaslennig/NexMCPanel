@@ -545,7 +545,13 @@
     "noSearchResults": "Keine Dateien gefunden",
     "dropFilesHere": "Dateien zum Hochladen hier ablegen",
     "noLinesMatchFilter": "Keine Zeilen für diesen Filter",
-    "filter": { "all": "Alle", "errors": "Fehler", "chat": "Chat", "server": "Server" }
+    "filter": {
+      "all": "Alle",
+      "errors": "Fehler",
+      "chat": "Chat",
+      "server": "Server"
+    },
+    "diskUsed": "Speicher belegt"
   },
   "props": {
     "loading": "Lade server.properties…",
