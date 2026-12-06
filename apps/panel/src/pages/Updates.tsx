@@ -4,12 +4,19 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, PageHeader } from '../components/ui';
 import { useToast } from '../components/Toast';
+import { fmtDateTime } from '../lib/dates';
 
 interface UpdateComponent {
   available: boolean;
   size?: number;
   sha256?: string;
   backup_available?: boolean;
+}
+interface AutoUpdateInfo {
+  enabled: boolean;
+  last_check?: string;
+  last_result?: string;
+  last_version?: string;
 }
 interface UpdatesStatus {
   current_version: string;
@@ -19,6 +26,7 @@ interface UpdatesStatus {
   notes?: string;
   error?: string;
   components?: Record<string, UpdateComponent>;
+  auto_update?: AutoUpdateInfo;
 }
 
 const COMPONENT_LABELS: Record<string, string> = {
@@ -126,6 +134,15 @@ export default function Updates() {
               {status.update_available ? t('updates.available') : t('updates.upToDate')}
             </Badge>
           </div>
+          {status.auto_update && (
+            <p className="mt-3 border-t border-[var(--color-border-soft)] pt-3 text-xs text-[var(--color-faint)]">
+              {status.auto_update.enabled ? t('updates.autoOn') : t('updates.autoOff')}
+              {status.auto_update.last_check
+                ? ` · ${t('updates.lastCheck', { date: fmtDateTime(status.auto_update.last_check) })}`
+                : ''}
+              {status.auto_update.last_result ? ` · ${status.auto_update.last_result}` : ''}
+            </p>
+          )}
           {status.notes && <p className="mt-3 border-t border-[var(--color-border-soft)] pt-3 text-xs text-[var(--color-muted)]">{status.notes}</p>}
           {status.error && <p className="mt-3 text-xs text-[var(--color-warn)]">{status.error}</p>}
         </Card>

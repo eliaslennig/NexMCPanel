@@ -384,6 +384,9 @@
     "working": "Läuft…",
     "done": "Fertig",
     "notInRelease": "nicht in diesem Release",
+    "autoOn": "Auto-Update an",
+    "autoOff": "Auto-Update aus",
+    "lastCheck": "letzte Prüfung {{date}}",
     "hint": "Releases werden über deploy/site-release.sh auf nexmcpanel.xyz/releases veröffentlicht. API und Agent starten nach einem Update automatisch neu, das Panel wird sofort angewendet. Zurücksetzen stellt die vorherige Binary wieder her."
   },
   "settingsTab": {

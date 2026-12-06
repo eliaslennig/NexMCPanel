@@ -368,6 +368,11 @@ func (d *deps) handleUpdatesStatus(w http.ResponseWriter, r *http.Request) {
 		entry["backup_available"] = d.componentBackupExists(c)
 		components[c] = entry
 	}
+	lastCheck, lastResult, lastVersion := getAutoStatus()
+	var lastCheckJSON any
+	if !lastCheck.IsZero() {
+		lastCheckJSON = lastCheck
+	}
 	WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
 		"current_version":  Version,
 		"latest_version":   latest,
@@ -375,6 +380,12 @@ func (d *deps) handleUpdatesStatus(w http.ResponseWriter, r *http.Request) {
 		"released_at":      m.ReleasedAt,
 		"notes":            m.Notes,
 		"components":       components,
+		"auto_update": map[string]any{
+			"enabled":      d.cfg.AutoUpdate,
+			"last_check":   lastCheckJSON,
+			"last_result":  lastResult,
+			"last_version": lastVersion,
+		},
 	}})
 }
 
@@ -825,6 +836,28 @@ func (d *deps) rollbackComponent(component string) (string, error) {
 // second tick while a slow download is still in flight).
 var autoUpdateMu sync.Mutex
 
+// autoUpdateStatus exposes the last auto-updater run for the status endpoint.
+var autoUpdateStatus struct {
+	sync.Mutex
+	lastCheck  time.Time
+	lastResult string
+	lastVersion string
+}
+
+func setAutoStatus(result, version string) {
+	autoUpdateStatus.Lock()
+	defer autoUpdateStatus.Unlock()
+	autoUpdateStatus.lastCheck = time.Now()
+	autoUpdateStatus.lastResult = result
+	autoUpdateStatus.lastVersion = version
+}
+
+func getAutoStatus() (time.Time, string, string) {
+	autoUpdateStatus.Lock()
+	defer autoUpdateStatus.Unlock()
+	return autoUpdateStatus.lastCheck, autoUpdateStatus.lastResult, autoUpdateStatus.lastVersion
+}
+
 // startAutoUpdater launches the periodic self-update loop. Disabled via
 // NEX_AUTO_UPDATE=0; interval via NEX_AUTO_UPDATE_INTERVAL (default 30m).
 func (d *deps) startAutoUpdater() {
@@ -865,9 +898,11 @@ func (d *deps) maybeAutoUpdate() {
 	latest, err := d.latestReleaseVersionCtx(ctx)
 	if err != nil {
 		slog.Debug("auto-update: no release source reachable", "err", err)
+		setAutoStatus("release source unreachable", "")
 		return
 	}
 	if releaseCompare(latest, Version) <= 0 {
+		setAutoStatus("up to date", "")
 		return
 	}
 	slog.Info("auto-update available", "current", Version, "latest", latest)
@@ -875,6 +910,7 @@ func (d *deps) maybeAutoUpdate() {
 	m, err := d.manifestFor(ctx, latest)
 	if err != nil {
 		slog.Error("auto-update: manifest fetch failed", "version", latest, "err", err)
+		setAutoStatus("manifest fetch failed: "+err.Error(), latest)
 		return
 	}
 	for _, id := range []string{"nex-agent", "panel", "nex-api"} {
@@ -884,6 +920,7 @@ func (d *deps) maybeAutoUpdate() {
 		res, err := d.applyComponent(ctx, id, latest)
 		if err != nil {
 			slog.Error("auto-update: component failed", "component", id, "version", latest, "err", err)
+			setAutoStatus("failed on "+id+": "+err.Error(), latest)
 			return
 		}
 		slog.Info("auto-update: applied", "component", id, "version", latest, "result", res)
@@ -896,6 +933,7 @@ func (d *deps) maybeAutoUpdate() {
 			}
 		}
 	}
+	setAutoStatus("updated to "+latest, latest)
 }
 
 // ---- helpers -----------------------------------------------------------------
