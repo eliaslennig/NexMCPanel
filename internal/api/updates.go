@@ -648,12 +648,43 @@ func (d *deps) applyComponent(ctx context.Context, component, version string) (s
 		return "", fmt.Errorf("artifact verification failed: %w", err)
 	}
 
+	// Prefer the privileged helper: it performs the swap + restart as root,
+	// so updates work regardless of directory ownership. Falls back to the
+	// in-process path on dev machines / installs without the helper.
+	if helperAvailable() {
+		if component == "panel" {
+			return runApplyHelper("panel", src)
+		}
+		return runApplyHelper("binary", component, src)
+	}
+
 	switch component {
 	case "panel":
 		return d.applyPanel(src)
 	default:
 		return d.applyBinary(component, src)
 	}
+}
+
+// applyHelperPath is the root-owned updater helper installed by install.sh.
+const applyHelperPath = "/usr/local/sbin/nex-apply"
+
+func helperAvailable() bool {
+	return fileExists(applyHelperPath)
+}
+
+// runApplyHelper invokes the privileged updater helper via passwordless sudo.
+func runApplyHelper(args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	argv := append([]string{"-n", applyHelperPath}, args...)
+	cmd := exec.CommandContext(ctx, "sudo", argv...)
+	out, err := cmd.CombinedOutput()
+	msg := strings.TrimSpace(string(out))
+	if err != nil {
+		return "", fmt.Errorf("%s failed: %v (%s)", applyHelperPath, err, msg)
+	}
+	return msg, nil
 }
 
 // applyBinary stages a new binary next to the running one, backs up the
@@ -736,6 +767,12 @@ func (d *deps) applyPanel(src string) (string, error) {
 
 // rollbackComponent restores the .bak binary or panel.bak directory.
 func (d *deps) rollbackComponent(component string) (string, error) {
+	if helperAvailable() {
+		if component == "panel" {
+			return runApplyHelper("rollback-panel")
+		}
+		return runApplyHelper("rollback-binary", component)
+	}
 	switch component {
 	case "nex-api", "nex-agent":
 		target, err := d.componentTarget(component)

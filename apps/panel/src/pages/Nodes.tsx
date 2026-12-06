@@ -367,7 +367,8 @@ id nex &>/dev/null || useradd -r -s /usr/sbin/nologin -d ${dataDir} nex
 AGENT_BIN="\${AGENT_BIN:-$PWD/nex-agent}"
 mkdir -p /opt/nex/bin
 install -m 0755 "$AGENT_BIN" /opt/nex/bin/nex-agent
-chown nex:nex /opt/nex/bin/nex-agent
+# The agent swaps its own binary during self-updates, so it must own the dir.
+chown nex:nex /opt/nex/bin /opt/nex/bin/nex-agent
 
 mkdir -p ${dataDir}
 chown -R nex:nex ${dataDir}

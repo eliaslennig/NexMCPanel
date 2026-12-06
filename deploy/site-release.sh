@@ -35,10 +35,11 @@ rm -rf "$TMP"
 # Full bundle for install.sh downloads
 cp "$SRC/nex-$VERSION.tar.gz" "$VDIR/nex-$VERSION.tar.gz" 2>/dev/null || true
 
-# install.sh + publish.sh at releases root (stable URLs)
+# install.sh + publish.sh + nex-apply helper at releases root (stable URLs)
 sed 's/\r$//' "$REPO_ROOT/deploy/install.sh" > "$DEST/install.sh"
 [ -f "$SRC/publish.sh" ] && sed 's/\r$//' "$SRC/publish.sh" > "$DEST/publish.sh" || true
-chmod +x "$DEST/install.sh" "$DEST/publish.sh" 2>/dev/null || true
+sed 's/\r$//' "$REPO_ROOT/deploy/nex-apply.sh" > "$DEST/nex-apply.sh"
+chmod +x "$DEST/install.sh" "$DEST/publish.sh" "$DEST/nex-apply.sh" 2>/dev/null || true
 
 # manifest.json with sha256 + size for every artifact (pure bash)
 VDIR="$VDIR" VERSION="$VERSION" bash -s <<'EOF'

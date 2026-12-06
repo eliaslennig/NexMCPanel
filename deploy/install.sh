@@ -157,9 +157,29 @@ id nex >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -d /var/lib/nex -m nex
 # The agent manages game containers through the Docker socket.
 usermod -aG docker nex 2>/dev/null || true
 mkdir -p /opt/nex/bin /opt/nex/releases /opt/nex/panel /var/lib/nex /etc/nex
-# Binaries live in /opt/nex/bin owned by nex so the in-panel updater can
-# swap them without root (systemd units point there too).
+# /opt/nex itself must be nex-writable: the panel updater stages
+# panel-new-* dirs there. bin/panel are fully owned for binary swaps.
+chown nex:nex /opt/nex
 chown -R nex:nex /opt/nex/bin /opt/nex/panel
+
+# Privileged updater helper: root-owned, invoked by nex-api via passwordless
+# sudo so updates work regardless of directory ownership. Prefer the copy
+# next to this script (release bundle), else fetch it from the release base.
+HELPER_SRC=""
+for cand in "$SCRIPT_DIR/nex-apply.sh" "$BUNDLE_TMP/nex-apply.sh"; do
+  [ -n "$cand" ] && [ -f "$cand" ] && HELPER_SRC="$cand" && break
+done
+if [ -z "$HELPER_SRC" ] && [ "$NEX_RELEASE_BASE" != "https://github.com/eliaslennig/NexMCPanel/releases/download" ]; then
+  HELPER_SRC="/tmp/nex-apply.sh"
+  curl -fsSL -o "$HELPER_SRC" "$NEX_RELEASE_BASE/nex-apply.sh" || HELPER_SRC=""
+fi
+if [ -n "$HELPER_SRC" ]; then
+  install -m 0755 -o root -g root "$HELPER_SRC" /usr/local/sbin/nex-apply
+  rm -f /tmp/nex-apply.sh
+  log "installed /usr/local/sbin/nex-apply"
+else
+  log "WARNING: nex-apply.sh not found, in-panel updates will use unprivileged fallback"
+fi
 
 # ---------- binaries ---------------------------------------------------------
 install_bin() { # name
@@ -221,10 +241,11 @@ EnvironmentFile=/etc/nex/api.env
 ExecStart=/opt/nex/bin/nex-api
 Restart=always
 RestartSec=5
-NoNewPrivileges=true
+# NoNewPrivileges must stay off: the updater calls the root-owned
+# /usr/local/sbin/nex-apply helper via passwordless sudo.
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/var/lib/nex
+ReadWritePaths=/var/lib/nex /opt/nex
 
 [Install]
 WantedBy=multi-user.target
@@ -240,10 +261,12 @@ systemctl daemon-reload
 systemctl enable --now nex-api
 
 # Passwordless sudo for the in-panel updater: nex-api may restart the nex
-# units after swapping binaries. Tightly scoped to `systemctl restart`.
+# units and invoke the root-owned nex-apply helper for file swaps.
+# Tightly scoped to those two commands.
 if command -v sudo >/dev/null 2>&1; then
   cat > /etc/sudoers.d/nex-updates <<'EOF'
 nex ALL=(root) NOPASSWD: /bin/systemctl restart nex-api.service, /bin/systemctl restart nex-agent.service
+nex ALL=(root) NOPASSWD: /usr/local/sbin/nex-apply
 EOF
   chmod 440 /etc/sudoers.d/nex-updates
 fi
