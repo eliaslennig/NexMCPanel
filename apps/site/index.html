@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexMCPanel — Your own Minecraft server panel</title>
+<meta name="description" content="Self-hosted Minecraft server management platform. Live console, files, plugins via Modrinth, backups, live stats and multi-node support — in one lightweight Go binary." />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="NexMCPanel logo" />
+      NexMCPanel
+    </a>
+    <button class="burger" aria-label="Menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#games">Games</a>
+      <a href="#install">Install</a>
+      <a href="docs.html">Docs</a>
+      <a class="nav-cta" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      Open source · Self-hosted · Docker-native
+    </div>
+    <h1>Your own <span class="grad">Minecraft server panel</span></h1>
+    <p class="sub">
+      Deploy, monitor and manage Minecraft servers across one or many nodes.
+      Live console, file manager, plugin browser, backups and real-time stats —
+      all from a single lightweight install.
+    </p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="#install">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        Install now
+      </a>
+      <a class="btn btn-ghost" href="docs.html">
+        Read the docs
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </a>
+    </div>
+
+    <div class="term" id="install">
+      <div class="term-bar">
+        <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+        <span class="term-title">install.sh — Debian / Ubuntu</span>
+        <button class="copy-btn" data-copy="curl -fsSL https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh | sudo bash">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span class="copy-label">Copy</span>
+        </button>
+      </div>
+      <pre><span class="p">$</span> <span class="hl">curl -fsSL https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh | sudo bash</span>
+
+<span class="c"># installs PostgreSQL, Docker &amp; Caddy</span>
+<span class="c"># sets up nex-api + nex-agent as systemd services</span>
+<span class="c"># enrolls this machine as a node — done in ~2 minutes</span>
+
+<span class="ok">✔ Panel:   http://&lt;your-server-ip&gt;</span>
+<span class="ok">✔ Admin:   admin  (password shown once)</span></pre>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Features</div>
+      <h2>Everything a game panel needs. Nothing it doesn't.</h2>
+      <p>Built for Minecraft first — no billing bloat, no complexity you never asked for.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg></div>
+        <h3>Live console</h3>
+        <p>Real-time Minecraft console with § color codes, command history, quick commands and error/chat filtering.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.2 3.9A2 2 0 0 0 7.51 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></div>
+        <h3>Files &amp; worlds</h3>
+        <p>Browse, edit, upload and drag-and-drop files. Recursive search, folder uploads, multi-delete — worlds included.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.5-13 13a2.12 2.12 0 0 1-3-3l13-13 3-3 3 3-3 3Z"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></div>
+        <h3>Plugin browser</h3>
+        <p>Search and install plugins straight from Modrinth. See what's installed, update when new versions drop.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></div>
+        <h3>Backups</h3>
+        <p>One-click .tar.gz snapshots with checksums, retention policies and world-only mode. Restore in seconds.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        <h3>Live stats</h3>
+        <p>Per-server CPU, RAM and disk usage with history sparklines. Node-level metrics too — no guessing.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div>
+        <h3>Multi-node</h3>
+        <p>Run servers across as many VPS or machines as you want. Agents dial out — no open ports needed.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h3>Users &amp; permissions</h3>
+        <p>Give friends access to specific servers with per-server roles. Admin-only server creation, RAM limits per node.</p>
+      </div>
+      <div class="card">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg></div>
+        <h3>Isolated containers</h3>
+        <p>Every server runs in its own unprivileged Docker container with CPU and RAM limits that match your plan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="games" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Supported</div>
+      <h2>14 server types, all versioned</h2>
+      <p>Install <code style="font-family:var(--mono);font-size:13px;background:var(--panel3);padding:1px 6px;border-radius:5px">latest</code> or any specific version — resolved live from upstream APIs.</p>
+    </div>
+    <div class="games">
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/paper.png" alt="" />Paper <small>default MC</small></a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/minecraft_java.png" alt="" />Vanilla <small>java</small></a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/purpur.svg" alt="" />Purpur</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/folia.svg" alt="" />Folia <small>multithreaded</small></a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/fabric.png" alt="" />Fabric</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/forge.png" alt="" />Forge</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/neoforge.png" alt="" />NeoForge</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/spigot.png" alt="" />Spigot</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/quilt.png" alt="" />Quilt</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/minecraft_bedrock.svg" alt="" />Bedrock</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/velocity.png" alt="" />Velocity</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/waterfall.png" alt="" />Waterfall</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/travertine.png" alt="" />Travertine</a>
+      <a class="game-chip" href="docs.html#templates"><img src="assets/games/bungeecord.png" alt="" />BungeeCord</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">How it works</div>
+      <h2>Up and running in minutes</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>Run the installer</h3>
+        <p>One command on any Debian/Ubuntu VPS. It installs PostgreSQL, Docker, Caddy and all services — including the first admin account.</p>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>Create a server</h3>
+        <p>Pick a template (Paper, Fabric, Velocity…), choose a version, set RAM/CPU. The node agent installs and starts it automatically.</p>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Invite your friends</h3>
+        <p>Add users in the panel, grant them access to their servers. They get console, files, plugins and backups — scoped to what you allow.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band alt">
+  <div class="wrap">
+    <h2>Stop renting panels. Host your own.</h2>
+    <p>Free, open source, and yours — no per-slot fees, no feature gates, no vendor lock-in.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="docs.html#install">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        Get started
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.53-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        Star on GitHub
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="" style="width:20px;height:20px;border-radius:5px" />
+      NexMCPanel
+    </a>
+    <span>Open source · Built with Go &amp; React</span>
+    <div class="foot-links">
+      <a href="docs.html">Documentation</a>
+      <a href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/eliaslennig/NexMCPanel/blob/main/README.md" target="_blank" rel="noopener">README</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
