@@ -44,13 +44,19 @@ const TABS = [
 
 export default function ServerDetail() {
   const { t } = useTranslation();
-  const { id } = useParams<{ id: string }>();
+  const { id, tab: tabParam } = useParams<{ id: string; tab?: string }>();
   const splat = useParams()['*'] as string | undefined;
   const navigate = useNavigate();
   const [server, setServer] = useState<Server | null>(null);
   const [error, setError] = useState('');
-  // /servers/:id/files/<path> deep-links straight into the file browser.
-  const [tab, setTab] = useState(splat !== undefined ? 'files' : 'overview');
+  // Tabs are URL-addressable: /servers/:id/<tab>, files deep-links to
+  // /servers/:id/files/<sub/path>.
+  const tabIds: readonly string[] = TABS.map((tb) => tb.id);
+  const tab = (splat !== undefined ? 'files'
+    : tabParam && tabIds.includes(tabParam) ? tabParam : 'overview') as (typeof TABS)[number]['id'];
+  const setTab = (tb: string) => {
+    navigate(tb === 'files' ? `/servers/${id}/files` : `/servers/${id}/${tb}`);
+  };
   const [actionBusy, setActionBusy] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [jobProgress, setJobProgress] = useState<number | null>(null);

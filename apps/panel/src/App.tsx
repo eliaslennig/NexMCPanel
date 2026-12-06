@@ -64,6 +64,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="servers" element={<Servers />} />
         <Route path="servers/:id" element={<ServerDetail />} />
+        <Route path="servers/:id/:tab" element={<ServerDetail />} />
         <Route path="servers/:id/files/*" element={<ServerDetail />} />
         <Route path="networks" element={<Networks />} />
         <Route path="nodes" element={<Nodes />} />
