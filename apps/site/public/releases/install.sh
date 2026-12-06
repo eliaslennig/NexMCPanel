@@ -214,17 +214,26 @@ SELECT 'CREATE DATABASE $DB_NAME OWNER $DB_USER'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname='$DB_NAME')\gexec
 SQL
 
-cat > /etc/nex/api.env <<EOF
-NEX_DATABASE_URL=postgres://$DB_USER:$DB_PASS@localhost:5432/$DB_NAME?sslmode=disable
-NEX_ADDR=$ADDR
-NEX_PUBLIC_URL=$PUBLIC_URL
-NEX_SECURE_COOKIES=$([ "${PUBLIC_URL#https}" != "$PUBLIC_URL" ] && echo 1 || echo 0)
-NEX_REGISTRATION_OPEN=1
-NEX_AGENT_DATA_DIR=/var/lib/nex
+# Upsert managed keys so re-running the installer on an existing host
+# updates NexMCPanel without wiping custom env vars.
+mkdir -p /etc/nex
+touch /etc/nex/api.env
+upsert_env() { # file key value
+  if grep -q "^$2=" "$1" 2>/dev/null; then
+    sed -i "s|^$2=.*|$2=$3|" "$1"
+  else
+    printf '%s=%s\n' "$2" "$3" >> "$1"
+  fi
+}
+upsert_env /etc/nex/api.env NEX_DATABASE_URL "postgres://$DB_USER:$DB_PASS@localhost:5432/$DB_NAME?sslmode=disable"
+upsert_env /etc/nex/api.env NEX_ADDR "$ADDR"
+upsert_env /etc/nex/api.env NEX_PUBLIC_URL "$PUBLIC_URL"
+upsert_env /etc/nex/api.env NEX_SECURE_COOKIES "$([ "${PUBLIC_URL#https}" != "$PUBLIC_URL" ] && echo 1 || echo 0)"
+upsert_env /etc/nex/api.env NEX_REGISTRATION_OPEN 1
+upsert_env /etc/nex/api.env NEX_AGENT_DATA_DIR /var/lib/nex
 # Auto-updater: check the release mirror every 2 minutes.
-NEX_AUTO_UPDATE=1
-NEX_AUTO_UPDATE_INTERVAL=2m
-EOF
+upsert_env /etc/nex/api.env NEX_AUTO_UPDATE 1
+upsert_env /etc/nex/api.env NEX_AUTO_UPDATE_INTERVAL 2m
 chmod 600 /etc/nex/api.env
 chown nex:nex /etc/nex/api.env /var/lib/nex
 
