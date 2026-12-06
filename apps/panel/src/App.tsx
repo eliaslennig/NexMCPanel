@@ -45,8 +45,8 @@ function useAutoReload(enabled: boolean) {
     };
     void checkVersion();
     void checkAsset();
-    const t1 = setInterval(checkVersion, 20_000);
-    const t2 = setInterval(checkAsset, 60_000);
+    const t1 = setInterval(checkVersion, 3_000);
+    const t2 = setInterval(checkAsset, 3_000);
     return () => { clearInterval(t1); clearInterval(t2); };
   }, [enabled]);
 }
