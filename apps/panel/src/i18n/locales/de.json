@@ -387,7 +387,7 @@
     "autoOn": "Auto-Update an",
     "autoOff": "Auto-Update aus",
     "lastCheck": "letzte Prüfung {{date}}",
-    "hint": "Releases werden über deploy/site-release.sh auf nexmcpanel.xyz/releases veröffentlicht. API und Agent starten nach einem Update automatisch neu, das Panel wird sofort angewendet. Zurücksetzen stellt die vorherige Binary wieder her."
+    "hint": "Updates werden automatisch im Hintergrund installiert. „Alles aktualisieren“ wendet ein neues Release sofort an; die API startet neu und diese Seite zeigt die neue Version, sobald sie wieder da ist."
   },
   "settingsTab": {
     "general": "Allgemein",

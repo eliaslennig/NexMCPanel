@@ -8,9 +8,6 @@ import { fmtDateTime } from '../lib/dates';
 
 interface UpdateComponent {
   available: boolean;
-  size?: number;
-  sha256?: string;
-  backup_available?: boolean;
 }
 interface AutoUpdateInfo {
   enabled: boolean;
@@ -31,7 +28,7 @@ interface UpdatesStatus {
 
 const COMPONENT_LABELS: Record<string, string> = {
   'nex-api': 'API',
-  'nex-agent': 'Node Agent (this host)',
+  'nex-agent': 'Node Agent',
   panel: 'Panel UI',
 };
 
@@ -41,7 +38,6 @@ export default function Updates() {
   const toast = useToast();
   const [status, setStatus] = useState<UpdatesStatus | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
   const [allBusy, setAllBusy] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
 
@@ -61,30 +57,16 @@ export default function Updates() {
     );
   }
 
-  const act = async (kind: 'apply' | 'rollback', component: string) => {
-    setBusy(`${kind}:${component}`);
-    try {
-      const r = await api.post<{ data: { result: string } }>(
-        `/api/v1/updates/${kind}/${component}`, {});
-      toast.success(r.data.result || t('updates.done'));
-      // nex-api restarts itself; give it a moment before re-polling.
-      setTimeout(load, kind === 'apply' && component === 'nex-api' ? 6000 : 1500);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('common.actionFailed'));
-    } finally {
-      setBusy('');
-    }
-  };
-
   // Applies every available component: agent + panel first, nex-api last
-  // (it restarts the API, briefly dropping this session).
+  // (it restarts the API, briefly dropping this session). Afterwards the
+  // page polls until the reported version catches up.
   const applyAll = async () => {
     setConfirmAll(false);
     setAllBusy(true);
+    const before = status?.current_version;
     const comps = status?.components ?? {};
     for (const id of ['nex-agent', 'panel', 'nex-api']) {
       if (!comps[id]?.available) continue;
-      setBusy(`apply:${id}`);
       try {
         const r = await api.post<{ data: { result: string } }>(
           `/api/v1/updates/apply/${id}`, {});
@@ -95,9 +77,16 @@ export default function Updates() {
       }
       await new Promise((res) => setTimeout(res, id === 'nex-api' ? 8000 : 2500));
     }
-    setBusy('');
     setAllBusy(false);
-    setTimeout(load, 6000);
+    // Poll until the API reports the new version (it restarts itself).
+    for (let i = 0; i < 10; i++) {
+      await new Promise((res) => setTimeout(res, 3000));
+      try {
+        const r = await api.get<{ data: UpdatesStatus }>('/api/v1/updates');
+        setStatus(r.data);
+        if (r.data.current_version !== before) break;
+      } catch { /* API still restarting */ }
+    }
   };
 
   if (error) return (
@@ -113,7 +102,6 @@ export default function Updates() {
     </div>
   );
 
-  const components = Object.entries(status.components ?? {});
   return (
     <div className="fade-in">
       <PageHeader title={t('updates.title')} subtitle={t('updates.subtitle')} />
@@ -130,9 +118,18 @@ export default function Updates() {
                 {status.latest_version ? `v${status.latest_version}` : '·'}
               </div>
             </div>
-            <Badge tone={status.update_available ? 'warn' : 'ok'}>
-              {status.update_available ? t('updates.available') : t('updates.upToDate')}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge tone={status.update_available ? 'warn' : 'ok'}>
+                {status.update_available ? t('updates.available') : t('updates.upToDate')}
+              </Badge>
+              {status.update_available && (
+                <Button variant="primary" className="btn-sm"
+                  disabled={allBusy}
+                  onClick={() => setConfirmAll(true)}>
+                  {allBusy ? t('updates.working') : t('updates.updateAll')}
+                </Button>
+              )}
+            </div>
           </div>
           {status.auto_update && (
             <p className="mt-3 border-t border-[var(--color-border-soft)] pt-3 text-xs text-[var(--color-faint)]">
@@ -146,51 +143,6 @@ export default function Updates() {
           {status.notes && <p className="mt-3 border-t border-[var(--color-border-soft)] pt-3 text-xs text-[var(--color-muted)]">{status.notes}</p>}
           {status.error && <p className="mt-3 text-xs text-[var(--color-warn)]">{status.error}</p>}
         </Card>
-
-        {components.length > 0 && (
-          <Card className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-3.5">
-              <h3 className="text-sm font-semibold">{t('updates.components')}</h3>
-              {status.update_available && (
-                <Button variant="primary" className="btn-sm"
-                  disabled={allBusy || !!busy}
-                  onClick={() => setConfirmAll(true)}>
-                  {allBusy ? t('updates.working') : t('updates.updateAll')}
-                </Button>
-              )}
-            </div>
-            <table className="w-full text-sm">
-              <tbody>
-                {components.map(([id, c]) => (
-                  <tr key={id} className="border-b border-[var(--color-border-soft)]/60 last:border-0">
-                    <td className="td">
-                      <div className="font-medium">{COMPONENT_LABELS[id] ?? id}</div>
-                      <div className="mono text-xs text-[var(--color-faint)]">
-                        {c.available && c.size ? `${(c.size / 1048576).toFixed(1)} MB` : t('updates.notInRelease')}
-                      </div>
-                    </td>
-                    <td className="td text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {c.backup_available && (
-                          <Button variant="ghost" className="btn-sm"
-                            disabled={!!busy}
-                            onClick={() => act('rollback', id)}>
-                            {busy === `rollback:${id}` ? t('common.loading') : t('updates.rollback')}
-                          </Button>
-                        )}
-                        <Button variant="primary" className="btn-sm"
-                          disabled={!c.available || !!busy || allBusy}
-                          onClick={() => act('apply', id)}>
-                          {busy === `apply:${id}` ? t('updates.working') : t('updates.update')}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
         <p className="text-xs text-[var(--color-faint)]">{t('updates.hint')}</p>
       </div>
       <ConfirmDialog
