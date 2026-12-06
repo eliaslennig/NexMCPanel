@@ -22,14 +22,17 @@ import Users from './pages/Users';
 // edits aren't wiped mid-keystroke. Interval is per-area: form-heavy pages
 // (settings, file manager) get a slow cadence, live views get a fast one.
 const RELOAD_IDLE_MS = 20_000;
+// 0 = never auto-reload (interactive tabs: console stream, plugins browser,
+// players manager). 60s = form-heavy pages. 3s = live views.
 function reloadIntervalFor(pathname: string): number {
-  if (pathname.includes('/settings') || pathname.includes('/files')) return 60_000;
+  if (/\/servers\/[^/]+\/(console|players|plugins)(\/|$)/.test(pathname)) return 0;
+  if (pathname.includes('/settings') || pathname.includes('/files') || pathname.includes('/properties')) return 60_000;
   return 3_000;
 }
 function useAutoReload(enabled: boolean, pathname: string) {
   const interval = reloadIntervalFor(pathname);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || interval === 0) return;
     let lastInteraction = Date.now();
     let lastReload = 0;
     const mark = () => { lastInteraction = Date.now(); };
