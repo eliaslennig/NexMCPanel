@@ -14,6 +14,7 @@ import Nodes from './pages/Nodes';
 import Templates from './pages/Templates';
 import Activity from './pages/Activity';
 import Settings from './pages/Settings';
+import Updates from './pages/Updates';
 import Users from './pages/Users';
 
 function Protected({ children }: { children: React.ReactNode }) {
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="templates" element={<Templates />} />
         <Route path="users" element={<Users />} />
         <Route path="activity" element={<Activity />} />
+        <Route path="updates" element={<Updates />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

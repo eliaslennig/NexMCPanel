@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Avatar } from './ui';
 import {
   IconActivity, IconDashboard, IconGamepad, IconLogout, IconNetwork, IconNode,
-  IconSettings, IconTemplate, IconUsers,
+  IconRefresh, IconSettings, IconTemplate, IconUsers,
 } from './icons';
 
 const nav = [
@@ -16,6 +16,7 @@ const nav = [
   { to: '/templates', key: 'nav.templates', icon: IconTemplate, section: 'manage' },
   { to: '/users', key: 'nav.users', icon: IconUsers, section: 'system', adminOnly: true },
   { to: '/activity', key: 'nav.activity', icon: IconActivity, section: 'system' },
+  { to: '/updates', key: 'nav.updates', icon: IconRefresh, section: 'system', adminOnly: true },
   { to: '/settings', key: 'nav.settings', icon: IconSettings, section: 'system' },
 ] as const;
 

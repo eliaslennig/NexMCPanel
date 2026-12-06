@@ -10,6 +10,7 @@
     "templates": "Server Types",
     "users": "User Accounts",
     "activity": "Activity",
+    "updates": "Updates",
     "settings": "Settings",
     "sectionManage": "Manage",
     "sectionSystem": "System"
@@ -368,6 +369,8 @@
     "updates": "Updates"
   },
   "updates": {
+    "title": "Updates",
+    "subtitle": "Panel, API and node agent releases",
     "installed": "Installed",
     "latest": "Latest release",
     "available": "Update available",
@@ -378,7 +381,7 @@
     "working": "Working…",
     "done": "Done",
     "notInRelease": "not in this release",
-    "hint": "Releases are published with deploy/publish.sh into /opt/nex/releases. The API and agent restart automatically after an update; the panel applies instantly."
+    "hint": "Releases are published to nexmcpanel.xyz/releases via deploy/site-release.sh. The API and agent restart automatically after an update; the panel applies instantly. Rollback restores the previous binary."
   },
   "settingsTab": {
     "general": "General",
