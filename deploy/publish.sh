@@ -70,5 +70,31 @@ EOF
 echo "$VERSION" > "$DEST/../latest.tmp"
 mv "$DEST/../latest.tmp" "$RELEASES_DIR/latest"
 
+# Full install bundle nex-<version>.tar.gz (bin/ + panel/ + scripts) so
+# install.sh works with --release-base <site>/releases — no GitHub needed.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)" || SCRIPT_DIR="."
+BUNDLE_TMP="$(mktemp -d)"
+mkdir -p "$BUNDLE_TMP/bin"
+cp "$SRC"/bin/nex-api "$SRC"/bin/nex-agent "$BUNDLE_TMP/bin/"
+for b in nex-cli nex-scheduler; do
+  [ -f "$SRC/bin/$b" ] && cp "$SRC/bin/$b" "$BUNDLE_TMP/bin/"
+done
+mkdir -p "$BUNDLE_TMP/panel"
+cp -a "$SRC/panel/." "$BUNDLE_TMP/panel/"
+[ -f "$SCRIPT_DIR/install.sh" ] && sed 's/\r$//' "$SCRIPT_DIR/install.sh" > "$BUNDLE_TMP/install.sh"
+[ -f "$SCRIPT_DIR/publish.sh" ] && sed 's/\r$//' "$SCRIPT_DIR/publish.sh" > "$BUNDLE_TMP/publish.sh"
+tar -czf "$DEST/nex-$VERSION.tar.gz" -C "$BUNDLE_TMP" bin panel install.sh publish.sh 2>/dev/null \
+  || tar -czf "$DEST/nex-$VERSION.tar.gz" -C "$BUNDLE_TMP" bin panel
+rm -rf "$BUNDLE_TMP"
+
+# Top-level install.sh so `curl <base>/install.sh | sudo bash` works.
+if [ -f "$SCRIPT_DIR/install.sh" ]; then
+  sed 's/\r$//' "$SCRIPT_DIR/install.sh" > "$RELEASES_DIR/install.sh"
+  chmod +x "$RELEASES_DIR/install.sh"
+fi
+
 echo "published $VERSION -> $DEST"
 echo "latest -> $VERSION"
+echo "install via: curl -fsSL <panel-url>/releases/install.sh | sudo bash"
+echo "  (install.sh resolves 'latest' from <release-base>/<version>/; pass"
+echo "   --release-base http://<panel>/releases for fully self-hosted installs)"

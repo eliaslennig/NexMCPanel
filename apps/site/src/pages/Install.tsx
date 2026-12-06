@@ -1,8 +1,9 @@
 import { PageHero, Term } from '../components/ui';
 import { DocsLayout } from '../components/DocsLayout';
 import { Link } from 'react-router-dom';
+import { RELEASES_URL } from '../config';
 
-const INSTALL_CMD = 'curl -fsSL https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh | sudo bash';
+const INSTALL_CMD = `curl -fsSL ${RELEASES_URL}/install.sh | sudo bash -s -- --release-base ${RELEASES_URL}`;
 
 const options: [string, string, string, string][] = [
   ['--admin-user NAME', 'ADMIN_USER', 'admin', 'First admin username'],
@@ -49,8 +50,8 @@ export default function Install() {
           </Term>
         </div>
         <p>Or download it first if you prefer to inspect before running:</p>
-        <pre><code>{`curl -fsSLO https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh
-sudo bash install.sh`}</code></pre>
+        <pre><code>{`curl -fsSLO ${RELEASES_URL}/install.sh
+sudo bash install.sh --release-base ${RELEASES_URL}`}</code></pre>
 
         <h3>Options</h3>
         <p>Pass them as flags or environment variables:</p>

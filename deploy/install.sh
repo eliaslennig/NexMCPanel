@@ -76,8 +76,12 @@ for cand in "$SCRIPT_DIR/panel" "$SCRIPT_DIR"; do
   [ -f "$cand/index.html" ] && PANEL_SRC="$cand" && break
 done
 
-# Resolve "latest" to a concrete tag via the GitHub API (only for the
-# default release base; custom bases must pass --version explicitly).
+# Resolve "latest" to a concrete tag. Self-hosted bases expose a plain-text
+# "latest" pointer file; the default GitHub base uses the releases API.
+if [ "$NEX_VERSION" = "latest" ] && [ "$NEX_RELEASE_BASE" != "https://github.com/eliaslennig/NexMCPanel/releases/download" ]; then
+  NEX_VERSION="$(curl -fsSL --max-time 10 "$NEX_RELEASE_BASE/latest" 2>/dev/null | tr -d '[:space:]' || true)"
+  [[ "$NEX_VERSION" =~ ^v?[0-9] ]] || die "could not resolve latest release from $NEX_RELEASE_BASE/latest"
+fi
 if [ "$NEX_VERSION" = "latest" ] && [ "$NEX_RELEASE_BASE" = "https://github.com/eliaslennig/NexMCPanel/releases/download" ]; then
   NEX_VERSION="$(curl -fsSL --max-time 10 https://api.github.com/repos/eliaslennig/NexMCPanel/releases/latest \
     | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)"
@@ -269,6 +273,11 @@ $SITE_ADDR {
 	}
 	handle /healthz {
 		reverse_proxy 127.0.0.1:$API_PORT
+	}
+	# Self-hosted release artifacts: /releases/<version>/<file>
+	handle /releases/* {
+		root * /opt/nex
+		file_server
 	}
 	handle {
 		try_files {path} /index.html

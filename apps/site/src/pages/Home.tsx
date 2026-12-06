@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Term, CopyButton } from '../components/ui';
 import { games } from '../data/games';
+import { RELEASES_URL } from '../config';
 
-const INSTALL_CMD = 'curl -fsSL https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh | sudo bash';
+const INSTALL_CMD = `curl -fsSL ${RELEASES_URL}/install.sh | sudo bash -s -- --release-base ${RELEASES_URL}`;
 
 const features = [
   { to: '/features#console', icon: 'M4 17l6-6-6-6M12 19h8', title: 'Live console', desc: 'Real-time Minecraft console with color codes, command history and error/chat filtering.', d: '' },
