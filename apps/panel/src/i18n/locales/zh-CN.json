@@ -119,10 +119,7 @@
     "minChars": "最少 8 个字符",
     "creatingAdmin": "正在创建管理员…",
     "createAdmin": "创建管理员账户",
-    "sidePitch": "自托管游戏服务器管理，具有自动更新、备份和实时控制台 - 全部通过您的浏览器进行。",
-    "badgeSelfHosted": "自托管",
-    "badgeAutoUpdate": "自动更新",
-    "badgeRealtime": "实时控制台"
+    "sidePitch": "自托管游戏服务器管理，具有自动更新、备份和实时控制台，全部通过您的浏览器进行。"
   },
   "dashboard": {
     "greeting": {

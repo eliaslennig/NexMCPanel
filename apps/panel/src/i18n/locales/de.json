@@ -119,10 +119,7 @@
     "minChars": "Mind. 8 Zeichen",
     "creatingAdmin": "Admin wird erstellt…",
     "createAdmin": "Admin-Konto erstellen",
-    "sidePitch": "Self-hosted Game-Server-Verwaltung mit automatischen Updates, Backups und Echtzeit-Konsole — alles aus dem Browser.",
-    "badgeSelfHosted": "Self-hosted",
-    "badgeAutoUpdate": "Auto-Updates",
-    "badgeRealtime": "Echtzeit-Konsole"
+    "sidePitch": "Self-hosted Game-Server-Verwaltung mit automatischen Updates, Backups und Echtzeit-Konsole, alles aus dem Browser."
   },
   "dashboard": {
     "greeting": {

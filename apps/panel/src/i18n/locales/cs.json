@@ -119,10 +119,7 @@
     "minChars": "Min. 8 znaků",
     "creatingAdmin": "Vytváření administrátora…",
     "createAdmin": "Vytvořit administrátorský účet",
-    "sidePitch": "Samoobslužná správa herního serveru s automatickými aktualizacemi, zálohami a konzolí v reálném čase – to vše z vašeho prohlížeče.",
-    "badgeSelfHosted": "Vlastní hostitelství",
-    "badgeAutoUpdate": "Automatické aktualizace",
-    "badgeRealtime": "Konzole v reálném čase"
+    "sidePitch": "Samoobslužná správa herního serveru s automatickými aktualizacemi, zálohami a konzolí v reálném čase, to vše z vašeho prohlížeče."
   },
   "dashboard": {
     "greeting": {

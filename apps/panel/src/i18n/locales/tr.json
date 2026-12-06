@@ -119,10 +119,7 @@
     "minChars": "En az 8 karakter",
     "creatingAdmin": "Yönetici oluşturuluyor…",
     "createAdmin": "Yönetici hesabı oluştur",
-    "sidePitch": "Otomatik güncellemeler, yedeklemeler ve gerçek zamanlı konsol ile kendi kendine barındırılan oyun sunucusu yönetimi; üstelik hepsi tarayıcınızdan.",
-    "badgeSelfHosted": "Kendi kendine barındırılan",
-    "badgeAutoUpdate": "Otomatik güncellemeler",
-    "badgeRealtime": "Gerçek zamanlı konsol"
+    "sidePitch": "Otomatik güncellemeler, yedeklemeler ve gerçek zamanlı konsol ile kendi kendine barındırılan oyun sunucusu yönetimi, tamamı tarayıcınızdan."
   },
   "dashboard": {
     "greeting": {

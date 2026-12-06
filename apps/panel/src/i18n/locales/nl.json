@@ -119,10 +119,7 @@
     "minChars": "Min. 8 tekens",
     "creatingAdmin": "Beheerder aanmaken…",
     "createAdmin": "Beheerdersaccount aanmaken",
-    "sidePitch": "Zelf-gehost spelserverbeheer met automatische updates, back-ups en een realtime console – allemaal vanuit uw browser.",
-    "badgeSelfHosted": "Zelf gehost",
-    "badgeAutoUpdate": "Automatische updates",
-    "badgeRealtime": "Realtime console"
+    "sidePitch": "Zelf-gehost spelserverbeheer met automatische updates, back-ups en een realtime console, allemaal vanuit uw browser."
   },
   "dashboard": {
     "greeting": {

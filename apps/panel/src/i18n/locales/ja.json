@@ -119,10 +119,7 @@
     "minChars": "最小8文字",
     "creatingAdmin": "管理者を作成中…",
     "createAdmin": "管理者アカウントを作成",
-    "sidePitch": "自動更新、バックアップ、リアルタイム コンソールを備えた自己ホスト型ゲーム サーバー管理をすべてブラウザから実行します。",
-    "badgeSelfHosted": "自己ホスト型",
-    "badgeAutoUpdate": "自動更新",
-    "badgeRealtime": "リアルタイムコンソール"
+    "sidePitch": "自動更新、バックアップ、リアルタイム コンソールを備えた自己ホスト型ゲーム サーバー管理をすべてブラウザから実行します。"
   },
   "dashboard": {
     "greeting": {

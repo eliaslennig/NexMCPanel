@@ -119,10 +119,7 @@
     "minChars": "Mín. 8 caracteres",
     "creatingAdmin": "Criando administrador…",
     "createAdmin": "Criar conta de administrador",
-    "sidePitch": "Gerenciamento de servidor de jogos auto-hospedado com atualizações automáticas, backups e console em tempo real – tudo no seu navegador.",
-    "badgeSelfHosted": "Auto-hospedado",
-    "badgeAutoUpdate": "Atualizações automáticas",
-    "badgeRealtime": "Consola em tempo real"
+    "sidePitch": "Gerenciamento de servidor de jogos auto-hospedado com atualizações automáticas, backups e console em tempo real, tudo a partir do seu navegador."
   },
   "dashboard": {
     "greeting": {

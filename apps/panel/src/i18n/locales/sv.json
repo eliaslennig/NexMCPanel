@@ -119,10 +119,7 @@
     "minChars": "Min. 8 tecken",
     "creatingAdmin": "Skapar administratör…",
     "createAdmin": "Skapa administratörskonto",
-    "sidePitch": "Egen värd för spelserverhantering med automatiska uppdateringar, säkerhetskopior och en realtidskonsol – allt från din webbläsare.",
-    "badgeSelfHosted": "Egen värd",
-    "badgeAutoUpdate": "Automatiska uppdateringar",
-    "badgeRealtime": "Realtidskonsol"
+    "sidePitch": "Egen värd hantering av spelserver med automatiska uppdateringar, säkerhetskopior och en realtidskonsol, allt från din webbläsare."
   },
   "dashboard": {
     "greeting": {

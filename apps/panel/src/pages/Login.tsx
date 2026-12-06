@@ -32,15 +32,8 @@ export function AuthShell({ title, subtitle, children, footer }: {
             {t('brand.tagline')}
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[var(--color-muted)]">
-            {t('auth.sidePitch', { defaultValue: 'Self-hosted game server management with automatic updates, backups and a real-time console — all from your browser.' })}
+            {t('auth.sidePitch')}
           </p>
-          <div className="mt-8 flex flex-wrap gap-2">
-            {[t('auth.badgeSelfHosted', { defaultValue: 'Self-hosted' }), t('auth.badgeAutoUpdate', { defaultValue: 'Auto-updates' }), t('auth.badgeRealtime', { defaultValue: 'Real-time console' })].map((b) => (
-              <span key={b} className="rounded-full border border-[var(--color-border)] bg-[var(--color-panel)]/70 px-3 py-1 text-[11.5px] font-medium text-[var(--color-muted)] backdrop-blur">
-                {b}
-              </span>
-            ))}
-          </div>
         </div>
 
         <p className="relative text-xs text-[var(--color-faint)]">nexmcpanel.xyz</p>

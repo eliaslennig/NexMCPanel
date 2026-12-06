@@ -119,10 +119,7 @@
     "minChars": "Min. 8 znaków",
     "creatingAdmin": "Tworzenie administratora…",
     "createAdmin": "Utwórz konto administratora",
-    "sidePitch": "Zarządzanie własnym serwerem gier z automatycznymi aktualizacjami, kopiami zapasowymi i konsolą czasu rzeczywistego — wszystko z poziomu Twojej przeglądarki.",
-    "badgeSelfHosted": "Hostowane samodzielnie",
-    "badgeAutoUpdate": "Automatyczne aktualizacje",
-    "badgeRealtime": "Konsola czasu rzeczywistego"
+    "sidePitch": "Zarządzanie własnym serwerem gier z automatycznymi aktualizacjami, kopiami zapasowymi i konsolą czasu rzeczywistego, a wszystko to z poziomu przeglądarki."
   },
   "dashboard": {
     "greeting": {
