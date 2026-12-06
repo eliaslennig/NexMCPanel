@@ -17,13 +17,23 @@ import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import Users from './pages/Users';
 
-// Hard-reloads the whole page every 3 seconds so open sessions always show
-// the freshest panel/API state without any manual refresh.
+// Hard-reloads the whole page every 3 seconds, but pauses while the user is
+// interacting (typing/clicking) and for 20s afterwards so in-progress form
+// edits aren't wiped mid-keystroke.
 function useAutoReload(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
-    const t = setInterval(() => location.reload(), 3_000);
-    return () => clearInterval(t);
+    let lastInteraction = Date.now();
+    const mark = () => { lastInteraction = Date.now(); };
+    const events = ['mousedown', 'keydown', 'input', 'touchstart', 'wheel'] as const;
+    events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
+    const t = setInterval(() => {
+      if (Date.now() - lastInteraction > 20_000) location.reload();
+    }, 3_000);
+    return () => {
+      clearInterval(t);
+      events.forEach((ev) => window.removeEventListener(ev, mark, { capture: true }));
+    };
   }, [enabled]);
 }
 
