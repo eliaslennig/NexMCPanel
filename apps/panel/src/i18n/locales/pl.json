@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Codziennie sprawdza Modrinth i instaluje kompatybilne aktualizacje dla wtyczek zainstalowanych za pośrednictwem tego panelu.",
     "intervalWeekly": "Co tydzień",
     "serverIcon": "Ikona serwera",
-    "serverIconHint": "PNG/JPG/WebP — automatycznie przycinany do rozmiaru 64x64. Uruchom ponownie serwer, aby zastosować.",
+    "serverIconHint": "PNG/JPG/WebP, automatycznie przycięty do rozmiaru 64x64. Uruchom ponownie serwer, aby zastosować.",
     "uploadIcon": "Prześlij ikonę",
-    "iconUploaded": "Zaktualizowano ikonę serwera — uruchom ponownie, aby zastosować"
+    "iconUploaded": "Ikona serwera została zaktualizowana. Uruchom ponownie, aby zastosować"
   },
   "detail": {
     "tabOverview": "Przegląd",

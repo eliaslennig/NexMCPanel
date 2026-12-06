@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "每天检查 Modrinth 并安装通过此面板安装的插件的兼容更新。",
     "intervalWeekly": "每周",
     "serverIcon": "服务器图标",
-    "serverIconHint": "PNG/JPG/WebP — 自动裁剪为 64x64。重启服务器即可应用。",
+    "serverIconHint": "PNG/JPG/WebP，自动裁剪为 64x64。重启服务器即可应用。",
     "uploadIcon": "上传图标",
-    "iconUploaded": "服务器图标已更新 - 重新启动即可应用"
+    "iconUploaded": "服务器图标已更新，重启即可应用"
   },
   "detail": {
     "tabOverview": "概览",

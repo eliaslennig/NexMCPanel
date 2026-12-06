@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Modrinth を毎日チェックし、このパネル経由でインストールされたプラグインと互換性のあるアップデートをインストールします。",
     "intervalWeekly": "毎週",
     "serverIcon": "サーバーアイコン",
-    "serverIconHint": "PNG/JPG/WebP — 64x64 に自動トリミングされます。サーバーを再起動して適用します。",
+    "serverIconHint": "PNG/JPG/WebP、64x64 に自動トリミング。サーバーを再起動して適用します。",
     "uploadIcon": "アップロードアイコン",
-    "iconUploaded": "サーバーアイコンが更新されました - 再起動して適用します"
+    "iconUploaded": "サーバーアイコンが更新されました。適用するには再起動してください"
   },
   "detail": {
     "tabOverview": "概要",

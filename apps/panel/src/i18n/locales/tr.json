@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Modrinth'i günlük olarak kontrol eder ve bu panel aracılığıyla yüklenen eklentiler için uyumlu güncellemeleri yükler.",
     "intervalWeekly": "Haftalık",
     "serverIcon": "Sunucu simgesi",
-    "serverIconHint": "PNG/JPG/WebP — 64x64'e otomatik olarak kırpılır. Uygulamak için sunucuyu yeniden başlatın.",
+    "serverIconHint": "PNG/JPG/WebP, 64x64'e otomatik olarak kırpılır. Uygulamak için sunucuyu yeniden başlatın.",
     "uploadIcon": "Yükleme simgesi",
-    "iconUploaded": "Sunucu simgesi güncellendi — uygulamak için yeniden başlatın"
+    "iconUploaded": "Sunucu simgesi güncellendi, uygulamak için yeniden başlatın"
   },
   "detail": {
     "tabOverview": "Genel bakış",

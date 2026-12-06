@@ -414,7 +414,7 @@
     "pluginsAutoUpdateHint": "Modrinth를 매일 확인하고 이 패널을 통해 설치된 플러그인에 대한 호환 업데이트를 설치합니다.",
     "intervalWeekly": "주간",
     "serverIcon": "서버 아이콘",
-    "serverIconHint": "PNG/JPG/WebP — 64x64로 자동 잘립니다. 적용하려면 서버를 다시 시작하세요.",
+    "serverIconHint": "PNG/JPG/WebP, 64x64로 자동 잘림. 적용하려면 서버를 다시 시작하세요.",
     "uploadIcon": "업로드 아이콘",
     "iconUploaded": "서버 아이콘이 업데이트되었습니다. 적용하려면 다시 시작하세요."
   },

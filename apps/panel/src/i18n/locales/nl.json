@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Controleert Modrinth dagelijks en installeert compatibele updates voor plug-ins die via dit paneel zijn geïnstalleerd.",
     "intervalWeekly": "Wekelijks",
     "serverIcon": "Serverpictogram",
-    "serverIconHint": "PNG/JPG/WebP — automatisch bijgesneden tot 64x64. Start de server opnieuw op om deze toe te passen.",
+    "serverIconHint": "PNG/JPG/WebP, automatisch bijgesneden tot 64x64. Start de server opnieuw op om deze toe te passen.",
     "uploadIcon": "Uploadpictogram",
-    "iconUploaded": "Serverpictogram bijgewerkt: start opnieuw op om toe te passen"
+    "iconUploaded": "Serverpictogram bijgewerkt. Start opnieuw op om toe te passen"
   },
   "detail": {
     "tabOverview": "Overzicht",

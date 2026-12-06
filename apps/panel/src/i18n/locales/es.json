@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Comprueba Modrinth diariamente e instala actualizaciones compatibles para los complementos instalados a través de este panel.",
     "intervalWeekly": "Semanal",
     "serverIcon": "Icono del servidor",
-    "serverIconHint": "PNG/JPG/WebP: recortado automáticamente a 64x64. Reinicie el servidor para aplicar.",
+    "serverIconHint": "PNG/JPG/WebP, recortado automáticamente a 64x64. Reinicie el servidor para aplicar.",
     "uploadIcon": "Icono de carga",
-    "iconUploaded": "Ícono del servidor actualizado: reinicie para aplicar"
+    "iconUploaded": "Ícono del servidor actualizado, reinicie para aplicar"
   },
   "detail": {
     "tabOverview": "Resumen",

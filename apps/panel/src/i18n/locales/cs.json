@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Denně kontroluje Modrinth a instaluje kompatibilní aktualizace pro pluginy nainstalované přes tento panel.",
     "intervalWeekly": "Týdenní",
     "serverIcon": "Ikona serveru",
-    "serverIconHint": "PNG/JPG/WebP – automaticky oříznuto na 64x64. Chcete-li použít, restartujte server.",
+    "serverIconHint": "PNG/JPG/WebP, automaticky oříznuto na 64x64. Chcete-li použít, restartujte server.",
     "uploadIcon": "Ikona nahrávání",
-    "iconUploaded": "Ikona serveru aktualizována – restartujte pro použití"
+    "iconUploaded": "Ikona serveru byla aktualizována, pro použití restartujte"
   },
   "detail": {
     "tabOverview": "Přehled",

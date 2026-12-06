@@ -438,9 +438,9 @@
     "pluginsAutoUpdateHint": "Checks Modrinth daily and installs compatible updates for plugins installed via this panel.",
     "intervalWeekly": "Weekly",
     "serverIcon": "Server icon",
-    "serverIconHint": "PNG/JPG/WebP — auto-cropped to 64x64. Restart the server to apply.",
+    "serverIconHint": "PNG/JPG/WebP, auto-cropped to 64x64. Restart the server to apply.",
     "uploadIcon": "Upload icon",
-    "iconUploaded": "Server icon updated — restart to apply"
+    "iconUploaded": "Server icon updated, restart to apply"
   },
   "detail": {
     "tabOverview": "Overview",

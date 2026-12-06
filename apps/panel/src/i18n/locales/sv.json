@@ -414,9 +414,9 @@
     "pluginsAutoUpdateHint": "Kontrollerar Modrinth dagligen och installerar kompatibla uppdateringar för plugins installerade via denna panel.",
     "intervalWeekly": "Varje vecka",
     "serverIcon": "Serverikon",
-    "serverIconHint": "PNG/JPG/WebP — automatiskt beskuren till 64x64. Starta om servern för att tillämpa.",
+    "serverIconHint": "PNG/JPG/WebP, automatiskt beskuren till 64x64. Starta om servern för att tillämpa.",
     "uploadIcon": "Ladda upp ikon",
-    "iconUploaded": "Serverikonen uppdaterad — starta om för att tillämpa"
+    "iconUploaded": "Serverikonen uppdaterad, starta om för att tillämpa"
   },
   "detail": {
     "tabOverview": "Översikt",
