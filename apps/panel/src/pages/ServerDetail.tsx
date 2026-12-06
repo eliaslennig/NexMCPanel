@@ -1107,11 +1107,15 @@ function FilesTab({ server }: { server: Server }) {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
-  const [newFolder, setNewFolder] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [delFile, setDelFile] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selectMode, setSelectMode] = useState(false);
+  const [newItemOpen, setNewItemOpen] = useState(false);
+  const [newItemName, setNewItemName] = useState('');
+  const [newItemType, setNewItemType] = useState<'file' | 'folder'>('file');
+  const [creating, setCreating] = useState(false);
   const [multiDeleting, setMultiDeleting] = useState(false);
   const [searchQ, setSearchQ] = useState('');
   const [searchResults, setSearchResults] = useState<FSEntry[] | null>(null);
@@ -1232,14 +1236,26 @@ function FilesTab({ server }: { server: Server }) {
     if (failed > 0) setError(t('detail.multiDeleteFailed', { count: failed }));
   };
 
-  const createFolder = async () => {
-    if (!newFolder.trim()) return;
+  const createItem = async () => {
+    const name = newItemName.trim();
+    if (!name) return;
+    setCreating(true);
+    setError('');
     try {
-      await api.post(`/api/v1/servers/${server.id}/files/mkdir?path=${encodeURIComponent(joinPath(path, newFolder.trim()))}`);
-      setNewFolder('');
+      const target = joinPath(path, name);
+      if (newItemType === 'folder') {
+        await api.post(`/api/v1/servers/${server.id}/files/mkdir?path=${encodeURIComponent(target)}`);
+      } else {
+        // Empty base64 payload creates an empty file.
+        await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(target)}`, { content: '' });
+      }
+      setNewItemOpen(false);
+      setNewItemName('');
       loadDir(path);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create folder');
+      setError(e instanceof Error ? e.message : 'Failed to create item');
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -1370,11 +1386,18 @@ function FilesTab({ server }: { server: Server }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <div className="input-wrap w-44">
+          <div className="input-wrap w-60">
             <IconSearch width={14} height={14} />
             <Input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder={t('detail.searchFiles')} />
           </div>
-          {entries.length > 0 && (
+          <Button
+            variant={selectMode ? 'primary' : 'ghost'}
+            className="btn-sm"
+            onClick={() => { setSelectMode((m) => !m); if (selectMode) setSelected(new Set()); }}
+          >
+            {t('detail.select')}
+          </Button>
+          {selectMode && entries.length > 0 && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--color-muted)]" title={t('detail.selectAll')}>
               <CheckBox
                 checked={selected.size === entries.length && entries.length > 0}
@@ -1385,7 +1408,7 @@ function FilesTab({ server }: { server: Server }) {
               {t('detail.selectAll')}
             </label>
           )}
-          {selected.size > 0 && (
+          {selectMode && selected.size > 0 && (
             <>
               <span className="text-xs text-[var(--color-muted)]">{t('detail.selectedCount', { count: selected.size })}</span>
               <Button variant="danger" className="btn-sm" onClick={doMultiDelete} disabled={multiDeleting}>
@@ -1393,9 +1416,9 @@ function FilesTab({ server }: { server: Server }) {
               </Button>
             </>
           )}
-          <Input placeholder={t('detail.newFolderPlaceholder')} value={newFolder} onChange={(e) => setNewFolder(e.target.value)}
-            className="w-36" onKeyDown={(e) => e.key === 'Enter' && createFolder()} />
-          <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> {t('detail.newFolder')}</Button>
+          <Button className="btn-sm" onClick={() => { setNewItemType('file'); setNewItemName(''); setNewItemOpen(true); }}>
+            <IconPlus width={13} height={13} /> {t('detail.new')}
+          </Button>
           <Button className="btn-sm" onClick={() => fileInput.current?.click()} disabled={uploading}>
             <IconUpload width={13} height={13} /> {uploadProgress ? `${uploadProgress.done}/${uploadProgress.total}` : uploading ? t('common.working') : t('detail.upload')}
           </Button>
@@ -1455,9 +1478,11 @@ function FilesTab({ server }: { server: Server }) {
           <tbody>
             {[...entries].sort((a, b) => Number(b.is_dir) - Number(a.is_dir) || a.name.localeCompare(b.name)).map((e) => (
               <tr key={e.name} className={`border-b border-[var(--color-border-soft)]/60 transition-colors hover:bg-[var(--color-panel2)]/50 ${selected.has(e.name) ? 'bg-[var(--color-accent)]/5' : ''}`}>
-                <td className="td w-8">
-                  <CheckBox checked={selected.has(e.name)} onChange={() => toggleSelect(e.name)} small />
-                </td>
+                {selectMode && (
+                  <td className="td w-8">
+                    <CheckBox checked={selected.has(e.name)} onChange={() => toggleSelect(e.name)} small />
+                  </td>
+                )}
                 <td className="td w-full">
                   {e.is_dir ? (
                     <button className="flex items-center gap-2.5 text-[var(--color-accent-bright)] hover:underline"
@@ -1500,6 +1525,39 @@ function FilesTab({ server }: { server: Server }) {
       >
         The file or folder is removed permanently from the server.
       </ConfirmDialog>
+      <Modal
+        open={newItemOpen}
+        onClose={() => setNewItemOpen(false)}
+        title={t('detail.newItemTitle')}
+        subtitle={path === '.' ? t('detail.newItemRoot') : path}
+        icon={<IconPlus width={17} height={17} />}
+        footer={
+          <>
+            <Button onClick={() => setNewItemOpen(false)}>{t('common.cancel')}</Button>
+            <Button variant="primary" onClick={createItem} disabled={creating || !newItemName.trim()}>
+              {creating ? t('common.working') : t('common.create')}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3.5">
+          <Field label={t('detail.itemType')}>
+            <Select value={newItemType} onChange={(e) => setNewItemType(e.target.value as 'file' | 'folder')} className="w-full">
+              <option value="file">{t('detail.typeFile')}</option>
+              <option value="folder">{t('detail.typeFolder')}</option>
+            </Select>
+          </Field>
+          <Field label={t('common.name')}>
+            <Input
+              value={newItemName}
+              onChange={(e) => setNewItemName(e.target.value)}
+              placeholder={newItemType === 'folder' ? t('detail.newFolderPlaceholder') : 'e.g. server.properties'}
+              autoFocus
+              onKeyDown={(e) => { if (e.key === 'Enter') createItem(); }}
+            />
+          </Field>
+        </div>
+      </Modal>
     </Card>
     </div>
   );
