@@ -118,7 +118,11 @@
     "passwordHint": "Minst 8 tecken, inget standardlösenord",
     "minChars": "Min. 8 tecken",
     "creatingAdmin": "Skapar administratör…",
-    "createAdmin": "Skapa administratörskonto"
+    "createAdmin": "Skapa administratörskonto",
+    "sidePitch": "Egen värd för spelserverhantering med automatiska uppdateringar, säkerhetskopior och en realtidskonsol – allt från din webbläsare.",
+    "badgeSelfHosted": "Egen värd",
+    "badgeAutoUpdate": "Automatiska uppdateringar",
+    "badgeRealtime": "Realtidskonsol"
   },
   "dashboard": {
     "greeting": {

@@ -118,7 +118,11 @@
     "passwordHint": "Co najmniej 8 znaków, bez domyślnego hasła",
     "minChars": "Min. 8 znaków",
     "creatingAdmin": "Tworzenie administratora…",
-    "createAdmin": "Utwórz konto administratora"
+    "createAdmin": "Utwórz konto administratora",
+    "sidePitch": "Zarządzanie własnym serwerem gier z automatycznymi aktualizacjami, kopiami zapasowymi i konsolą czasu rzeczywistego — wszystko z poziomu Twojej przeglądarki.",
+    "badgeSelfHosted": "Hostowane samodzielnie",
+    "badgeAutoUpdate": "Automatyczne aktualizacje",
+    "badgeRealtime": "Konsola czasu rzeczywistego"
   },
   "dashboard": {
     "greeting": {

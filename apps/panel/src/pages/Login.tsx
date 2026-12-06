@@ -14,28 +14,61 @@ export function AuthShell({ title, subtitle, children, footer }: {
 }) {
   const { t } = useTranslation();
   return (
-    <div className="relative flex h-full items-center justify-center overflow-hidden p-6">
-      {/* ambient orbs */}
-      <div className="auth-orb left-[8%] top-[12%] h-72 w-72 bg-[var(--color-accent)] opacity-[0.13]" />
-      <div className="auth-orb bottom-[10%] right-[6%] h-80 w-80 bg-[var(--color-purple)] opacity-[0.1]" />
-      <div className="auth-orb left-1/2 top-1/2 h-64 w-[500px] -translate-x-1/2 -translate-y-1/2 bg-[var(--color-accent)] opacity-[0.05]" />
+    <div className="relative flex h-full">
+      {/* Brand panel — desktop only */}
+      <div className="auth-side relative hidden flex-1 flex-col justify-between overflow-hidden p-12 lg:flex xl:p-16">
+        <div className="auth-orb -left-20 top-[-10%] h-96 w-96 bg-[var(--color-accent)] opacity-[0.14]" />
+        <div className="auth-orb bottom-[-15%] right-[-5%] h-[28rem] w-[28rem] bg-[var(--color-purple)] opacity-[0.12]" />
+        <div className="auth-orb left-[35%] top-[45%] h-72 w-72 bg-[var(--color-cyan)] opacity-[0.07]" />
+        <div className="auth-grid pointer-events-none absolute inset-0" />
 
-      <div className="fade-in relative w-full max-w-[400px]">
-        <div className="mb-8 flex flex-col items-center gap-3.5">
-          <img src={logo} alt="NexMCPanel" className="h-14 w-14 rounded-2xl object-contain drop-shadow-[0_8px_24px_rgba(91,140,255,0.35)]" />
-          <div className="text-center">
-            <div className="text-xl font-bold tracking-[0.14em]">NexMCPanel</div>
-            <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">{t('brand.tagline')}</div>
+        <div className="relative flex items-center gap-3">
+          <img src={logo} alt="NexMCPanel" className="h-10 w-10 rounded-xl object-contain" />
+          <span className="text-sm font-bold tracking-[0.14em]">NexMCPanel</span>
+        </div>
+
+        <div className="relative max-w-md">
+          <h1 className="text-4xl font-bold leading-[1.15] tracking-tight xl:text-[2.75rem]">
+            {t('brand.tagline')}
+          </h1>
+          <p className="mt-4 text-[15px] leading-relaxed text-[var(--color-muted)]">
+            {t('auth.sidePitch', { defaultValue: 'Self-hosted game server management with automatic updates, backups and a real-time console — all from your browser.' })}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-2">
+            {[t('auth.badgeSelfHosted', { defaultValue: 'Self-hosted' }), t('auth.badgeAutoUpdate', { defaultValue: 'Auto-updates' }), t('auth.badgeRealtime', { defaultValue: 'Real-time console' })].map((b) => (
+              <span key={b} className="rounded-full border border-[var(--color-border)] bg-[var(--color-panel)]/70 px-3 py-1 text-[11.5px] font-medium text-[var(--color-muted)] backdrop-blur">
+                {b}
+              </span>
+            ))}
           </div>
         </div>
 
-        <div className="auth-card p-7">
-          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
-          <p className="mb-6 mt-1 text-sm text-[var(--color-muted)]">{subtitle}</p>
-          {children}
-        </div>
+        <p className="relative text-xs text-[var(--color-faint)]">nexmcpanel.xyz</p>
+      </div>
 
-        <p className="mt-6 text-center text-[13px] text-[var(--color-muted)]">{footer}</p>
+      {/* Form side */}
+      <div className="auth-form-side relative flex flex-1 items-center justify-center overflow-hidden p-6">
+        <div className="auth-orb right-[10%] top-[15%] h-72 w-72 bg-[var(--color-accent)] opacity-[0.12]" />
+        <div className="auth-orb bottom-[5%] left-[5%] h-80 w-80 bg-[var(--color-purple)] opacity-[0.1]" />
+        <div className="auth-orb left-1/2 top-1/2 h-64 w-[500px] -translate-x-1/2 -translate-y-1/2 bg-[var(--color-accent)] opacity-[0.05]" />
+
+        <div className="fade-in relative w-full max-w-[400px]">
+          <div className="mb-8 flex flex-col items-center gap-3.5 lg:hidden">
+            <img src={logo} alt="NexMCPanel" className="h-14 w-14 rounded-2xl object-contain drop-shadow-[0_8px_24px_rgba(91,140,255,0.35)]" />
+            <div className="text-center">
+              <div className="text-xl font-bold tracking-[0.14em]">NexMCPanel</div>
+              <div className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[var(--color-faint)]">{t('brand.tagline')}</div>
+            </div>
+          </div>
+
+          <div className="auth-card p-7">
+            <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+            <p className="mb-6 mt-1 text-sm text-[var(--color-muted)]">{subtitle}</p>
+            {children}
+          </div>
+
+          <p className="mt-6 text-center text-[13px] text-[var(--color-muted)]">{footer}</p>
+        </div>
       </div>
     </div>
   );

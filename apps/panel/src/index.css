@@ -143,6 +143,26 @@ select.input {
   pointer-events: none;
 }
 
+/* Auth split layout */
+.auth-side {
+  border-right: 1px solid var(--color-border-soft);
+  background:
+    radial-gradient(800px 500px at 20% 0%, rgba(91, 140, 255, 0.08), transparent 60%),
+    radial-gradient(700px 500px at 90% 100%, rgba(163, 113, 247, 0.07), transparent 60%),
+    var(--color-bg-soft);
+}
+.auth-form-side {
+  background: var(--color-bg);
+}
+.auth-grid {
+  background-image:
+    linear-gradient(rgba(139, 149, 169, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 149, 169, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 75%);
+}
+
 /* Subtle row hover lift for tables */
 tbody tr { transition: background 0.1s ease; }
 

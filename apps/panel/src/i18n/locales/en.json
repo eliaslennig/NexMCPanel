@@ -118,7 +118,11 @@
     "passwordHint": "At least 8 characters, no default password",
     "minChars": "Min. 8 characters",
     "creatingAdmin": "Creating admin…",
-    "createAdmin": "Create admin account"
+    "createAdmin": "Create admin account",
+    "sidePitch": "Self-hosted game server management with automatic updates, backups and a real-time console — all from your browser.",
+    "badgeSelfHosted": "Self-hosted",
+    "badgeAutoUpdate": "Auto-updates",
+    "badgeRealtime": "Real-time console"
   },
   "dashboard": {
     "greeting": {

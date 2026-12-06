@@ -118,7 +118,11 @@
     "passwordHint": "최소 8자, 기본 비밀번호 없음",
     "minChars": "최소 8자",
     "creatingAdmin": "관리자 생성 중…",
-    "createAdmin": "관리자 계정 생성"
+    "createAdmin": "관리자 계정 생성",
+    "sidePitch": "자동 업데이트, 백업 및 실시간 콘솔을 갖춘 자체 호스팅 게임 서버 관리 - 이 모든 것이 브라우저에서 가능합니다.",
+    "badgeSelfHosted": "자체 호스팅",
+    "badgeAutoUpdate": "자동 업데이트",
+    "badgeRealtime": "실시간 콘솔"
   },
   "dashboard": {
     "greeting": {

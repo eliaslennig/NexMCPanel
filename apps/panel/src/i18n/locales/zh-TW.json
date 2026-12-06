@@ -118,7 +118,11 @@
     "passwordHint": "至少 8 個字元，無預設密碼",
     "minChars": "最少 8 個字元",
     "creatingAdmin": "正在建立管理員…",
-    "createAdmin": "建立管理員帳戶"
+    "createAdmin": "建立管理員帳戶",
+    "sidePitch": "自託管遊戲伺服器管理，具有自動更新、備份和即時控制台 - 全部透過您的瀏覽器進行。",
+    "badgeSelfHosted": "自託管",
+    "badgeAutoUpdate": "自動更新",
+    "badgeRealtime": "即時控制台"
   },
   "dashboard": {
     "greeting": {
