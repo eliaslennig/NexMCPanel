@@ -163,9 +163,9 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
   const mcLabel = server.version === 'latest' ? 'latest' : server.version;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
+    <div className="grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
       {/* Search / results column */}
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         <Card className="p-3.5">
           <div className="input-wrap">
             <IconSearch width={14} height={14} />
@@ -212,7 +212,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
       </div>
 
       {/* Detail column */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         {selected ? (
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-3">
@@ -240,10 +240,10 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
                   {versions.slice(0, 30).map((v) => (
                     <div key={v.id} className="flex items-center gap-3 py-2.5">
                       <div className="min-w-0 flex-1">
-                        <div className="text-[12.5px] font-medium text-[var(--color-text)]">
+                        <div className="truncate text-[12.5px] font-medium text-[var(--color-text)]">
                           {v.name} <span className="mono text-[11px] text-[var(--color-faint)]">({v.version_number})</span>
                         </div>
-                        <div className="text-[11px] text-[var(--color-faint)]">
+                        <div className="truncate text-[11px] text-[var(--color-faint)]">
                           MC {v.game_versions.slice(-3).join(', ')} · {v.loaders.join(', ')} · {formatSize(v.size)} · {fmtDate(v.date_published)}
                         </div>
                       </div>
