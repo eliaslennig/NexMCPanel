@@ -4,6 +4,7 @@ package config
 import (
 	"os"
 	"strings"
+	"time"
 )
 
 // Config holds process configuration.
@@ -34,6 +35,10 @@ type Config struct {
 	ReleasesURL string
 	// PanelDir is the directory the web server serves the panel UI from.
 	PanelDir string
+	// AutoUpdate periodically checks the release source and applies newer
+	// versions without manual intervention.
+	AutoUpdate         bool
+	AutoUpdateInterval time.Duration
 }
 
 // Load reads configuration from environment variables with dev-friendly defaults.
@@ -50,12 +55,23 @@ func Load() *Config {
 		ReleasesDir:      envOr("NEX_RELEASES_DIR", "/opt/nex/releases"),
 		ReleasesURL:      envOr("NEX_RELEASES_URL", "https://nexmcpanel.xyz/releases"),
 		PanelDir:         envOr("NEX_PANEL_DIR", "/opt/nex/panel"),
+		AutoUpdate:       envOr("NEX_AUTO_UPDATE", "1") != "0",
+		AutoUpdateInterval: envDuration("NEX_AUTO_UPDATE_INTERVAL", 30*time.Minute),
 	}
 }
 
 func envOr(key, def string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
+	}
+	return def
+}
+
+func envDuration(key string, def time.Duration) time.Duration {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			return d
+		}
 	}
 	return def
 }

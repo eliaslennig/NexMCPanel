@@ -31,6 +31,9 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 	nodes.JobResultHandler = d.applyJobResult
 	nodes.StatusHandler = nil // status applied inside hub already
 
+	// Periodic self-update from the configured release source.
+	d.startAutoUpdater()
+
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)

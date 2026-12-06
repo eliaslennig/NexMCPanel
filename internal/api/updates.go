@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/exec"
@@ -510,6 +511,12 @@ func (d *deps) handleApplyUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Don't race the auto-updater mid-sequence.
+	if !autoUpdateMu.TryLock() {
+		WriteError(w, http.StatusConflict, "an automatic update is currently running")
+		return
+	}
+	defer autoUpdateMu.Unlock()
 	result, err := d.applyComponent(r.Context(), component, version)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, err.Error())
@@ -773,6 +780,85 @@ func (d *deps) rollbackComponent(component string) (string, error) {
 		return "panel rolled back", nil
 	}
 	return "", fmt.Errorf("unknown component %q", component)
+}
+
+// ---- auto update --------------------------------------------------------------
+
+// autoUpdateMu serializes automatic update runs (and blocks overlap with a
+// second tick while a slow download is still in flight).
+var autoUpdateMu sync.Mutex
+
+// startAutoUpdater launches the periodic self-update loop. Disabled via
+// NEX_AUTO_UPDATE=0; interval via NEX_AUTO_UPDATE_INTERVAL (default 30m).
+func (d *deps) startAutoUpdater() {
+	if !d.cfg.AutoUpdate {
+		return
+	}
+	interval := d.cfg.AutoUpdateInterval
+	if interval <= 0 {
+		interval = 30 * time.Minute
+	}
+	go func() {
+		// First check shortly after boot so a fresh release is picked up
+		// quickly; subsequent checks run on the configured interval.
+		time.Sleep(90 * time.Second)
+		for {
+			d.maybeAutoUpdate()
+			time.Sleep(interval)
+		}
+	}()
+	slog.Info("auto-updater enabled", "interval", interval)
+}
+
+// maybeAutoUpdate checks the release source and applies a newer version.
+// Components apply in order nex-agent → panel → nex-api (the API restarts
+// last and briefly drops this process).
+func (d *deps) maybeAutoUpdate() {
+	if Version == "" || Version == "dev" {
+		return
+	}
+	if !autoUpdateMu.TryLock() {
+		return
+	}
+	defer autoUpdateMu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	defer cancel()
+
+	latest, err := d.latestReleaseVersionCtx(ctx)
+	if err != nil {
+		slog.Debug("auto-update: no release source reachable", "err", err)
+		return
+	}
+	if releaseCompare(latest, Version) <= 0 {
+		return
+	}
+	slog.Info("auto-update available", "current", Version, "latest", latest)
+
+	m, err := d.manifestFor(ctx, latest)
+	if err != nil {
+		slog.Error("auto-update: manifest fetch failed", "version", latest, "err", err)
+		return
+	}
+	for _, id := range []string{"nex-agent", "panel", "nex-api"} {
+		if _, ok := m.Files[id]; !ok {
+			continue
+		}
+		res, err := d.applyComponent(ctx, id, latest)
+		if err != nil {
+			slog.Error("auto-update: component failed", "component", id, "version", latest, "err", err)
+			return
+		}
+		slog.Info("auto-update: applied", "component", id, "version", latest, "result", res)
+		if id != "nex-api" {
+			// Let the restarted unit settle before touching the next one.
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(3 * time.Second):
+			}
+		}
+	}
 }
 
 // ---- helpers -----------------------------------------------------------------
