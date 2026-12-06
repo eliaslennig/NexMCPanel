@@ -11,6 +11,10 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
+// Version is the running nex-api build version, stamped at build time via
+// -ldflags "-X github.com/eliaslennig/NexMCPanel/internal/api.Version=...".
+var Version = "dev"
+
 // Error is the structured error response body used by the v1 API.
 type Error struct {
 	Error   string `json:"error"`

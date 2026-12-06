@@ -221,6 +221,8 @@
     "removeNode": "Node entfernen",
     "removeBody": "Seine Server verlieren die Agentenverbindung und können nicht mehr verwaltet werden, bis ein neuer Agent verbunden ist.",
     "createdToast": "Node \"{{name}}\" erstellt",
+    "updateAgent": "Agent aktualisieren",
+    "updateQueued": "Agent-Update für \"{{name}}\" eingereiht. Der Agent startet sich danach neu",
     "lastSeen": "Gesehen {{time}}",
     "neverConnected": "Nie verbunden",
     "cores": "Kerne",
@@ -362,7 +364,21 @@
     "tokenCreated": "API-Token erstellt",
     "tokenCreateFailed": "Token konnte nicht erstellt werden",
     "tokenRevoked": "Token widerrufen",
-    "revokeFailed": "Widerrufen fehlgeschlagen"
+    "revokeFailed": "Widerrufen fehlgeschlagen",
+    "updates": "Updates"
+  },
+  "updates": {
+    "installed": "Installiert",
+    "latest": "Neueste Version",
+    "available": "Update verfügbar",
+    "upToDate": "Aktuell",
+    "components": "Komponenten",
+    "update": "Aktualisieren",
+    "rollback": "Zurücksetzen",
+    "working": "Läuft…",
+    "done": "Fertig",
+    "notInRelease": "nicht in diesem Release",
+    "hint": "Releases werden mit deploy/publish.sh in /opt/nex/releases veröffentlicht. API und Agent starten nach einem Update automatisch neu, das Panel wird sofort angewendet."
   },
   "settingsTab": {
     "general": "Allgemein",

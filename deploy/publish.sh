@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Publishes a NexMCPanel release into the self-hosted release repository that
+# the in-panel updater reads (default /opt/nex/releases).
+#
+# Usage (run on the panel host, or anywhere with write access to the dir):
+#   sudo ./deploy/publish.sh v0.2.0 release/ ["release notes"]
+#
+# <srcdir> is the output of deploy/release.sh and must contain:
+#   bin/nex-api, bin/nex-agent, panel/   (built panel dist)
+#
+# Layout created:
+#   $RELEASES_DIR/<version>/nex-api
+#   $RELEASES_DIR/<version>/nex-agent
+#   $RELEASES_DIR/<version>/panel.tar.gz   (top-level "panel/" dir)
+#   $RELEASES_DIR/<version>/manifest.json  (sha256 + sizes)
+#   $RELEASES_DIR/latest                    -> "<version>"
+set -euo pipefail
+
+VERSION="${1:-}"
+SRC="${2:-}"
+NOTES="${3:-}"
+RELEASES_DIR="${NEX_RELEASES_DIR:-/opt/nex/releases}"
+
+[ -n "$VERSION" ] && [ -n "$SRC" ] || {
+  echo "usage: $0 <version> <release-src-dir> [notes]" >&2; exit 2; }
+case "$VERSION" in v*) ;; *) VERSION="v$VERSION";; esac
+[ -f "$SRC/bin/nex-api" ] || { echo "missing $SRC/bin/nex-api (run deploy/release.sh first)" >&2; exit 1; }
+[ -f "$SRC/bin/nex-agent" ] || { echo "missing $SRC/bin/nex-agent" >&2; exit 1; }
+[ -d "$SRC/panel" ] || { echo "missing $SRC/panel" >&2; exit 1; }
+
+DEST="$RELEASES_DIR/$VERSION"
+mkdir -p "$DEST"
+
+echo "==> staging $VERSION into $DEST"
+cp "$SRC/bin/nex-api" "$DEST/nex-api"
+cp "$SRC/bin/nex-agent" "$DEST/nex-agent"
+chmod 0755 "$DEST/nex-api" "$DEST/nex-agent"
+
+# panel.tar.gz with a top-level "panel/" directory (matches applyPanel).
+TAR_TMP="$(mktemp -d)"
+trap 'rm -rf "$TAR_TMP"' EXIT
+mkdir -p "$TAR_TMP/panel"
+cp -a "$SRC/panel/." "$TAR_TMP/panel/"
+tar -czf "$DEST/panel.tar.gz" -C "$TAR_TMP" panel
+rm -rf "$TAR_TMP"
+trap - EXIT
+
+# manifest.json with sha256 + sizes for all components.
+sha() { sha256sum "$1" | awk '{print $1}'; }
+size() { stat -c %s "$1"; }
+
+API_SUM="$(sha "$DEST/nex-api")";      API_SIZE="$(size "$DEST/nex-api")"
+AGT_SUM="$(sha "$DEST/nex-agent")";   AGT_SIZE="$(size "$DEST/nex-agent")"
+PNL_SUM="$(sha "$DEST/panel.tar.gz")"; PNL_SIZE="$(size "$DEST/panel.tar.gz")"
+
+cat > "$DEST/manifest.json" <<EOF
+{
+  "version": "$VERSION",
+  "released_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "notes": $(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$NOTES" 2>/dev/null || printf '""'),
+  "files": {
+    "nex-api":   {"path": "nex-api",      "sha256": "$API_SUM", "size": $API_SIZE},
+    "nex-agent": {"path": "nex-agent",   "sha256": "$AGT_SUM", "size": $AGT_SIZE},
+    "panel":     {"path": "panel.tar.gz", "sha256": "$PNL_SUM", "size": $PNL_SIZE}
+  }
+}
+EOF
+
+# Atomic "latest" pointer.
+echo "$VERSION" > "$DEST/../latest.tmp"
+mv "$DEST/../latest.tmp" "$RELEASES_DIR/latest"
+
+echo "published $VERSION -> $DEST"
+echo "latest -> $VERSION"

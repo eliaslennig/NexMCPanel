@@ -86,7 +86,8 @@ func (s *Scheduler) dispatch(ctx context.Context, j *jobs.Job) {
 		_ = jobs.Complete(ctx, s.pool, j.ID, false, nil, "invalid job payload: "+err.Error())
 		return
 	}
-	if payload.Server == nil {
+	// Node-level jobs (agent self-update) carry no server spec.
+	if payload.Server == nil && j.Type != jobs.TypeAgentUpdate {
 		_ = jobs.Complete(ctx, s.pool, j.ID, false, nil, "job payload missing server spec")
 		return
 	}

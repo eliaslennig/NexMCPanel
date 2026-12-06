@@ -22,6 +22,9 @@ import (
 	"github.com/eliaslennig/NexMCPanel/internal/scheduler"
 )
 
+// version is stamped at build time: -ldflags "-X main.version=vX.Y.Z".
+var version = "dev"
+
 func main() {
 	var (
 		// The dispatcher must share this process's agent hub: agent WebSocket
@@ -34,6 +37,7 @@ func main() {
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(log)
+	api.Version = version
 
 	cfg := config.Load()
 	ctx := context.Background()

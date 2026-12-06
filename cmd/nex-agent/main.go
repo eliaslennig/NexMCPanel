@@ -12,6 +12,9 @@ import (
 	"github.com/eliaslennig/NexMCPanel/internal/agent"
 )
 
+// version is stamped at build time: -ldflags "-X main.version=vX.Y.Z".
+var version = "dev"
+
 func main() {
 	var (
 		apiURL  = flag.String("api", envOr("NEX_API_URL", "ws://localhost:8080/api/v1/agent/connect"), "control plane agent websocket URL")
@@ -41,6 +44,7 @@ func main() {
 	ctx, stop := signalContext()
 	defer stop()
 
+	agent.Version = version
 	a := agent.New(agent.Config{
 		APIURL:    *apiURL,
 		NodeID:    *nodeID,

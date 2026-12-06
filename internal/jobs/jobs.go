@@ -22,6 +22,7 @@ const (
 	TypeServerDelete  = "server.delete"
 	TypeBackupCreate  = "backup.create"
 	TypeBackupRestore = "backup.restore"
+	TypeAgentUpdate   = "agent.update"
 )
 
 type Job struct {

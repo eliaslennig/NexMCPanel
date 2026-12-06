@@ -75,8 +75,9 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 	// First-run setup status (public).
 	r.Get("/api/v1/setup", d.handleSetupStatus)
 
-	// Agent websocket (node-token auth inside handler).
+	// Agent websocket + artifact download (node-token auth inside handlers).
 	r.Get("/api/v1/agent/connect", d.handleAgentConnect)
+	r.Get("/api/v1/agent/download/{component}", d.handleAgentDownload)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		// Public auth endpoints (rate limited).
@@ -102,6 +103,14 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 
 			// Dashboard
 			r.Get("/dashboard", d.handleDashboard)
+
+			// System version + self-hosted updates
+			r.Get("/system/version", d.handleSystemVersion)
+			r.Get("/updates", d.handleUpdatesStatus)
+			r.Get("/updates/download/{component}", d.handleUpdateDownload)
+			r.Post("/updates/apply/{component}", d.handleApplyUpdate)
+			r.Post("/updates/rollback/{component}", d.handleRollbackUpdate)
+			r.Post("/nodes/{id}/agent-update", d.handleNodeAgentUpdate)
 
 			// User accounts + per-server access (admin only)
 			r.Get("/users", d.handleListUsers)

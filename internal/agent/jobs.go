@@ -68,11 +68,19 @@ func (a *Agent) executeJob(ctx context.Context, job *agentprotocol.Job) {
 		data, err = a.backupCreateJob(ctx, job)
 	case "backup.restore":
 		err = a.backupRestoreJob(ctx, job)
+	case "agent.update":
+		err = a.jobSelfUpdate(ctx, job)
 	default:
 		err = fmt.Errorf("unsupported job type %q", job.Type)
 	}
 
 	a.reportResult(job.ID, err == nil, errString(err), data, containerID)
+
+	// A successful self-update swapped our own binary; exit so systemd
+	// restarts us into the new version. Delay lets the job result flush.
+	if job.Type == "agent.update" && err == nil {
+		time.AfterFunc(1500*time.Millisecond, func() { os.Exit(0) })
+	}
 }
 
 func errString(err error) string {

@@ -25,6 +25,11 @@ type Config struct {
 	LogLevel string
 	// AdminEmail promotes the matching user to platform admin on startup.
 	AdminEmail string
+	// ReleasesDir is the self-hosted release repository used by the
+	// in-panel updater (manifest.json + per-version artifacts).
+	ReleasesDir string
+	// PanelDir is the directory the web server serves the panel UI from.
+	PanelDir string
 }
 
 // Load reads configuration from environment variables with dev-friendly defaults.
@@ -38,6 +43,8 @@ func Load() *Config {
 		AgentDataDirHint: envOr("NEX_AGENT_DATA_DIR", "/var/lib/nex"),
 		LogLevel:         envOr("NEX_LOG_LEVEL", "info"),
 		AdminEmail:       envOr("NEX_ADMIN_EMAIL", ""),
+		ReleasesDir:      envOr("NEX_RELEASES_DIR", "/opt/nex/releases"),
+		PanelDir:         envOr("NEX_PANEL_DIR", "/opt/nex/panel"),
 	}
 }
 

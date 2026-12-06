@@ -12,6 +12,7 @@ import {
   IconNode, IconPlus, IconRefresh, IconServer, IconTerminal, IconTrash,
 } from '../components/icons';
 import { fmtTime } from '../lib/dates';
+import { compareVersions } from '../lib/version';
 
 interface Node {
   id: string; name: string; fqdn: string; daemon_port: number; status: string;
@@ -33,12 +34,19 @@ export default function Nodes() {
   const [enroll, setEnroll] = useState<EnrollInfo | null>(null);
   const [rotateTarget, setRotateTarget] = useState<Node | null>(null);
   const [delNode, setDelNode] = useState<Node | null>(null);
+  const [latestAgent, setLatestAgent] = useState('');
   const canManage = !!me;
 
   const load = () => {
     api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => setNodes(r.data)).catch((e) => setError(e.message));
   };
   useEffect(load, []);
+  useEffect(() => {
+    // Latest published agent version, for the per-node update button.
+    api.get<{ data: { latest_version?: string | null } }>('/api/v1/updates')
+      .then((r) => setLatestAgent(r.data.latest_version ?? ''))
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
@@ -53,6 +61,15 @@ export default function Nodes() {
       load();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('common.deleteFailed'));
+    }
+  };
+
+  const updateAgent = async (n: Node) => {
+    try {
+      await api.post(`/api/v1/nodes/${n.id}/agent-update`, {});
+      toast.success(t('nodes.updateQueued', { name: n.name }));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('common.actionFailed'));
     }
   };
 
@@ -83,7 +100,7 @@ export default function Nodes() {
         /></Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {nodes.map((n) => <NodeCard key={n.id} node={n} canManage={!!canManage} onRotate={() => setRotateTarget(n)} onRemove={() => setDelNode(n)} />)}
+          {nodes.map((n) => <NodeCard key={n.id} node={n} canManage={!!canManage} latestAgent={latestAgent} onUpdateAgent={() => updateAgent(n)} onRotate={() => setRotateTarget(n)} onRemove={() => setDelNode(n)} />)}
         </div>
       )}
 
@@ -125,8 +142,9 @@ export default function Nodes() {
   );
 }
 
-function NodeCard({ node: n, canManage, onRotate, onRemove }: {
-  node: Node; canManage: boolean; onRotate: () => void; onRemove: () => void;
+function NodeCard({ node: n, canManage, latestAgent, onUpdateAgent, onRotate, onRemove }: {
+  node: Node; canManage: boolean; latestAgent: string;
+  onUpdateAgent: () => void; onRotate: () => void; onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const diskPct = n.disk_bytes ? Math.min(100, ((n.disk_used_bytes ?? 0) / n.disk_bytes) * 100) : 0;
@@ -209,6 +227,12 @@ function NodeCard({ node: n, canManage, onRotate, onRemove }: {
 
       {canManage && (
         <div className="mt-3 flex gap-1.5">
+          {n.status === 'online' && n.agent_version && latestAgent &&
+            compareVersions(n.agent_version, latestAgent) < 0 && (
+            <Button variant="ghost" className="btn-sm" onClick={onUpdateAgent}>
+              <IconDownload width={13} height={13} />{t('nodes.updateAgent')} → v{latestAgent}
+            </Button>
+          )}
           <Button variant="ghost" className="btn-sm" onClick={onRotate}><IconRefresh width={13} height={13} />{t('nodes.rotateToken')}</Button>
           <Button variant="ghost" className="btn-sm ml-auto text-[var(--color-danger)]" onClick={onRemove}><IconTrash width={13} height={13} />{t('common.remove')}</Button>
         </div>
@@ -315,7 +339,7 @@ After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
+ExecStart=/opt/nex/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
 Restart=always
 RestartSec=5
 User=nex
@@ -341,7 +365,9 @@ id nex &>/dev/null || useradd -r -s /usr/sbin/nologin -d ${dataDir} nex
 # Install the nex-agent binary (build it first: go build -o nex-agent ./cmd/nex-agent)
 # and place it next to this script, or edit AGENT_BIN below.
 AGENT_BIN="\${AGENT_BIN:-$PWD/nex-agent}"
-install -m 0755 "$AGENT_BIN" /usr/local/bin/nex-agent
+mkdir -p /opt/nex/bin
+install -m 0755 "$AGENT_BIN" /opt/nex/bin/nex-agent
+chown nex:nex /opt/nex/bin/nex-agent
 
 mkdir -p ${dataDir}
 chown -R nex:nex ${dataDir}
@@ -353,7 +379,7 @@ After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
-ExecStart=/usr/local/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
+ExecStart=/opt/nex/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
 Restart=always
 RestartSec=5
 User=nex

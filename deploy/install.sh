@@ -152,7 +152,10 @@ fi
 id nex >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -d /var/lib/nex -m nex
 # The agent manages game containers through the Docker socket.
 usermod -aG docker nex 2>/dev/null || true
-mkdir -p /opt/nex /var/lib/nex /etc/nex
+mkdir -p /opt/nex/bin /opt/nex/releases /opt/nex/panel /var/lib/nex /etc/nex
+# Binaries live in /opt/nex/bin owned by nex so the in-panel updater can
+# swap them without root (systemd units point there too).
+chown -R nex:nex /opt/nex/bin /opt/nex/panel
 
 # ---------- binaries ---------------------------------------------------------
 install_bin() { # name
@@ -163,8 +166,9 @@ install_bin() { # name
     curl -fsSL -o "$src" "$NEX_RELEASE_BASE/$NEX_VERSION/$name"
     chmod +x "$src"
   fi
-  dst="/usr/local/bin/$name"
+  dst="/opt/nex/bin/$name"
   install -m 0755 "$src" "$dst"
+  chown nex:nex "$dst"
   rm -f "/tmp/$name"
 }
 install_bin nex-api
@@ -210,7 +214,7 @@ Type=simple
 User=nex
 Group=nex
 EnvironmentFile=/etc/nex/api.env
-ExecStart=/usr/local/bin/nex-api
+ExecStart=/opt/nex/bin/nex-api
 Restart=always
 RestartSec=5
 NoNewPrivileges=true
@@ -230,6 +234,15 @@ rm -f /etc/systemd/system/nex-scheduler.service /usr/local/bin/nex-scheduler
 
 systemctl daemon-reload
 systemctl enable --now nex-api
+
+# Passwordless sudo for the in-panel updater: nex-api may restart the nex
+# units after swapping binaries. Tightly scoped to `systemctl restart`.
+if command -v sudo >/dev/null 2>&1; then
+  cat > /etc/sudoers.d/nex-updates <<'EOF'
+nex ALL=(root) NOPASSWD: /bin/systemctl restart nex-api.service, /bin/systemctl restart nex-agent.service
+EOF
+  chmod 440 /etc/sudoers.d/nex-updates
+fi
 
 # ---------- panel web server (caddy) ----------------------------------------
 if [ -n "$PANEL_SRC" ] && [ "$SKIP_CADDY" != "1" ]; then
@@ -333,7 +346,7 @@ User=nex
 Group=nex
 SupplementaryGroups=docker
 EnvironmentFile=/etc/nex/agent.env
-ExecStart=/usr/local/bin/nex-agent
+ExecStart=/opt/nex/bin/nex-agent
 Restart=always
 RestartSec=5
 NoNewPrivileges=true
