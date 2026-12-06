@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Badge, Button, Card, Empty, ErrorBox, PageHeader } from '../components/ui';
+import { Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, PageHeader } from '../components/ui';
 import { useToast } from '../components/Toast';
 
 interface UpdateComponent {
@@ -34,6 +34,8 @@ export default function Updates() {
   const [status, setStatus] = useState<UpdatesStatus | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [allBusy, setAllBusy] = useState(false);
+  const [confirmAll, setConfirmAll] = useState(false);
 
   const load = () => {
     api.get<{ data: UpdatesStatus }>('/api/v1/updates')
@@ -64,6 +66,30 @@ export default function Updates() {
     } finally {
       setBusy('');
     }
+  };
+
+  // Applies every available component: agent + panel first, nex-api last
+  // (it restarts the API, briefly dropping this session).
+  const applyAll = async () => {
+    setConfirmAll(false);
+    setAllBusy(true);
+    const comps = status?.components ?? {};
+    for (const id of ['nex-agent', 'panel', 'nex-api']) {
+      if (!comps[id]?.available) continue;
+      setBusy(`apply:${id}`);
+      try {
+        const r = await api.post<{ data: { result: string } }>(
+          `/api/v1/updates/apply/${id}`, {});
+        toast.success(`${COMPONENT_LABELS[id] ?? id}: ${r.data.result || t('updates.done')}`);
+      } catch (e) {
+        toast.error(`${COMPONENT_LABELS[id] ?? id}: ${e instanceof Error ? e.message : t('common.actionFailed')}`);
+        break;
+      }
+      await new Promise((res) => setTimeout(res, id === 'nex-api' ? 8000 : 2500));
+    }
+    setBusy('');
+    setAllBusy(false);
+    setTimeout(load, 6000);
   };
 
   if (error) return (
@@ -106,8 +132,15 @@ export default function Updates() {
 
         {components.length > 0 && (
           <Card className="overflow-hidden">
-            <div className="border-b border-[var(--color-border-soft)] px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] px-5 py-3.5">
               <h3 className="text-sm font-semibold">{t('updates.components')}</h3>
+              {status.update_available && (
+                <Button variant="primary" className="btn-sm"
+                  disabled={allBusy || !!busy}
+                  onClick={() => setConfirmAll(true)}>
+                  {allBusy ? t('updates.working') : t('updates.updateAll')}
+                </Button>
+              )}
             </div>
             <table className="w-full text-sm">
               <tbody>
@@ -129,7 +162,7 @@ export default function Updates() {
                           </Button>
                         )}
                         <Button variant="primary" className="btn-sm"
-                          disabled={!c.available || !!busy}
+                          disabled={!c.available || !!busy || allBusy}
                           onClick={() => act('apply', id)}>
                           {busy === `apply:${id}` ? t('updates.working') : t('updates.update')}
                         </Button>
@@ -143,6 +176,15 @@ export default function Updates() {
         )}
         <p className="text-xs text-[var(--color-faint)]">{t('updates.hint')}</p>
       </div>
+      <ConfirmDialog
+        open={confirmAll}
+        onClose={() => setConfirmAll(false)}
+        onConfirm={applyAll}
+        title={t('updates.updateAllTitle')}
+        confirmText={t('updates.updateAll')}
+      >
+        {t('updates.updateAllBody')}
+      </ConfirmDialog>
     </div>
   );
 }
