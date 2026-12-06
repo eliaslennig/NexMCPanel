@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, wsUrl } from '../api/client';
 import {
-  Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading, Modal,
+  Badge, Button, Card, CheckBox, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading, Modal,
   PageHeader, Progress, Select, Sparkline, SuccessBox, Tabs, Textarea, statusTone,
 } from '../components/ui';
 import {
@@ -650,7 +650,7 @@ function ConsoleTab({ server }: { server: Server }) {
             ))}
           </div>
           <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
-            <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} className="accent-[var(--color-accent)]" />
+            <CheckBox checked={autoScroll} onChange={setAutoScroll} small />
             Auto-scroll
           </label>
           <Button variant="ghost" className="btn-sm" onClick={copyAll} title={t('detail.copyOutput')}><IconCopy width={13} height={13} /></Button>
@@ -1376,11 +1376,11 @@ function FilesTab({ server }: { server: Server }) {
           </div>
           {entries.length > 0 && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--color-muted)]" title={t('detail.selectAll')}>
-              <input
-                type="checkbox"
-                className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+              <CheckBox
                 checked={selected.size === entries.length && entries.length > 0}
-                onChange={(e) => setSelected(e.target.checked ? new Set(entries.map((x) => x.name)) : new Set())}
+                indeterminate={selected.size > 0 && selected.size < entries.length}
+                onChange={(v) => setSelected(v ? new Set(entries.map((x) => x.name)) : new Set())}
+                small
               />
               {t('detail.selectAll')}
             </label>
@@ -1456,8 +1456,7 @@ function FilesTab({ server }: { server: Server }) {
             {[...entries].sort((a, b) => Number(b.is_dir) - Number(a.is_dir) || a.name.localeCompare(b.name)).map((e) => (
               <tr key={e.name} className={`border-b border-[var(--color-border-soft)]/60 transition-colors hover:bg-[var(--color-panel2)]/50 ${selected.has(e.name) ? 'bg-[var(--color-accent)]/5' : ''}`}>
                 <td className="td w-8">
-                  <input type="checkbox" checked={selected.has(e.name)} onChange={() => toggleSelect(e.name)}
-                    className="h-3.5 w-3.5 accent-[var(--color-accent)]" />
+                  <CheckBox checked={selected.has(e.name)} onChange={() => toggleSelect(e.name)} small />
                 </td>
                 <td className="td w-full">
                   {e.is_dir ? (
@@ -1587,7 +1586,7 @@ function BackupsTab({ server }: { server: Server }) {
         <span className="text-sm font-medium">{t('detail.backupsTitle')}</span>
         <div className="flex items-center gap-3">
           <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]" title={t('detail.worldOnlyTitle')}>
-            <input type="checkbox" checked={worldOnly} onChange={(e) => setWorldOnly(e.target.checked)} className="accent-[var(--color-accent)]" />
+            <CheckBox checked={worldOnly} onChange={setWorldOnly} small />
             {t('detail.worldOnlyLabel')}
           </label>
           <Button variant="primary" className="btn-sm" onClick={create} disabled={!!busy}>
@@ -1767,8 +1766,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
             </Field>
             <Field label={t('settingsTab.backupContents')}>
               <label className="flex cursor-pointer items-center gap-2 pt-1.5">
-                <input type="checkbox" checked={backupWorldOnly} onChange={(e) => setBackupWorldOnly(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-accent)]" />
+                <CheckBox checked={backupWorldOnly} onChange={setBackupWorldOnly} small />
                 <span className="text-[12px] text-[var(--color-muted)]">{t('settingsTab.worldFoldersOnly')}</span>
               </label>
             </Field>

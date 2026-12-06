@@ -54,6 +54,33 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
   return <textarea {...props} className={`input mono ${props.className ?? ''}`} />;
 }
 
+export function CheckBox({ checked, indeterminate = false, onChange, disabled, className = '', title, small }: {
+  checked: boolean;
+  indeterminate?: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+  title?: string;
+  small?: boolean;
+}) {
+  const active = checked || indeterminate;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={indeterminate ? 'mixed' : checked}
+      disabled={disabled}
+      title={title}
+      onClick={(e) => { e.stopPropagation(); if (!disabled) onChange(!checked); }}
+      className={`check-box ${small ? 'check-box-sm' : ''} ${active ? 'checked' : ''} ${className}`}
+    >
+      {indeterminate
+        ? <span className="check-dash" />
+        : checked && <IconCheck width={small ? 9 : 10} height={small ? 9 : 10} strokeWidth={3.5} />}
+    </button>
+  );
+}
+
 export function Spinner({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="animate-spin">

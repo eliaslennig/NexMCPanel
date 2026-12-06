@@ -150,6 +150,30 @@ tbody tr { transition: background 0.1s ease; }
 input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 input[type='checkbox'] { accent-color: var(--color-accent); }
 
+/* Custom checkbox (replaces native accent-color styling) */
+.check-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--color-border);
+  background: var(--color-panel2);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.check-box:hover:not(:disabled) { border-color: var(--color-accent); }
+.check-box:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.18); }
+.check-box.checked { background: var(--color-accent); border-color: var(--color-accent); }
+.check-box.checked:hover:not(:disabled) { background: var(--color-accent-bright); border-color: var(--color-accent-bright); }
+.check-box:disabled { opacity: 0.45; cursor: not-allowed; }
+.check-box-sm { width: 14px; height: 14px; border-radius: 4px; }
+.check-dash { width: 8px; height: 2px; border-radius: 1px; background: #fff; }
+
 .btn {
   display: inline-flex;
   align-items: center;

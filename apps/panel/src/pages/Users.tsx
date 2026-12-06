@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import {
-  Avatar, Badge, Button, Card, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading,
+  Avatar, Badge, Button, Card, CheckBox, ConfirmDialog, Empty, ErrorBox, Field, Input, Loading,
   Modal, PageHeader, Select, statusTone,
 } from '../components/ui';
 import { useToast } from '../components/Toast';
@@ -191,7 +191,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
           <Input type="password" placeholder={t('auth.minChars')} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
         </Field>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)]/50 px-3.5 py-2.5 text-sm">
-          <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
+          <CheckBox checked={isAdmin} onChange={setIsAdmin} />
           <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" />{t('users.administrator')}</span>
           <span className="ml-auto text-xs text-[var(--color-faint)]">{t('users.adminFullAccess')}</span>
         </label>
@@ -258,7 +258,7 @@ function EditUserModal({ user, onClose, onSaved }: { user: User; onClose: () => 
           </Field>
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-panel2)]/50 px-3.5 py-2.5 text-sm">
-          <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
+          <CheckBox checked={isAdmin} onChange={setIsAdmin} />
           <span className="flex items-center gap-1.5"><IconShield width={14} height={14} className="text-[var(--color-purple)]" />{t('users.administrator')}</span>
         </label>
       </form>
