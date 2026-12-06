@@ -111,9 +111,10 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
   const checkUpdates = async () => {
     setCheckingUpdates(true);
     try {
-      const r = await api.get<{ data: PluginUpdate[] }>(`/api/v1/servers/${server.id}/plugins/updates`);
-      setUpdates(r.data);
-      if (r.data.length === 0) toast.success(t('plugins.upToDate'));
+      const r = await api.get<{ data: PluginUpdate[] | null }>(`/api/v1/servers/${server.id}/plugins/updates`);
+      const list = r.data ?? [];
+      setUpdates(list);
+      if (list.length === 0) toast.success(t('plugins.upToDate'));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('plugins.updateCheckFailed'));
     } finally {

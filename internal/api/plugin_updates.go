@@ -108,7 +108,7 @@ func (d *deps) checkPluginUpdates(ctx context.Context, serverID string) ([]plugi
 	}
 	prof, ok := profileForGame(game)
 	if !ok {
-		return nil, nil
+		return []pluginUpdate{}, nil
 	}
 	rows, err := d.pool.Query(ctx, `
 		SELECT filename, dir, project_id, version_number
@@ -283,6 +283,9 @@ func (d *deps) handlePluginUpdates(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	if updates == nil {
+		updates = []pluginUpdate{}
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"data": updates})
 }
