@@ -96,7 +96,9 @@
     "updateFailed": "Update failed",
     "actionFailed": "Action failed",
     "mbRam": "MB RAM",
-    "gbDisk": "GB disk"
+    "gbDisk": "GB disk",
+    "uploading": "Uploading…",
+    "uploadFailed": "Upload failed"
   },
   "auth": {
     "welcomeBack": "Welcome back",
@@ -434,7 +436,11 @@
     "webhookUrlHint": "Discord-compatible webhook for rich start/stop/crash/plugin notifications. Empty = off.",
     "pluginsAutoUpdate": "Auto-update plugins",
     "pluginsAutoUpdateHint": "Checks Modrinth daily and installs compatible updates for plugins installed via this panel.",
-    "intervalWeekly": "Weekly"
+    "intervalWeekly": "Weekly",
+    "serverIcon": "Server icon",
+    "serverIconHint": "PNG/JPG/WebP — auto-cropped to 64x64. Restart the server to apply.",
+    "uploadIcon": "Upload icon",
+    "iconUploaded": "Server icon updated — restart to apply"
   },
   "detail": {
     "tabOverview": "Overview",

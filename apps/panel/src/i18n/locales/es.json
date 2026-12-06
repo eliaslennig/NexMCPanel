@@ -96,7 +96,9 @@
     "updateFailed": "Error al actualizar",
     "actionFailed": "Error en la acción",
     "mbRam": "MB RAM",
-    "gbDisk": "GB disco"
+    "gbDisk": "GB disco",
+    "uploading": "Subiendo…",
+    "uploadFailed": "Error al subir"
   },
   "auth": {
     "welcomeBack": "Bienvenido de nuevo",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "Webhook compatible con Discord para notificaciones completas de inicio/parada/fallo/complemento. Vacío = apagado.",
     "pluginsAutoUpdate": "Complementos de actualización automática",
     "pluginsAutoUpdateHint": "Comprueba Modrinth diariamente e instala actualizaciones compatibles para los complementos instalados a través de este panel.",
-    "intervalWeekly": "Semanal"
+    "intervalWeekly": "Semanal",
+    "serverIcon": "Icono del servidor",
+    "serverIconHint": "PNG/JPG/WebP: recortado automáticamente a 64x64. Reinicie el servidor para aplicar.",
+    "uploadIcon": "Icono de carga",
+    "iconUploaded": "Ícono del servidor actualizado: reinicie para aplicar"
   },
   "detail": {
     "tabOverview": "Resumen",

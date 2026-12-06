@@ -96,7 +96,9 @@
     "updateFailed": "Aktualizacja nie powiodła się",
     "actionFailed": "Akcja nie powiodła się",
     "mbRam": "MB RAM",
-    "gbDisk": "GB dysk"
+    "gbDisk": "GB dysk",
+    "uploading": "Przesyłanie…",
+    "uploadFailed": "Przesyłanie nie powiodło się"
   },
   "auth": {
     "welcomeBack": "Witaj ponownie",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "Webhook kompatybilny z Discordem, zapewniający rozbudowane powiadomienia o uruchomieniu/zatrzymaniu/awarii/wtyczce. Pusty = wyłączony.",
     "pluginsAutoUpdate": "Wtyczki automatycznej aktualizacji",
     "pluginsAutoUpdateHint": "Codziennie sprawdza Modrinth i instaluje kompatybilne aktualizacje dla wtyczek zainstalowanych za pośrednictwem tego panelu.",
-    "intervalWeekly": "Co tydzień"
+    "intervalWeekly": "Co tydzień",
+    "serverIcon": "Ikona serwera",
+    "serverIconHint": "PNG/JPG/WebP — automatycznie przycinany do rozmiaru 64x64. Uruchom ponownie serwer, aby zastosować.",
+    "uploadIcon": "Prześlij ikonę",
+    "iconUploaded": "Zaktualizowano ikonę serwera — uruchom ponownie, aby zastosować"
   },
   "detail": {
     "tabOverview": "Przegląd",

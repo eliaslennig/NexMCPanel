@@ -1754,8 +1754,42 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   const [restartWarn, setRestartWarn] = useState(String(server.auto_restart_warn_min ?? 5));
   const [webhookUrl, setWebhookUrl] = useState(server.webhook_url ?? '');
   const [pluginsAutoUpdate, setPluginsAutoUpdate] = useState(server.plugins_auto_update ?? false);
+  const [iconPreview, setIconPreview] = useState<string | null>(null);
+  const [iconBusy, setIconBusy] = useState(false);
+  const iconInputRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Load current server-icon.png preview (64x64, shown in the server list).
+  useEffect(() => {
+    api.get<{ data: { content: string } }>(
+      `/api/v1/servers/${server.id}/files?path=${encodeURIComponent('server-icon.png')}&read=1`)
+      .then((r) => setIconPreview(`data:image/png;base64,${r.data.content}`))
+      .catch(() => setIconPreview(null));
+  }, [server.id]);
+
+  const uploadIcon = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIconBusy(true);
+    try {
+      const buf = await file.arrayBuffer();
+      let bin = '';
+      const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const b64 = btoa(bin);
+      await api.post(`/api/v1/servers/${server.id}/icon`, { content: b64 });
+      setIconPreview(`data:image/png;base64,${b64}`);
+      toast.success(t('settingsTab.iconUploaded'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('common.uploadFailed'));
+    } finally {
+      setIconBusy(false);
+    }
+  };
 
   const save = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -1811,7 +1845,20 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           </div>
           <Field label={t('settingsTab.ports', { defaultValue: 'Ports' })} hint={t('settingsTab.portsHint', { defaultValue: 'Comma separated (e.g. 25565). Takes effect after restart.' })}>
             <Input value={ports} onChange={(e) => setPorts(e.target.value)} placeholder="25565" />
-          </Field>
+          </Field>
+          <Field label={t('settingsTab.serverIcon')} hint={t('settingsTab.serverIconHint')}>
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)]">
+                {iconPreview
+                  ? <img src={iconPreview} alt="" className="h-full w-full object-cover" />
+                  : <GameIcon game={server.game} size={24} />}
+              </div>
+              <input ref={iconInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={uploadIcon} />
+              <Button type="button" variant="ghost" disabled={iconBusy} onClick={() => iconInputRef.current?.click()}>
+                {iconBusy ? t('common.uploading') : t('settingsTab.uploadIcon')}
+              </Button>
+            </div>
+          </Field>
         </div>
       </Card>
 
@@ -1821,7 +1868,8 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         <Textarea value={envText} onChange={(e) => setEnvText(e.target.value)} className="h-56 text-[12.5px]" spellCheck={false} />
         <div className="mt-3 flex items-center gap-2 text-xs text-[var(--color-faint)]">
           <IconClock width={13} height={13} /> {t('settingsTab.envRestartNote')}
-        </div>
+        </div>
+
       </Card>
 
       <Card className="p-5">
@@ -1835,7 +1883,8 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           <p className="mt-1">{t('settingsTab.dockerNetBody')}</p>
           <p className="mt-2">{t('settingsTab.dockerNetCmdLabel')}</p>
           <pre className="mt-1 overflow-x-auto rounded bg-black/20 p-2 text-[11px] text-[var(--color-text)]"><code>docker inspect &lt;container-name&gt; --format '&#123;&#123;.NetworkSettings.Gateway&#125;&#125;'</code></pre>
-        </div>
+        </div>
+
       </Card>
 
       <Card className="p-5">
@@ -1862,7 +1911,8 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
               </label>
             </Field>
           </div>
-        </div>
+        </div>
+
       </Card>
 
       <Card className="p-5">
@@ -1897,7 +1947,8 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
             <span className="text-[12px] text-[var(--color-muted)]">{t('settingsTab.pluginsAutoUpdate')}</span>
           </label>
           <p className="text-[11px] text-[var(--color-faint)]">{t('settingsTab.pluginsAutoUpdateHint')}</p>
-        </div>
+        </div>
+
       </Card>
       <div className="lg:col-span-2"><SaveRow busy={busy} msg={msg} /></div>
     </form>

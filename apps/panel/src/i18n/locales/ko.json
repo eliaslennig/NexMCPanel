@@ -96,7 +96,9 @@
     "updateFailed": "업데이트 실패",
     "actionFailed": "작업 실패",
     "mbRam": "MB RAM",
-    "gbDisk": "GB 디스크"
+    "gbDisk": "GB 디스크",
+    "uploading": "업로드 중…",
+    "uploadFailed": "업로드 실패"
   },
   "auth": {
     "welcomeBack": "다시 오신 것을 환영합니다",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "풍부한 시작/중지/충돌/플러그인 알림을 위한 Discord 호환 웹후크입니다. 비어 있음 = 꺼짐.",
     "pluginsAutoUpdate": "자동 업데이트 플러그인",
     "pluginsAutoUpdateHint": "Modrinth를 매일 확인하고 이 패널을 통해 설치된 플러그인에 대한 호환 업데이트를 설치합니다.",
-    "intervalWeekly": "주간"
+    "intervalWeekly": "주간",
+    "serverIcon": "서버 아이콘",
+    "serverIconHint": "PNG/JPG/WebP — 64x64로 자동 잘립니다. 적용하려면 서버를 다시 시작하세요.",
+    "uploadIcon": "업로드 아이콘",
+    "iconUploaded": "서버 아이콘이 업데이트되었습니다. 적용하려면 다시 시작하세요."
   },
   "detail": {
     "tabOverview": "개요",

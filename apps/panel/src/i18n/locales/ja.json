@@ -96,7 +96,9 @@
     "updateFailed": "更新に失敗しました",
     "actionFailed": "アクションに失敗しました",
     "mbRam": "MB RAM",
-    "gbDisk": "GB ディスク"
+    "gbDisk": "GB ディスク",
+    "uploading": "アップロード中…",
+    "uploadFailed": "アップロードに失敗しました"
   },
   "auth": {
     "welcomeBack": "おかえりなさい",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "豊富な開始/停止/クラッシュ/プラグイン通知のための Discord 互換 Webhook。空 = オフ。",
     "pluginsAutoUpdate": "プラグインの自動更新",
     "pluginsAutoUpdateHint": "Modrinth を毎日チェックし、このパネル経由でインストールされたプラグインと互換性のあるアップデートをインストールします。",
-    "intervalWeekly": "毎週"
+    "intervalWeekly": "毎週",
+    "serverIcon": "サーバーアイコン",
+    "serverIconHint": "PNG/JPG/WebP — 64x64 に自動トリミングされます。サーバーを再起動して適用します。",
+    "uploadIcon": "アップロードアイコン",
+    "iconUploaded": "サーバーアイコンが更新されました - 再起動して適用します"
   },
   "detail": {
     "tabOverview": "概要",

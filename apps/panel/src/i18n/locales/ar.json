@@ -96,7 +96,9 @@
     "updateFailed": "فشل التحديث",
     "actionFailed": "فشل الإجراء",
     "mbRam": "ميغابايت RAM",
-    "gbDisk": "جيجابايت قرص"
+    "gbDisk": "جيجابايت قرص",
+    "uploading": "جارٍ التحميل…",
+    "uploadFailed": "فشل التحميل"
   },
   "auth": {
     "welcomeBack": "مرحباً بعودتك",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "خطاف ويب متوافق مع Discord لإشعارات البدء/الإيقاف/التعطل/المكونات الإضافية الغنية. فارغة = إيقاف.",
     "pluginsAutoUpdate": "التحديث التلقائي للمكونات الإضافية",
     "pluginsAutoUpdateHint": "يتحقق من Modrinth يوميًا ويقوم بتثبيت التحديثات المتوافقة للمكونات الإضافية المثبتة عبر هذه اللوحة.",
-    "intervalWeekly": "أسبوعيا"
+    "intervalWeekly": "أسبوعيا",
+    "serverIcon": "رمز الخادم",
+    "serverIconHint": "PNG/JPG/WebP - يتم اقتصاصه تلقائيًا إلى 64 × 64. أعد تشغيل الخادم للتقديم.",
+    "uploadIcon": "رمز التحميل",
+    "iconUploaded": "تم تحديث رمز الخادم — أعد التشغيل للتقديم"
   },
   "detail": {
     "tabOverview": "نظرة عامة",

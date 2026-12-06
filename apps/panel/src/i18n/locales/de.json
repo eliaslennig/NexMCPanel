@@ -96,7 +96,9 @@
     "updateFailed": "Aktualisierung fehlgeschlagen",
     "actionFailed": "Aktion fehlgeschlagen",
     "mbRam": "MB RAM",
-    "gbDisk": "GB Festplatte"
+    "gbDisk": "GB Festplatte",
+    "uploading": "Lade hoch…",
+    "uploadFailed": "Upload fehlgeschlagen"
   },
   "auth": {
     "welcomeBack": "Willkommen zurück",
@@ -434,7 +436,11 @@
     "webhookUrlHint": "Discord-kompatibler Webhook für Rich-Notifications bei Start/Stopp/Crash/Plugins. Leer = aus.",
     "pluginsAutoUpdate": "Plugins auto-updaten",
     "pluginsAutoUpdateHint": "Prüft Modrinth täglich und installiert kompatible Updates für über dieses Panel installierte Plugins.",
-    "intervalWeekly": "Wöchentlich"
+    "intervalWeekly": "Wöchentlich",
+    "serverIcon": "Server-Icon",
+    "serverIconHint": "PNG/JPG/WebP — wird automatisch auf 64x64 zugeschnitten. Neustart nötig.",
+    "uploadIcon": "Icon hochladen",
+    "iconUploaded": "Server-Icon aktualisiert — Neustart nötig"
   },
   "detail": {
     "tabOverview": "Übersicht",

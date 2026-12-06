@@ -96,7 +96,9 @@
     "updateFailed": "Échec de la mise à jour",
     "actionFailed": "Échec de l'action",
     "mbRam": "Mo RAM",
-    "gbDisk": "Go disque"
+    "gbDisk": "Go disque",
+    "uploading": "Téléchargement…",
+    "uploadFailed": "Échec du téléchargement"
   },
   "auth": {
     "welcomeBack": "Bon retour",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "Webhook compatible Discord pour des notifications riches de démarrage/arrêt/crash/plugin. Vide = éteint.",
     "pluginsAutoUpdate": "Plugins de mise à jour automatique",
     "pluginsAutoUpdateHint": "Vérifie quotidiennement Modrinth et installe les mises à jour compatibles pour les plugins installés via ce panneau.",
-    "intervalWeekly": "Hebdomadaire"
+    "intervalWeekly": "Hebdomadaire",
+    "serverIcon": "Icône du serveur",
+    "serverIconHint": "PNG/JPG/WebP — recadré automatiquement à 64x64. Redémarrez le serveur pour appliquer.",
+    "uploadIcon": "Icône de téléchargement",
+    "iconUploaded": "Icône du serveur mise à jour : redémarrez pour appliquer"
   },
   "detail": {
     "tabOverview": "Vue d'ensemble",

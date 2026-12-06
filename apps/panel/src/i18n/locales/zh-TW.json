@@ -96,7 +96,9 @@
     "updateFailed": "更新失敗",
     "actionFailed": "操作失敗",
     "mbRam": "MB RAM",
-    "gbDisk": "GB 磁碟"
+    "gbDisk": "GB 磁碟",
+    "uploading": "正在上傳...",
+    "uploadFailed": "上傳失敗"
   },
   "auth": {
     "welcomeBack": "歡迎回來",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "與 Discord 相容的 Webhook，用於豐富的啟動/停止/崩潰/外掛程式通知。空=關閉。",
     "pluginsAutoUpdate": "自動更新插件",
     "pluginsAutoUpdateHint": "每天檢查 Modrinth 並安裝透過此面板安裝的插件的兼容更新。",
-    "intervalWeekly": "每週"
+    "intervalWeekly": "每週",
+    "serverIcon": "伺服器圖示",
+    "serverIconHint": "PNG/JPG/WebP — 自動裁切為 64x64。重啟伺服器即可套用。",
+    "uploadIcon": "上傳圖示",
+    "iconUploaded": "伺服器圖示已更新 - 重新啟動即可套用"
   },
   "detail": {
     "tabOverview": "總覽",

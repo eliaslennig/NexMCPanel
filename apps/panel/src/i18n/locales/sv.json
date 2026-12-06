@@ -96,7 +96,9 @@
     "updateFailed": "Uppdatering misslyckades",
     "actionFailed": "Åtgärd misslyckades",
     "mbRam": "MB RAM",
-    "gbDisk": "GB disk"
+    "gbDisk": "GB disk",
+    "uploading": "Laddar upp...",
+    "uploadFailed": "Uppladdningen misslyckades"
   },
   "auth": {
     "welcomeBack": "Välkommen tillbaka",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "Discord-kompatibel webhook för rika start/stopp/krasch/plugin-aviseringar. Tom = av.",
     "pluginsAutoUpdate": "Automatisk uppdatering av plugins",
     "pluginsAutoUpdateHint": "Kontrollerar Modrinth dagligen och installerar kompatibla uppdateringar för plugins installerade via denna panel.",
-    "intervalWeekly": "Varje vecka"
+    "intervalWeekly": "Varje vecka",
+    "serverIcon": "Serverikon",
+    "serverIconHint": "PNG/JPG/WebP — automatiskt beskuren till 64x64. Starta om servern för att tillämpa.",
+    "uploadIcon": "Ladda upp ikon",
+    "iconUploaded": "Serverikonen uppdaterad — starta om för att tillämpa"
   },
   "detail": {
     "tabOverview": "Översikt",

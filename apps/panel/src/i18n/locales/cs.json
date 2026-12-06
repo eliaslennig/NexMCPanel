@@ -96,7 +96,9 @@
     "updateFailed": "Aktualizace selhala",
     "actionFailed": "Akce selhala",
     "mbRam": "MB RAM",
-    "gbDisk": "GB disk"
+    "gbDisk": "GB disk",
+    "uploading": "Nahrávání…",
+    "uploadFailed": "Nahrání se nezdařilo"
   },
   "auth": {
     "welcomeBack": "Vítejte zpět",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "Webhook kompatibilní s Discord pro bohatá oznámení o spuštění/zastavení/selhání/pluginu. Prázdný = vypnutý.",
     "pluginsAutoUpdate": "Automatická aktualizace pluginů",
     "pluginsAutoUpdateHint": "Denně kontroluje Modrinth a instaluje kompatibilní aktualizace pro pluginy nainstalované přes tento panel.",
-    "intervalWeekly": "Týdenní"
+    "intervalWeekly": "Týdenní",
+    "serverIcon": "Ikona serveru",
+    "serverIconHint": "PNG/JPG/WebP – automaticky oříznuto na 64x64. Chcete-li použít, restartujte server.",
+    "uploadIcon": "Ikona nahrávání",
+    "iconUploaded": "Ikona serveru aktualizována – restartujte pro použití"
   },
   "detail": {
     "tabOverview": "Přehled",

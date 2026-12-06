@@ -96,7 +96,9 @@
     "updateFailed": "Bijwerken mislukt",
     "actionFailed": "Actie mislukt",
     "mbRam": "MB RAM",
-    "gbDisk": "GB schijf"
+    "gbDisk": "GB schijf",
+    "uploading": "Uploaden…",
+    "uploadFailed": "Uploaden mislukt"
   },
   "auth": {
     "welcomeBack": "Welkom terug",
@@ -410,7 +412,11 @@
     "webhookUrlHint": "Discord-compatibele webhook voor uitgebreide start/stop/crash/plugin-meldingen. Leeg = uit.",
     "pluginsAutoUpdate": "Plug-ins voor automatische updates",
     "pluginsAutoUpdateHint": "Controleert Modrinth dagelijks en installeert compatibele updates voor plug-ins die via dit paneel zijn geïnstalleerd.",
-    "intervalWeekly": "Wekelijks"
+    "intervalWeekly": "Wekelijks",
+    "serverIcon": "Serverpictogram",
+    "serverIconHint": "PNG/JPG/WebP — automatisch bijgesneden tot 64x64. Start de server opnieuw op om deze toe te passen.",
+    "uploadIcon": "Uploadpictogram",
+    "iconUploaded": "Serverpictogram bijgewerkt: start opnieuw op om toe te passen"
   },
   "detail": {
     "tabOverview": "Overzicht",

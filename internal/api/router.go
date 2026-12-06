@@ -184,6 +184,7 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			r.Post("/servers/{id}/plugins/install", d.handleModrinthInstall)
 			r.Get("/servers/{id}/plugins/updates", d.handlePluginUpdates)
 			r.Post("/servers/{id}/plugins/update", d.handlePluginUpdate)
+			r.Post("/servers/{id}/icon", d.handleServerIconUpload)
 
 			// Backups
 			r.Get("/servers/{id}/backups", d.handleListBackups)
