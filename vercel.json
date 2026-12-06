@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "apps/site",
+  "outputDirectory": "apps/site/dist",
+  "installCommand": "cd apps/site && npm ci",
+  "buildCommand": "cd apps/site && npm run build",
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

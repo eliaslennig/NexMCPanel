@@ -20,7 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/site/package-lock.json
+      - name: Build site
+        working-directory: apps/site
+        run: |
+          npm ci
+          npm run build
       - uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: apps/site
+          folder: apps/site/dist
           branch: gh-pages
