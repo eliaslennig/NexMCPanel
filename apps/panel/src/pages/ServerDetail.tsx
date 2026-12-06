@@ -1808,8 +1808,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           </div>
           <Field label={t('settingsTab.ports', { defaultValue: 'Ports' })} hint={t('settingsTab.portsHint', { defaultValue: 'Comma separated (e.g. 25565). Takes effect after restart.' })}>
             <Input value={ports} onChange={(e) => setPorts(e.target.value)} placeholder="25565" />
-          </Field>
-          <SaveRow busy={busy} msg={msg} />
+          </Field>
         </div>
       </Card>
 
@@ -1819,8 +1818,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         <Textarea value={envText} onChange={(e) => setEnvText(e.target.value)} className="h-56 text-[12.5px]" spellCheck={false} />
         <div className="mt-3 flex items-center gap-2 text-xs text-[var(--color-faint)]">
           <IconClock width={13} height={13} /> {t('settingsTab.envRestartNote')}
-        </div>
-        <SaveRow busy={busy} msg={msg} />
+        </div>
       </Card>
 
       <Card className="p-5">
@@ -1834,8 +1832,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           <p className="mt-1">{t('settingsTab.dockerNetBody')}</p>
           <p className="mt-2">{t('settingsTab.dockerNetCmdLabel')}</p>
           <pre className="mt-1 overflow-x-auto rounded bg-black/20 p-2 text-[11px] text-[var(--color-text)]"><code>docker inspect &lt;container-name&gt; --format '&#123;&#123;.NetworkSettings.Gateway&#125;&#125;'</code></pre>
-        </div>
-        <SaveRow busy={busy} msg={msg} />
+        </div>
       </Card>
 
       <Card className="p-5">
@@ -1862,8 +1859,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
               </label>
             </Field>
           </div>
-        </div>
-        <SaveRow busy={busy} msg={msg} />
+        </div>
       </Card>
 
       <Card className="p-5">
@@ -1898,8 +1894,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
             <span className="text-[12px] text-[var(--color-muted)]">{t('settingsTab.pluginsAutoUpdate')}</span>
           </label>
           <p className="text-[11px] text-[var(--color-faint)]">{t('settingsTab.pluginsAutoUpdateHint')}</p>
-        </div>
-        <SaveRow busy={busy} msg={msg} />
+        </div>
       </Card>
     </form>
   );
