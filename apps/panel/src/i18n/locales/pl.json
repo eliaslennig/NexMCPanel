@@ -12,7 +12,8 @@
     "activity": "Aktywność",
     "settings": "Ustawienia",
     "sectionManage": "Zarządzaj",
-    "sectionSystem": "System"
+    "sectionSystem": "System",
+    "updates": "Aktualizacje"
   },
   "common": {
     "loading": "Ładowanie…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "Brak plików .jar w {{dirs}}/",
     "removeTitle": "Usunąć {{name}}?",
     "removeBody": "Plik jest usuwany z {{dir}}/ na serwerze."
+  },
+  "updates": {
+    "title": "Aktualizacje",
+    "subtitle": "Wydania panelu, API i agenta węzłów",
+    "installed": "Zainstalowana",
+    "latest": "Najnowsze wydanie",
+    "available": "Dostępna aktualizacja",
+    "upToDate": "Aktualna",
+    "components": "Komponenty",
+    "update": "Aktualizuj",
+    "updateAll": "Aktualizuj wszystko",
+    "updateAllTitle": "Zaktualizować wszystkie komponenty?",
+    "updateAllBody": "Agent i interfejs panelu aktualizują się najpierw, a nex-api restartuje na końcu. Panel na chwilę się przeładuje podczas restartu API.",
+    "rollback": "Przywróć",
+    "working": "Pracuję…",
+    "done": "Gotowe",
+    "notInRelease": "brak w tym wydaniu",
+    "autoOn": "Automatyczna aktualizacja włączona",
+    "autoOff": "Automatyczna aktualizacja wyłączona",
+    "lastCheck": "ostatnie sprawdzenie {{date}}",
+    "hint": "Aktualizacje instalują się automatycznie w tle. Użyj \"Aktualizuj wszystko\", aby natychmiast zastosować nowe wydanie; API restartuje się samo, a ta strona pokaże nową wersję po powrocie."
   }
 }

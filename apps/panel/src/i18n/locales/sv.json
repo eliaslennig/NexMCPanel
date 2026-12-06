@@ -12,7 +12,8 @@
     "activity": "Aktivitet",
     "settings": "Inställningar",
     "sectionManage": "Hantera",
-    "sectionSystem": "System"
+    "sectionSystem": "System",
+    "updates": "Uppdateringar"
   },
   "common": {
     "loading": "Laddar…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "Inga .jar-filer i {{dirs}}/",
     "removeTitle": "Ta bort {{name}}?",
     "removeBody": "Filen raderas från {{dir}}/ på servern."
+  },
+  "updates": {
+    "title": "Uppdateringar",
+    "subtitle": "Versioner av panel, API och nodagent",
+    "installed": "Installerad",
+    "latest": "Senaste version",
+    "available": "Uppdatering tillgänglig",
+    "upToDate": "Uppdaterad",
+    "components": "Komponenter",
+    "update": "Uppdatera",
+    "updateAll": "Uppdatera allt",
+    "updateAllTitle": "Uppdatera alla komponenter?",
+    "updateAllBody": "Agenten och panelens UI uppdateras först, sedan startar nex-api om sist. Panelen laddas om kort under API-omstarten.",
+    "rollback": "Återställ",
+    "working": "Arbetar…",
+    "done": "Klar",
+    "notInRelease": "finns inte i denna version",
+    "autoOn": "Automatisk uppdatering på",
+    "autoOff": "Automatisk uppdatering av",
+    "lastCheck": "senaste kontroll {{date}}",
+    "hint": "Uppdateringar installeras automatiskt i bakgrunden. Använd \"Uppdatera allt\" för att-direkt tillämpa en ny version; API:t startar om sig självt och den här sidan visar den nya versionen när det är tillbaka."
   }
 }

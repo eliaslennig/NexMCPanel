@@ -12,7 +12,8 @@
     "activity": "Aktivite",
     "settings": "Ayarlar",
     "sectionManage": "Yönet",
-    "sectionSystem": "Sistem"
+    "sectionSystem": "Sistem",
+    "updates": "Güncellemeler"
   },
   "common": {
     "loading": "Yükleniyor…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "{{dirs}}/ içinde .jar dosyası yok",
     "removeTitle": "{{name}} kaldırılsın mı?",
     "removeBody": "Dosya sunucudaki {{dir}}/'den silinir."
+  },
+  "updates": {
+    "title": "Güncellemeler",
+    "subtitle": "Panel, API ve düğüm aracısı sürümleri",
+    "installed": "Yüklü",
+    "latest": "En son sürüm",
+    "available": "Güncelleme mevcut",
+    "upToDate": "Güncel",
+    "components": "Bileşenler",
+    "update": "Güncelle",
+    "updateAll": "Tümünü güncelle",
+    "updateAllTitle": "Tüm bileşenler güncellensin mi?",
+    "updateAllBody": "Aracı ve panel arayüzü önce güncellenir, ardından nex-api en son yeniden başlatılır. API yeniden başlarken panel kısa süreliğine yenilenir.",
+    "rollback": "Geri al",
+    "working": "Çalışıyor…",
+    "done": "Tamam",
+    "notInRelease": "bu sürümde yok",
+    "autoOn": "Otomatik güncelleme açık",
+    "autoOff": "Otomatik güncelleme kapalı",
+    "lastCheck": "son kontrol {{date}}",
+    "hint": "Güncellemeler arka planda otomatik olarak yüklenir. Yeni bir sürümü hemen uygulamak için \"Tümünü güncelle\"yi kullanın; API kendini yeniden başlatır ve bu sayfa döndüğünde yeni sürümü gösterir."
   }
 }

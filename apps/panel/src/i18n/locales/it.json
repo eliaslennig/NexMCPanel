@@ -12,7 +12,8 @@
     "activity": "Attività",
     "settings": "Impostazioni",
     "sectionManage": "Gestisci",
-    "sectionSystem": "Sistema"
+    "sectionSystem": "Sistema",
+    "updates": "Aggiornamenti"
   },
   "common": {
     "loading": "Caricamento…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "Nessun file .jar in {{dirs}}/",
     "removeTitle": "Rimuovere {{name}}?",
     "removeBody": "Il file viene eliminato da {{dir}}/ sul server."
+  },
+  "updates": {
+    "title": "Aggiornamenti",
+    "subtitle": "Versioni del pannello, dell’API e dell’agente dei nodi",
+    "installed": "Installata",
+    "latest": "Ultima versione",
+    "available": "Aggiornamento disponibile",
+    "upToDate": "Aggiornato",
+    "components": "Componenti",
+    "update": "Aggiorna",
+    "updateAll": "Aggiorna tutto",
+    "updateAllTitle": "Aggiornare tutti i componenti?",
+    "updateAllBody": "L’agente e l’interfaccia del pannello si aggiornano per primi, poi nex-api si riavvia per ultimo. Il pannello si ricarica brevemente durante il riavvio dell’API.",
+    "rollback": "Ripristina",
+    "working": "In corso…",
+    "done": "Fatto",
+    "notInRelease": "non presente in questa versione",
+    "autoOn": "Aggiornamento automatico attivo",
+    "autoOff": "Aggiornamento automatico disattivo",
+    "lastCheck": "ultimo controllo {{date}}",
+    "hint": "Gli aggiornamenti si installano automaticamente in background. Usa «Aggiorna tutto» per applicare subito una nuova versione; l’API si riavvia da sola e questa pagina mostra la nuova versione non appena torna."
   }
 }

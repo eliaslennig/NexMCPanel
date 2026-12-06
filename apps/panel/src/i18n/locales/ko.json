@@ -12,7 +12,8 @@
     "activity": "활동",
     "settings": "설정",
     "sectionManage": "관리",
-    "sectionSystem": "시스템"
+    "sectionSystem": "시스템",
+    "updates": "업데이트"
   },
   "common": {
     "loading": "로딩 중…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "{{dirs}}/에 .jar 파일이 없습니다",
     "removeTitle": "{{name}}을(를) 제거하시겠습니까?",
     "removeBody": "서버의 {{dir}}/에서 파일이 삭제됩니다."
+  },
+  "updates": {
+    "title": "업데이트",
+    "subtitle": "패널, API 및 노드 에이전트 릴리스",
+    "installed": "설치됨",
+    "latest": "최신 릴리스",
+    "available": "업데이트 가능",
+    "upToDate": "최신 상태",
+    "components": "구성 요소",
+    "update": "업데이트",
+    "updateAll": "모두 업데이트",
+    "updateAllTitle": "모든 구성 요소를 업데이트할까요?",
+    "updateAllBody": "에이전트와 패널 UI가 먼저 업데이트되고 마지막으로 nex-api가 재시작됩니다. API 재시작 중 패널이 잠시 새로고침됩니다.",
+    "rollback": "롤백",
+    "working": "작업 중…",
+    "done": "완료",
+    "notInRelease": "이 릴리스에 없음",
+    "autoOn": "자동 업데이트 켜짐",
+    "autoOff": "자동 업데이트 꺼짐",
+    "lastCheck": "마지막 확인 {{date}}",
+    "hint": "업데이트는 백그라운드에서 자동으로 설치됩니다. \"모두 업데이트\"로 새 릴리스를 즉시 적용할 수 있습니다. API가 자동으로 재시작되며 복귀 후 이 페이지에 새 버전이 표시됩니다."
   }
 }

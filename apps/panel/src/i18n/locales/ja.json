@@ -12,7 +12,8 @@
     "activity": "アクティビティ",
     "settings": "設定",
     "sectionManage": "管理",
-    "sectionSystem": "システム"
+    "sectionSystem": "システム",
+    "updates": "アップデート"
   },
   "common": {
     "loading": "読み込み中…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "{{dirs}}/に.jarファイルがありません",
     "removeTitle": "{{name}}を削除しますか？",
     "removeBody": "サーバー上の{{dir}}/からファイルが削除されます。"
+  },
+  "updates": {
+    "title": "アップデート",
+    "subtitle": "パネル、API、ノードエージェントのリリース",
+    "installed": "インストール済み",
+    "latest": "最新リリース",
+    "available": "利用可能なアップデート",
+    "upToDate": "最新の",
+    "components": "コンポーネント",
+    "update": "アップデート",
+    "updateAll": "すべて更新",
+    "updateAllTitle": "すべてのコンポーネントを更新しますか?",
+    "updateAllBody": "エージェントとパネル UI が最初に更新され、最後に nex-api が再起動されます。 API の再起動中にパネルが短時間リロードされます。",
+    "rollback": "ロールバック",
+    "working": "働く…",
+    "done": "終わり",
+    "notInRelease": "このリリースには含まれていません",
+    "autoOn": "自動更新オン",
+    "autoOff": "自動更新オフ",
+    "lastCheck": "最終チェック日{{date}}",
+    "hint": "アップデートはバックグラウンドで自動的にインストールされます。新しいリリースをすぐに適用するには、「すべて更新」を使用します。 API は自動的に再起動され、復帰するとこのページに新しいバージョンが表示されます。"
   }
 }

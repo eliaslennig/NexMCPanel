@@ -12,7 +12,8 @@
     "activity": "Aktivita",
     "settings": "Nastavení",
     "sectionManage": "Spravovat",
-    "sectionSystem": "Systém"
+    "sectionSystem": "Systém",
+    "updates": "Aktualizace"
   },
   "common": {
     "loading": "Načítání…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "Žádné .jar soubory v {{dirs}}/",
     "removeTitle": "Odebrat {{name}}?",
     "removeBody": "Soubor se smaže z {{dir}}/ na serveru."
+  },
+  "updates": {
+    "title": "Aktualizace",
+    "subtitle": "Vydání panelu, API a agentů uzlů",
+    "installed": "Nainstalováno",
+    "latest": "Nejnovější vydání",
+    "available": "K dispozici je aktualizace",
+    "upToDate": "Aktuální",
+    "components": "Komponenty",
+    "update": "Aktualizovat",
+    "updateAll": "Aktualizovat vše",
+    "updateAllTitle": "Aktualizovat všechny komponenty?",
+    "updateAllBody": "Agent a rozhraní panelu se aktualizují jako první, poté se jako poslední restartuje nex-api. Panel se během restartu API krátce znovu načte.",
+    "rollback": "Vrátit zpět",
+    "working": "Pracuji…",
+    "done": "Hotovo",
+    "notInRelease": "není v tomto vydání",
+    "autoOn": "Automatická aktualizace zapnuta",
+    "autoOff": "Automatická aktualizace vypnuta",
+    "lastCheck": "poslední kontrola {{date}}",
+    "hint": "Aktualizace se instalují automaticky na pozadí. Pomocí \"Aktualizovat vše\" ihned použijete nové vydání; API se restartuje samo a tato stránka po návratu zobrazí novou verzi."
   }
 }

@@ -12,7 +12,8 @@
     "activity": "Activité",
     "settings": "Paramètres",
     "sectionManage": "Gérer",
-    "sectionSystem": "Système"
+    "sectionSystem": "Système",
+    "updates": "Mises à jour"
   },
   "common": {
     "loading": "Chargement…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "Aucun fichier .jar dans {{dirs}}/",
     "removeTitle": "Supprimer {{name}} ?",
     "removeBody": "Le fichier est supprimé de {{dir}}/ sur le serveur."
+  },
+  "updates": {
+    "title": "Mises à jour",
+    "subtitle": "Versions du panneau, de l’API et de l’agent des nœuds",
+    "installed": "Installée",
+    "latest": "Dernière version",
+    "available": "Mise à jour disponible",
+    "upToDate": "À jour",
+    "components": "Composants",
+    "update": "Mettre à jour",
+    "updateAll": "Tout mettre à jour",
+    "updateAllTitle": "Mettre à jour tous les composants ?",
+    "updateAllBody": "L’agent et l’interface du panneau sont mis à jour en premier, puis nex-api redémarre en dernier. Le panneau se recharge brièvement pendant le redémarrage de l’API.",
+    "rollback": "Annuler",
+    "working": "En cours…",
+    "done": "Terminé",
+    "notInRelease": "absent de cette version",
+    "autoOn": "Mise à jour automatique activée",
+    "autoOff": "Mise à jour automatique désactivée",
+    "lastCheck": "dernier contrôle {{date}}",
+    "hint": "Les mises à jour s’installent automatiquement en arrière-plan. Utilisez « Tout mettre à jour » pour appliquer immédiatement une nouvelle version ; l’API redémarre d’elle-même et cette page affiche la nouvelle version dès son retour."
   }
 }

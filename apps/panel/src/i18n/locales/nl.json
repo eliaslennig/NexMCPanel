@@ -12,7 +12,8 @@
     "activity": "Activiteit",
     "settings": "Instellingen",
     "sectionManage": "Beheren",
-    "sectionSystem": "Systeem"
+    "sectionSystem": "Systeem",
+    "updates": "Updates"
   },
   "common": {
     "loading": "Laden…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "Geen .jar-bestanden in {{dirs}}/",
     "removeTitle": "{{name}} verwijderen?",
     "removeBody": "Het bestand wordt verwijderd uit {{dir}}/ op de server."
+  },
+  "updates": {
+    "title": "Updates",
+    "subtitle": "Releases van paneel, API en node-agent",
+    "installed": "Geïnstalleerd",
+    "latest": "Nieuwste release",
+    "available": "Update beschikbaar",
+    "upToDate": "Up-to-date",
+    "components": "Componenten",
+    "update": "Updaten",
+    "updateAll": "Alles updaten",
+    "updateAllTitle": "Alle componenten updaten?",
+    "updateAllBody": "Agent en paneel-UI worden eerst bijgewerkt, daarna herstart nex-api als laatste. Het paneel herlaadt kort tijdens de API-herstart.",
+    "rollback": "Terugdraaien",
+    "working": "Bezig…",
+    "done": "Klaar",
+    "notInRelease": "niet in deze release",
+    "autoOn": "Automatische update aan",
+    "autoOff": "Automatische update uit",
+    "lastCheck": "laatste controle {{date}}",
+    "hint": "Updates installeren automatisch op de achtergrond. Gebruik \"Alles updaten\" om een nieuwe release direct toe te passen; de API herstart zichzelf en deze pagina toont de nieuwe versie zodra die terug is."
   }
 }

@@ -12,7 +12,8 @@
     "activity": "活动",
     "settings": "设置",
     "sectionManage": "管理",
-    "sectionSystem": "系统"
+    "sectionSystem": "系统",
+    "updates": "更新"
   },
   "common": {
     "loading": "加载中…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "{{dirs}}/ 中没有 .jar 文件",
     "removeTitle": "移除 {{name}}？",
     "removeBody": "文件将从服务器的 {{dir}}/ 中删除。"
+  },
+  "updates": {
+    "title": "更新",
+    "subtitle": "面板、API 和节点代理版本",
+    "installed": "已安装",
+    "latest": "最新发布",
+    "available": "可用更新",
+    "upToDate": "最新",
+    "components": "成分",
+    "update": "更新",
+    "updateAll": "全部更新",
+    "updateAllTitle": "更新所有组件？",
+    "updateAllBody": "代理和面板 UI 首先更新，然后 nex-api 最后重新启动。 API 重新启动期间面板会短暂重新加载。",
+    "rollback": "回滚",
+    "working": "在职的…",
+    "done": "完毕",
+    "notInRelease": "不在这个版本中",
+    "autoOn": "自动更新开启",
+    "autoOff": "自动更新关闭",
+    "lastCheck": "最后一次检查 {{date}}",
+    "hint": "更新会在后台自动安装。使用Update all立即应用新版本； API 会自行重新启动，并且此页面会在返回后显示新版本。"
   }
 }

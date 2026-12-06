@@ -12,7 +12,8 @@
     "activity": "活動",
     "settings": "設定",
     "sectionManage": "管理",
-    "sectionSystem": "系統"
+    "sectionSystem": "系統",
+    "updates": "更新"
   },
   "common": {
     "loading": "載入中…",
@@ -607,5 +608,26 @@
     "nothingInstalledHint": "{{dirs}}/ 中沒有 .jar 檔案",
     "removeTitle": "移除 {{name}}？",
     "removeBody": "檔案將從伺服器的 {{dir}}/ 中刪除。"
+  },
+  "updates": {
+    "title": "更新",
+    "subtitle": "面板、API 和節點代理程式版本",
+    "installed": "已安裝",
+    "latest": "最新發布",
+    "available": "可用更新",
+    "upToDate": "最新",
+    "components": "成分",
+    "update": "更新",
+    "updateAll": "全部更新",
+    "updateAllTitle": "更新所有元件？",
+    "updateAllBody": "代理程式和麵板 UI 首先更新，然後 nex-api 最後重新啟動。 API 重新啟動期間面板會短暫重新載入。",
+    "rollback": "復原",
+    "working": "在職的…",
+    "done": "完畢",
+    "notInRelease": "不在這個版本中",
+    "autoOn": "自動更新開啟",
+    "autoOff": "自動更新關閉",
+    "lastCheck": "最後一次檢查 {{date}}",
+    "hint": "更新會在背景自動安裝。使用Update all立即套用新版本； API 會自行重新啟動，此頁面會在返回後顯示新版本。"
   }
 }
