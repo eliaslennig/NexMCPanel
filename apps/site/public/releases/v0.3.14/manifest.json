@@ -1,0 +1,13 @@
+{
+  "version": "v0.3.14",
+  "released_at": "2026-12-06T16:30:16Z",
+  "notes": "",
+  "files": {
+    "nex-api": {"path": "nex-api", "sha256": "066da0f24d32ce7f85d019cd4cd237c3022cdf23c0a1afc8be4186eabe1515fd", "size": 13406368}
+,
+    "nex-agent": {"path": "nex-agent", "sha256": "46db443f904ddacf7c63ce1d2f9f20df1002ec85cebf5d7b725396e3e0f57052", "size": 7647392}
+,
+    "panel": {"path": "panel.tar.gz", "sha256": "86e0ca1c60918e4a4b374a47f867fba664c3538548ef6a30765773ec05bba1e1", "size": 511850}
+
+  }
+}
