@@ -19,8 +19,56 @@ import Users from './pages/Users';
 
 import { startRefreshLoop } from './lib/refresh';
 
+// Watches for actual panel/API updates (new bundle hash or API version) and
+// reloads once — but only while the user is idle (no input for 20s) and no
+// modal is open, so the reload lands as invisibly as possible.
+function useUpdateWatcher(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    let lastVersion = '';
+    let lastAsset = '';
+    let pending = false;
+    let lastInteraction = Date.now();
+    const mark = () => { lastInteraction = Date.now(); };
+    const events = ['mousedown', 'keydown', 'input', 'touchstart'] as const;
+    events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
+
+    const idle = () =>
+      Date.now() - lastInteraction > 20_000 &&
+      !document.querySelector('.modal-backdrop, [class*="fixed inset-0"]');
+
+    const check = async () => {
+      if (pending) {
+        if (idle()) location.reload();
+        return;
+      }
+      try {
+        const r = await api.get<{ data: { version: string } }>('/api/v1/system/version');
+        const v = r.data.version ?? '';
+        if (lastVersion && v && v !== lastVersion) pending = true;
+        if (v) lastVersion = v;
+      } catch { /* API restarting mid-update */ }
+      try {
+        const res = await fetch(`/?ts=${Date.now()}`, { cache: 'no-store' });
+        const m = (await res.text()).match(/assets\/index-[\w-]+\.js/);
+        const a = m ? m[0] : '';
+        if (lastAsset && a && a !== lastAsset) pending = true;
+        if (a) lastAsset = a;
+      } catch { /* offline */ }
+      if (pending && idle()) location.reload();
+    };
+    void check();
+    const t = setInterval(check, 15_000);
+    return () => {
+      clearInterval(t);
+      events.forEach((ev) => window.removeEventListener(ev, mark, { capture: true }));
+    };
+  }, [enabled]);
+}
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
+  useUpdateWatcher(!!me);
   useEffect(() => { if (me) startRefreshLoop(); }, [me]);
   if (loading) {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
