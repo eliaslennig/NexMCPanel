@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { useRefreshTick } from '../lib/refresh';
 import { useTranslation } from 'react-i18next';
 import i18n, { LANGUAGES, RTL_LANGUAGES } from '../i18n';
 import { api } from '../api/client';
@@ -136,11 +137,12 @@ function TokensTab() {
   const [newToken, setNewToken] = useState('');
   const [error, setError] = useState('');
   const [delToken, setDelToken] = useState<Token | null>(null);
+  const tick = useRefreshTick();
 
   const load = () => {
     api.get<{ data: Token[] }>('/api/v1/tokens').then((r) => setTokens(r.data)).catch((e) => setError(e.message));
   };
-  useEffect(load, []);
+  useEffect(load, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = async () => {
     if (!newTokenName.trim()) return;

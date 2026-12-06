@@ -17,40 +17,11 @@ import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import Users from './pages/Users';
 
-// Watches for actual panel/API updates (new bundle hash or API version) and
-// reloads only then — page data itself refreshes in the background via each
-// page's own polling, so no periodic reload happens otherwise.
-function useUpdateWatcher(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return;
-    let lastVersion = '';
-    let lastAsset = '';
-    const check = async () => {
-      // Skip while the user is mid-interaction or a modal is open.
-      if (document.querySelector('.modal-backdrop, [class*="fixed inset-0"]')) return;
-      try {
-        const r = await api.get<{ data: { version: string } }>('/api/v1/system/version');
-        const v = r.data.version ?? '';
-        if (lastVersion && v && v !== lastVersion) { location.reload(); return; }
-        if (v) lastVersion = v;
-      } catch { /* API restarting mid-update */ }
-      try {
-        const res = await fetch(`/?ts=${Date.now()}`, { cache: 'no-store' });
-        const m = (await res.text()).match(/assets\/index-[\w-]+\.js/);
-        const a = m ? m[0] : '';
-        if (lastAsset && a && a !== lastAsset) location.reload();
-        if (a) lastAsset = a;
-      } catch { /* offline */ }
-    };
-    void check();
-    const t = setInterval(check, 15_000);
-    return () => clearInterval(t);
-  }, [enabled]);
-}
+import { startRefreshLoop } from './lib/refresh';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
-  useUpdateWatcher(!!me);
+  useEffect(() => { if (me) startRefreshLoop(); }, [me]);
   if (loading) {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
   }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useRefreshTick } from '../lib/refresh';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
@@ -19,17 +20,14 @@ export default function Networks() {
   const { t } = useTranslation();
   const [servers, setServers] = useState<Server[] | null>(null);
   const [error, setError] = useState('');
+  const tick = useRefreshTick();
 
   const load = () => {
     api.get<{ data: Server[] }>('/api/v1/servers')
       .then((r) => setServers(r.data))
       .catch((e) => setError(e.message));
   };
-  useEffect(load, []);
-  useEffect(() => {
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
-  }, []);
+  useEffect(load, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const groups = useMemo(() => {
     const map = new Map<string, Server[]>();

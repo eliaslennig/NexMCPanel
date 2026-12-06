@@ -5,6 +5,7 @@ import { Badge, Button, Card, Empty, ErrorBox, Input, Loading } from './ui';
 import { IconChevronLeft, IconDownload, IconPackage, IconRefresh, IconSearch, IconTrash } from './icons';
 import { useToast } from './Toast';
 import { fmtDate } from '../lib/dates';
+import { useRefreshTick } from '../lib/refresh';
 
 interface ServerLite { id: string; game: string; version: string }
 
@@ -54,6 +55,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updating, setUpdating] = useState('');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tick = useRefreshTick();
 
   const dirs = MOD_GAMES.has(server.game) ? ['mods'] : ['plugins', 'mods'];
 
@@ -67,7 +69,7 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
     )).then((lists) => setInstalled(lists.flat())).catch(() => setInstalled([]));
   }, [server.id, dirs.join(',')]);
 
-  useEffect(loadInstalled, [loadInstalled]);
+  useEffect(loadInstalled, [loadInstalled, tick]);
 
   const doSearch = useCallback((q: string) => {
     setSearching(true); setSearchError('');

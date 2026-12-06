@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRefreshTick } from '../lib/refresh';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -24,12 +25,13 @@ export default function Templates() {
   const [templates, setTemplates] = useState<Template[] | null>(null);
   const [error, setError] = useState('');
   const [createGame, setCreateGame] = useState<string | null>(null);
+  const tick = useRefreshTick();
 
   useEffect(() => {
     api.get<{ data: Template[] }>('/api/v1/templates')
       .then((r) => setTemplates(sortTemplates(r.data)))
       .catch((e) => setError(e.message));
-  }, []);
+  }, [tick]);
 
   if (error) return <div className="fade-in"><ErrorBox message={error} /></div>;
   if (!templates) return <Loading />;

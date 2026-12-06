@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useRefreshTick } from '../lib/refresh';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -44,13 +45,14 @@ export default function Updates() {
   const [error, setError] = useState('');
   const [allBusy, setAllBusy] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
+  const tick = useRefreshTick();
 
   const load = () => {
     api.get<{ data: UpdatesStatus }>('/api/v1/updates')
       .then((r) => setStatus(r.data))
       .catch((e) => setError(e.message));
   };
-  useEffect(() => { if (me?.is_admin) load(); }, [me?.is_admin]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me?.is_admin) load(); }, [me?.is_admin, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (me && !me.is_admin) {
     return (

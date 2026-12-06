@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { useRefreshTick } from '../lib/refresh';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -35,21 +36,18 @@ export default function Nodes() {
   const [rotateTarget, setRotateTarget] = useState<Node | null>(null);
   const [delNode, setDelNode] = useState<Node | null>(null);
   const [latestAgent, setLatestAgent] = useState('');
+  const tick = useRefreshTick();
   const canManage = !!me;
 
   const load = () => {
     api.get<{ data: Node[] }>('/api/v1/nodes').then((r) => setNodes(r.data)).catch((e) => setError(e.message));
   };
-  useEffect(load, []);
+  useEffect(load, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     // Latest published agent version, for the per-node update button.
     api.get<{ data: { latest_version?: string | null } }>('/api/v1/updates')
       .then((r) => setLatestAgent(r.data.latest_version ?? ''))
       .catch(() => {});
-  }, []);
-  useEffect(() => {
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
   }, []);
 
   const remove = async () => {

@@ -15,6 +15,7 @@ import { GameIcon } from '../components/GameIcon';
 import PluginBrowser from '../components/PluginBrowser';
 import { useToast } from '../components/Toast';
 import { fmtDateTime, fmtDate, fmtTime } from '../lib/dates';
+import { useRefreshTick } from '../lib/refresh';
 
 interface Server {
   id: string; name: string; game: string; version: string; status: string;
@@ -883,6 +884,7 @@ function PropertiesTab({ server }: { server: Server }) {
   const [newKey, setNewKey] = useState('');
   const [newVal, setNewVal] = useState('');
   const [query, setQuery] = useState('');
+  const tick = useRefreshTick();
   const b64encode = (s: string) => btoa(unescape(encodeURIComponent(s)));
   const b64decode = (s: string) => decodeURIComponent(escape(atob(s)));
 
@@ -907,7 +909,7 @@ function PropertiesTab({ server }: { server: Server }) {
     } finally { setLoading(false); }
   }, [server.id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (!dirty) load(); }, [load, tick, dirty]);
 
   const set = (key: string, val: string) => { setValues((v) => ({ ...v, [key]: val })); setDirty(true); };
 
@@ -1143,6 +1145,7 @@ function FilesTab({ server, initialPath = '.', onNavigate }: {
   const [creating, setCreating] = useState(false);
   const [multiDeleting, setMultiDeleting] = useState(false);
   const [searchQ, setSearchQ] = useState('');
+  const tick = useRefreshTick();
   const [searchResults, setSearchResults] = useState<FSEntry[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -1178,7 +1181,7 @@ function FilesTab({ server, initialPath = '.', onNavigate }: {
       .finally(() => setLoading(false));
   }, [server.id]);
 
-  useEffect(() => { loadDir(initialPath); }, [loadDir, initialPath]);
+  useEffect(() => { loadDir(initialPath); }, [loadDir, initialPath, tick]);
 
   const joinPath = (p: string, name: string) => (p === '.' ? name : `${p}/${name}`);
   const parentOf = (p: string) => {
@@ -1918,6 +1921,7 @@ interface PlayerEntry { uuid: string; name: string; level?: number }
 function PlayersTab({ server }: { server: Server }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const tick = useRefreshTick();
   const [ops, setOps] = useState<PlayerEntry[] | null>(null);
   const [wl, setWl] = useState<PlayerEntry[] | null>(null);
   const [error, setError] = useState('');
@@ -1955,7 +1959,7 @@ function PlayersTab({ server }: { server: Server }) {
     }
   }, [server.id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, tick]);
 
   const add = async (kind: 'ops' | 'whitelist') => {
     const name = (newName[kind] ?? '').trim();

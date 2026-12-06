@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { useRefreshTick } from '../lib/refresh';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -33,13 +34,14 @@ export default function Users() {
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [accessTarget, setAccessTarget] = useState<User | null>(null);
   const [delUser, setDelUser] = useState<User | null>(null);
+  const tick = useRefreshTick();
 
   const load = () => {
     api.get<{ data: User[] }>('/api/v1/users')
       .then((r) => setUsers(r.data))
       .catch((e) => setError(e.message));
   };
-  useEffect(load, []);
+  useEffect(load, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const remove = async () => {
     if (!delUser) return;
