@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Troubleshooting | NexMCPanel Docs</title>
+<meta name="description" content="NexMCPanel troubleshooting: service logs, agent offline, servers that won't start, panel unreachable." />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="NexMCPanel logo" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <button class="burger" aria-label="Menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="nav-links">
+      <a href="features.html">Features</a>
+      <a href="index.html#games">Games</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html" class="active">Docs</a>
+      <a class="nav-cta" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="kicker">Docs</div>
+    <h1>Troubleshooting</h1>
+    <p>Common issues and how to fix them.</p>
+  </div>
+</header>
+
+<section style="padding-top:20px">
+  <div class="wrap docs-grid">
+    <aside class="docs-nav">
+      <a href="docs.html">All docs</a>
+      <a href="install.html">Install</a>
+      <a href="nodes.html">Adding nodes</a>
+      <a href="users.html">Users &amp; permissions</a>
+      <a href="backups.html">Backups</a>
+      <a href="updating.html">Updating</a>
+      <a href="troubleshooting.html">Troubleshooting</a>
+      <a href="development.html">Development</a>
+    </aside>
+
+    <div class="doc">
+      <h2 id="logs">Service logs</h2>
+      <pre><code>journalctl -u nex-api -f      # control plane
+journalctl -u nex-agent -f   # node agent
+journalctl -u caddy -f       # web server / TLS
+journalctl -u nex-api --since "1 hour ago" | grep -i error</code></pre>
+
+      <h2 id="agent">Node shows offline</h2>
+      <ul>
+        <li>Check <code>NEX_API_URL</code> in <code>/etc/nex/agent.env</code> is reachable from the node (<code>curl -v &lt;url&gt;</code>).</li>
+        <li>Restart the agent after token changes: <code>systemctl restart nex-agent</code>.</li>
+        <li>Firewall: nodes need outbound 443 (or your API port) only.</li>
+        <li>Confirm Docker is running on the node: <code>systemctl status docker</code>.</li>
+      </ul>
+
+      <h2>Server won't start</h2>
+      <ul>
+        <li>Open the server <strong>Console</strong> tab. Installer errors (Forge/NeoForge/Quilt) show there with the real cause.</li>
+        <li>Verify the container exists: <code>docker ps -a | grep nex-</code>.</li>
+        <li>RAM overcommit is blocked: lower another server's allocation or the create/update fails with a clear 409.</li>
+        <li>Port conflicts only matter for proxies; Java servers are reached via their allocated port.</li>
+      </ul>
+
+      <h2>Console accepts no commands</h2>
+      <p>If logs stream but commands do nothing, the agent's attach channel is stale (usually after a server restart on an older agent version). Update the agent, or as a workaround restart <code>nex-agent</code>. Current agents rebuild the attach automatically.</p>
+
+      <h2 id="panel">Panel unreachable</h2>
+      <ul>
+        <li><code>curl http://127.0.0.1:8080/api/v1/setup</code> on the host: is the API alive?</li>
+        <li>Caddy status: <code>systemctl status caddy</code>; config at <code>/etc/caddy/Caddyfile</code>.</li>
+        <li>Port 80/443 must be open inbound on the panel host.</li>
+        <li>Check <code>NEX_PUBLIC_URL</code> in <code>/etc/nex/api.env</code> matches how you reach the panel.</li>
+      </ul>
+
+      <h2>Uploads fail or files are empty</h2>
+      <p>Very old API versions had a 1 MB request limit that silently truncated uploads. Update <code>nex-api</code> (see <a href="updating.html">Updating</a>); the current limit is ~190 MB per file. For bigger files, upload via the Files tab in chunks or copy directly on the node.</p>
+
+      <h2>Plugin won't load after upload</h2>
+      <p>Check the server log for "Failed to open plugin jar": the upload may have been corrupted by an old panel version. Re-upload the JAR after updating the panel, or install it via the plugin browser (Modrinth path was never affected).</p>
+
+      <h2>Still stuck?</h2>
+      <p>Open an issue on <a href="https://github.com/eliaslennig/NexMCPanel/issues" target="_blank" rel="noopener">GitHub</a> with the output of the relevant <code>journalctl</code> command and your install method.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="" style="width:20px;height:20px;border-radius:5px" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <span class="foot-copy">Open source &middot; Built with Go &amp; React</span>
+    <div class="foot-links">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

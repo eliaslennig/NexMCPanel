@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Development | NexMCPanel Docs</title>
+<meta name="description" content="Develop NexMCPanel: Go control plane, React panel, PostgreSQL. Build, test and run locally." />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="NexMCPanel logo" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <button class="burger" aria-label="Menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="nav-links">
+      <a href="features.html">Features</a>
+      <a href="index.html#games">Games</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html" class="active">Docs</a>
+      <a class="nav-cta" href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="page-hero">
+  <div class="wrap">
+    <div class="kicker">Docs</div>
+    <h1>Development</h1>
+    <p>Contributions welcome. The full dev guide lives in the repo.</p>
+  </div>
+</header>
+
+<section style="padding-top:20px">
+  <div class="wrap docs-grid">
+    <aside class="docs-nav">
+      <a href="docs.html">All docs</a>
+      <a href="install.html">Install</a>
+      <a href="nodes.html">Adding nodes</a>
+      <a href="users.html">Users &amp; permissions</a>
+      <a href="backups.html">Backups</a>
+      <a href="updating.html">Updating</a>
+      <a href="troubleshooting.html">Troubleshooting</a>
+      <a href="development.html">Development</a>
+    </aside>
+
+    <div class="doc">
+      <h2>Stack</h2>
+      <table>
+        <tr><th>Component</th><th>Tech</th><th>Path</th></tr>
+        <tr><td>Control plane</td><td>Go: REST API, WebSockets, auth, jobs</td><td><code>cmd/nex-api</code>, <code>internal/</code></td></tr>
+        <tr><td>Node agent</td><td>Go: executes jobs via Docker</td><td><code>cmd/nex-agent</code></td></tr>
+        <tr><td>Scheduler</td><td>Go: persistent job dispatcher</td><td><code>cmd/nex-scheduler</code></td></tr>
+        <tr><td>CLI</td><td>Go admin client</td><td><code>cmd/nex-cli</code></td></tr>
+        <tr><td>Panel</td><td>React + TypeScript + Vite + Tailwind</td><td><code>apps/panel</code></td></tr>
+        <tr><td>Database</td><td>PostgreSQL, embedded migrations</td><td><code>migrations/</code></td></tr>
+        <tr><td>Protocol</td><td>Shared agent wire format</td><td><code>pkg/agentprotocol</code></td></tr>
+        <tr><td>API docs</td><td>OpenAPI spec</td><td><code>api/openapi.yaml</code></td></tr>
+      </table>
+
+      <h2>Run locally</h2>
+      <pre><code># 1. PostgreSQL (any recent version)
+createdb nex
+
+# 2. API on :8080 (applies migrations automatically)
+export NEX_DATABASE_URL=postgres://user:pass@localhost:5432/nex?sslmode=disable
+go run ./cmd/nex-api
+
+# 3. Panel dev server on :5173
+cd apps/panel && npm install && npm run dev</code></pre>
+      <p>The first registered account becomes admin. Enroll a local node from <strong>Nodes &rarr; New node</strong> in the dev panel.</p>
+
+      <h2>Test &amp; build</h2>
+      <pre><code>go test ./...                                    # Go tests
+cd apps/panel && npm run build                   # panel production build
+for b in nex-api nex-agent nex-scheduler nex-cli; do
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -trimpath -ldflags="-s -w" -o bin/$b ./cmd/$b
+done</code></pre>
+
+      <h2>Contributing</h2>
+      <ul>
+        <li>Open an issue first for bigger changes so we can align on approach.</li>
+        <li>Match the existing code style; keep commits focused.</li>
+        <li>The panel UI has 20+ locale files; new user-facing strings need keys in all of them (English fallback covers the rest).</li>
+      </ul>
+      <p>Full details: <a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/development.md" target="_blank" rel="noopener">docs/development.md</a> and <a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/architecture.md" target="_blank" rel="noopener">docs/architecture.md</a> in the repo.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/nex-logo.png" alt="" style="width:20px;height:20px;border-radius:5px" />
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
+    </a>
+    <span class="foot-copy">Open source &middot; Built with Go &amp; React</span>
+    <div class="foot-links">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="install.html">Install</a>
+      <a href="docs.html">Docs</a>
+      <a href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
