@@ -192,21 +192,30 @@ func Mkdir(root, rel string) error {
 	return os.MkdirAll(p, 0o750)
 }
 
-// Delete removes the file or empty directory at rel. Non-empty dirs require
-// rel ending in "/" is not used; recursive delete is intentionally unsupported.
+// Delete removes the file or directory (recursively) at rel. The server
+// root itself can never be deleted.
 func Delete(root, rel string) error {
+	if rel == "" || rel == "." || rel == "/" {
+		return fmt.Errorf("refusing to delete server root")
+	}
 	p, err := ResolveExisting(root, rel)
 	if err != nil {
 		return err
 	}
-	info, err := os.Stat(p)
-	if err != nil {
-		return err
+	// Belt & braces: never remove the resolved root itself.
+	if samePath(p, root) {
+		return fmt.Errorf("refusing to delete server root")
 	}
-	if info.IsDir() {
-		return os.Remove(p) // fails on non-empty dirs: safe default
+	return os.RemoveAll(p)
+}
+
+func samePath(a, b string) bool {
+	ca, err1 := filepath.EvalSymlinks(a)
+	cb, err2 := filepath.EvalSymlinks(b)
+	if err1 != nil || err2 != nil {
+		return filepath.Clean(a) == filepath.Clean(b)
 	}
-	return os.Remove(p)
+	return ca == cb
 }
 
 // Rename moves rel to newRel within root.
