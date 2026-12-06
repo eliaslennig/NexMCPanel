@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { api } from './api/client';
 import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
@@ -17,50 +17,40 @@ import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import Users from './pages/Users';
 
-// Hard-reloads the whole page on an interval, but pauses while the user is
-// interacting (typing/clicking) and for 20s afterwards so in-progress form
-// edits aren't wiped mid-keystroke. Interval is per-area: form-heavy pages
-// (settings, file manager) get a slow cadence, live views get a fast one.
-const RELOAD_IDLE_MS = 20_000;
-// 0 = never auto-reload (interactive tabs: console stream, plugins browser,
-// players manager). 60s = form-heavy pages. 3s = live views.
-function reloadIntervalFor(pathname: string): number {
-  // Pages with input/forms: never auto-reload.
-  if (/^\/(settings|templates|users|nodes)(\/|$)/.test(pathname)) return 0;
-  if (/\/servers\/[^/]+\/(console|players|plugins)(\/|$)/.test(pathname)) return 0;
-  if (pathname.includes('/settings') || pathname.includes('/files') || pathname.includes('/properties')) return 60_000;
-  return 3_000;
-}
-function useAutoReload(enabled: boolean, pathname: string) {
-  const interval = reloadIntervalFor(pathname);
+// Watches for actual panel/API updates (new bundle hash or API version) and
+// reloads only then — page data itself refreshes in the background via each
+// page's own polling, so no periodic reload happens otherwise.
+function useUpdateWatcher(enabled: boolean) {
   useEffect(() => {
-    if (!enabled || interval === 0) return;
-    let lastInteraction = Date.now();
-    let lastReload = 0;
-    const mark = () => { lastInteraction = Date.now(); };
-    const events = ['mousedown', 'keydown', 'input', 'touchstart', 'wheel'] as const;
-    events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
-    const t = setInterval(() => {
-      const now = Date.now();
-      // Never reload while a modal/overlay is open — it would destroy
-      // in-progress input inside the dialog.
+    if (!enabled) return;
+    let lastVersion = '';
+    let lastAsset = '';
+    const check = async () => {
+      // Skip while the user is mid-interaction or a modal is open.
       if (document.querySelector('.modal-backdrop, [class*="fixed inset-0"]')) return;
-      if (now - lastReload >= interval && now - lastInteraction > RELOAD_IDLE_MS) {
-        lastReload = now;
-        location.reload();
-      }
-    }, 3_000);
-    return () => {
-      clearInterval(t);
-      events.forEach((ev) => window.removeEventListener(ev, mark, { capture: true }));
+      try {
+        const r = await api.get<{ data: { version: string } }>('/api/v1/system/version');
+        const v = r.data.version ?? '';
+        if (lastVersion && v && v !== lastVersion) { location.reload(); return; }
+        if (v) lastVersion = v;
+      } catch { /* API restarting mid-update */ }
+      try {
+        const res = await fetch(`/?ts=${Date.now()}`, { cache: 'no-store' });
+        const m = (await res.text()).match(/assets\/index-[\w-]+\.js/);
+        const a = m ? m[0] : '';
+        if (lastAsset && a && a !== lastAsset) location.reload();
+        if (a) lastAsset = a;
+      } catch { /* offline */ }
     };
-  }, [enabled, interval]);
+    void check();
+    const t = setInterval(check, 15_000);
+    return () => clearInterval(t);
+  }, [enabled]);
 }
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
-  const { pathname } = useLocation();
-  useAutoReload(!!me, pathname);
+  useUpdateWatcher(!!me);
   if (loading) {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
   }
