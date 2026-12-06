@@ -452,7 +452,7 @@
     "downloadFile": "Ladda ner fil",
     "editTitle": "Redigera {{name}}",
     "deleteFileTitle": "Radera {{name}}?",
-    "deleteFileBody": "Filen tas bort permanent.",
+    "deleteFileBody": "Filen eller mappen tas bort permanent från servern.",
     "fileDeleted": "{{name}} raderad",
     "worldOnlyTitle": "Endast värld",
     "worldOnly": "Endast värld",

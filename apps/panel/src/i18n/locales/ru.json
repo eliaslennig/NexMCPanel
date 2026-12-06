@@ -452,7 +452,7 @@
     "downloadFile": "Скачать файл",
     "editTitle": "Изменить {{name}}",
     "deleteFileTitle": "Удалить {{name}}?",
-    "deleteFileBody": "Файл будет удалён безвозвратно.",
+    "deleteFileBody": "Файл или папка удаляются с сервера без возможности восстановления.",
     "fileDeleted": "{{name}} удалён",
     "worldOnlyTitle": "Только мир",
     "worldOnly": "Только мир",

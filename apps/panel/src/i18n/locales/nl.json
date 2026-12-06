@@ -452,7 +452,7 @@
     "downloadFile": "Bestand downloaden",
     "editTitle": "{{name}} bewerken",
     "deleteFileTitle": "{{name}} verwijderen?",
-    "deleteFileBody": "Het bestand wordt permanent verwijderd.",
+    "deleteFileBody": "Het bestand of de map wordt permanent van de server verwijderd.",
     "fileDeleted": "{{name}} verwijderd",
     "worldOnlyTitle": "Alleen wereld",
     "worldOnly": "Alleen wereld",

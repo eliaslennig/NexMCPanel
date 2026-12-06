@@ -452,7 +452,7 @@
     "downloadFile": "ファイルをダウンロード",
     "editTitle": "{{name}}を編集",
     "deleteFileTitle": "{{name}}を削除しますか？",
-    "deleteFileBody": "ファイルは完全に削除されます。",
+    "deleteFileBody": "ファイルまたはフォルダーはサーバーから完全に削除されます。",
     "fileDeleted": "{{name}}を削除しました",
     "worldOnlyTitle": "ワールドのみ",
     "worldOnly": "ワールドのみ",

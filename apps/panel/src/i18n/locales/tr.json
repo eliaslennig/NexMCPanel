@@ -452,7 +452,7 @@
     "downloadFile": "Dosyayı indir",
     "editTitle": "{{name}} düzenle",
     "deleteFileTitle": "{{name}} silinsin mi?",
-    "deleteFileBody": "Dosya kalıcı olarak kaldırılır.",
+    "deleteFileBody": "Dosya veya klasör sunucudan kalıcı olarak kaldırılır.",
     "fileDeleted": "{{name}} silindi",
     "worldOnlyTitle": "Yalnızca dünya",
     "worldOnly": "Yalnızca dünya",

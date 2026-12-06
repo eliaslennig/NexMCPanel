@@ -452,7 +452,7 @@
     "downloadFile": "下載檔案",
     "editTitle": "編輯 {{name}}",
     "deleteFileTitle": "刪除 {{name}}？",
-    "deleteFileBody": "檔案將被永久刪除。",
+    "deleteFileBody": "檔案或資料夾將從伺服器中永久刪除。",
     "fileDeleted": "已刪除 {{name}}",
     "worldOnlyTitle": "僅世界",
     "worldOnly": "僅世界",

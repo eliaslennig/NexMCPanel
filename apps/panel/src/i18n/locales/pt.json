@@ -452,7 +452,7 @@
     "downloadFile": "Baixar arquivo",
     "editTitle": "Editar {{name}}",
     "deleteFileTitle": "Excluir {{name}}?",
-    "deleteFileBody": "O arquivo é removido permanentemente.",
+    "deleteFileBody": "O arquivo ou pasta é removido permanentemente do servidor.",
     "fileDeleted": "{{name}} excluído",
     "worldOnlyTitle": "Apenas mundo",
     "worldOnly": "Apenas mundo",

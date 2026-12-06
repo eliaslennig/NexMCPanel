@@ -452,7 +452,7 @@
     "downloadFile": "تنزيل الملف",
     "editTitle": "تعديل {{name}}",
     "deleteFileTitle": "حذف {{name}}؟",
-    "deleteFileBody": "يتم حذف الملف نهائياً.",
+    "deleteFileBody": "تتم إزالة الملف أو المجلد نهائيًا من الخادم.",
     "fileDeleted": "تم حذف {{name}}",
     "worldOnlyTitle": "العالم فقط",
     "worldOnly": "العالم فقط",

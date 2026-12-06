@@ -452,7 +452,7 @@
     "downloadFile": "파일 다운로드",
     "editTitle": "{{name}} 편집",
     "deleteFileTitle": "{{name}}을 삭제하시겠습니까?",
-    "deleteFileBody": "파일이 영구적으로 삭제됩니다.",
+    "deleteFileBody": "파일이나 폴더가 서버에서 영구적으로 제거됩니다.",
     "fileDeleted": "{{name}} 삭제됨",
     "worldOnlyTitle": "월드만",
     "worldOnly": "월드만",

@@ -484,7 +484,7 @@
     "downloadFile": "Download file",
     "editTitle": "Edit {{name}}",
     "deleteFileTitle": "Delete {{name}}?",
-    "deleteFileBody": "The file is removed permanently.",
+    "deleteFileBody": "The file or folder is removed permanently from the server.",
     "fileDeleted": "Deleted {{name}}",
     "worldOnlyTitle": "World only",
     "worldOnly": "World only",
@@ -546,7 +546,12 @@
     "noSearchResults": "No files match your search",
     "dropFilesHere": "Drop files to upload",
     "noLinesMatchFilter": "No lines match the current filter",
-    "filter": { "all": "All", "errors": "Errors", "chat": "Chat", "server": "Server" }
+    "filter": {
+      "all": "All",
+      "errors": "Errors",
+      "chat": "Chat",
+      "server": "Server"
+    }
   },
   "props": {
     "loading": "Loading server.properties…",

@@ -452,7 +452,7 @@
     "downloadFile": "Télécharger le fichier",
     "editTitle": "Modifier {{name}}",
     "deleteFileTitle": "Supprimer {{name}} ?",
-    "deleteFileBody": "Le fichier est supprimé définitivement.",
+    "deleteFileBody": "Le fichier ou le dossier est définitivement supprimé du serveur.",
     "fileDeleted": "{{name}} supprimé",
     "worldOnlyTitle": "Monde uniquement",
     "worldOnly": "Monde uniquement",

@@ -452,7 +452,7 @@
     "downloadFile": "Завантажити файл",
     "editTitle": "Редагувати {{name}}",
     "deleteFileTitle": "Видалити {{name}}?",
-    "deleteFileBody": "Файл буде видалено назавжди.",
+    "deleteFileBody": "Файл або папку буде остаточно видалено із сервера.",
     "fileDeleted": "{{name}} видалено",
     "worldOnlyTitle": "Лише світ",
     "worldOnly": "Лише світ",

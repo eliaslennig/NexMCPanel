@@ -1546,7 +1546,7 @@ function FilesTab({ server, initialPath = '.', onNavigate }: {
         title={t('detail.deleteFileTitle', { name: delFile ?? '' })}
         confirmText={t('common.delete')}
       >
-        The file or folder is removed permanently from the server.
+        {t('detail.deleteFileBody')}
       </ConfirmDialog>
       <Modal
         open={newItemOpen}

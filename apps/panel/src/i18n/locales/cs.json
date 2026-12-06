@@ -452,7 +452,7 @@
     "downloadFile": "Stáhnout soubor",
     "editTitle": "Upravit {{name}}",
     "deleteFileTitle": "Smazat {{name}}?",
-    "deleteFileBody": "Soubor bude trvale odstraněn.",
+    "deleteFileBody": "Soubor nebo složka je trvale odstraněna ze serveru.",
     "fileDeleted": "{{name}} smazán",
     "worldOnlyTitle": "Pouze svět",
     "worldOnly": "Pouze svět",
