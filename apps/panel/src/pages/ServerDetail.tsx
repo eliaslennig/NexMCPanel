@@ -467,6 +467,14 @@ const PALETTE_COMMANDS = [
 ];
 
 // Tracks "<name> joined the game" / "left the game" / "lost connection".
+// Classify a console line for the filter chips: errors/warnings, player
+// chat & join/leave messages, or everything else (server output).
+function classifyLine(line: string): 'errors' | 'chat' | 'server' {
+  if (/error|warn|exception|caused by|failed/i.test(line)) return 'errors';
+  if (/<[A-Za-z0-9_]{3,16}>/.test(line) || /\b[A-Za-z0-9_]{3,16} (?:joined|left) the game/.test(line)) return 'chat';
+  return 'server';
+}
+
 const JOIN_RE = /([A-Za-z0-9_]{3,16}) joined the game/;
 const LEAVE_RE = /([A-Za-z0-9_]{3,16}) (?:left the game|lost connection)/;
 
@@ -482,6 +490,7 @@ function ConsoleTab({ server }: { server: Server }) {
   const [histIdx, setHistIdx] = useState(-1);
   const [connState, setConnState] = useState<'connecting' | 'open' | 'closed' | 'error'>('connecting');
   const [autoScroll, setAutoScroll] = useState(true);
+  const [lineFilter, setLineFilter] = useState<'all' | 'errors' | 'chat' | 'server'>('all');
   const wsRef = useRef<WebSocket | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -595,6 +604,8 @@ function ConsoleTab({ server }: { server: Server }) {
     }
   };
 
+  const visibleLines = lineFilter === 'all' ? lines : lines.filter((l) => classifyLine(l.line) === lineFilter);
+
   const copyAll = async () => {
     try { await navigator.clipboard.writeText(lines.map((l) => `[${l.ts}] ${l.line}`).join('\n')); } catch { /* noop */ }
   };
@@ -627,6 +638,17 @@ function ConsoleTab({ server }: { server: Server }) {
           )}
         </div>
         <div className="flex items-center gap-1">
+          <div className="mr-1 flex items-center gap-0.5">
+            {(['all', 'errors', 'chat', 'server'] as const).map((f) => (
+              <button
+                key={f}
+                onClick={() => setLineFilter(f)}
+                className={`rounded-md px-2 py-0.5 text-[10.5px] font-medium transition-colors ${lineFilter === f ? 'bg-[var(--color-panel3)] text-[var(--color-text)]' : 'text-[var(--color-faint)] hover:text-[var(--color-muted)]'}`}
+              >
+                {t(`detail.filter.${f}`)}
+              </button>
+            ))}
+          </div>
           <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
             <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} className="accent-[var(--color-accent)]" />
             Auto-scroll
@@ -640,12 +662,12 @@ function ConsoleTab({ server }: { server: Server }) {
         setAutoScroll(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
       }}
         className="mono flex-1 overflow-y-auto bg-[#070a0f] p-4 text-[12.5px] leading-[1.6]">
-        {lines.length === 0 && (
+        {visibleLines.length === 0 && (
           <div className="flex h-full items-center justify-center text-[var(--color-faint)]">
-            {connState === 'open' ? t('detail.waitingOutput') : t('detail.connecting')}
+            {connState === 'open' ? (lines.length === 0 ? t('detail.waitingOutput') : t('detail.noLinesMatchFilter')) : t('detail.connecting')}
           </div>
         )}
-        {lines.map((l, i) => (
+        {visibleLines.map((l, i) => (
           <div key={i} className="console-line">
             <span className="select-none text-[#3d4a63]">[{l.ts}]</span>{' '}
             {l.line.startsWith('[error]') ? (
@@ -1091,6 +1113,10 @@ function FilesTab({ server }: { server: Server }) {
   const [delFile, setDelFile] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [multiDeleting, setMultiDeleting] = useState(false);
+  const [searchQ, setSearchQ] = useState('');
+  const [searchResults, setSearchResults] = useState<FSEntry[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
 
@@ -1099,11 +1125,26 @@ function FilesTab({ server }: { server: Server }) {
     folderInput.current?.setAttribute('webkitdirectory', '');
   }, []);
 
+  // Recursive filename search (debounced); results are server-root-relative.
+  useEffect(() => {
+    const q = searchQ.trim();
+    if (q.length < 2) { setSearchResults(null); setSearching(false); return; }
+    setSearching(true);
+    const t = setTimeout(() => {
+      api.get<{ data: { entries: FSEntry[] } }>(
+        `/api/v1/servers/${server.id}/files/search?q=${encodeURIComponent(q)}&path=${encodeURIComponent(path === '.' ? '.' : path)}`)
+        .then((r) => setSearchResults(r.data.entries))
+        .catch(() => setSearchResults([]))
+        .finally(() => setSearching(false));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQ, path, server.id]);
+
   const loadDir = useCallback((p: string) => {
     setLoading(true);
     setError('');
     api.get<{ data: { entries: FSEntry[] } }>(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}`)
-      .then((r) => { setEntries(r.data.entries); setPath(p); setSelected(new Set()); })
+      .then((r) => { setEntries(r.data.entries); setPath(p); setSelected(new Set()); setSearchQ(''); setSearchResults(null); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [server.id]);
@@ -1124,6 +1165,17 @@ function FilesTab({ server }: { server: Server }) {
       const r = await api.get<{ data: { content: string } }>(
         `/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}&read=1`);
       setEditing(p);
+      setEditContent(atob(r.data.content));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to read file');
+    }
+  };
+
+  const openFilePath = async (rel: string) => {
+    try {
+      const r = await api.get<{ data: { content: string } }>(
+        `/api/v1/servers/${server.id}/files?path=${encodeURIComponent(rel)}&read=1`);
+      setEditing(rel);
       setEditContent(atob(r.data.content));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to read file');
@@ -1218,22 +1270,16 @@ function FilesTab({ server }: { server: Server }) {
     return btoa(bin);
   };
 
-  // Folder upload (e.g. a whole world/): preserves the relative paths and
-  // uploads with a few parallel workers. Parent dirs are created server-side.
-  const uploadFolder = async (e: ChangeEvent<HTMLInputElement>) => {
-    const all = Array.from(e.target.files ?? []);
-    if (!all.length) return;
+  // Shared parallel uploader; rel is the target path relative to `path`.
+  const runUploads = async (jobs: { f: File; rel: string }[]) => {
     setUploading(true);
     setError('');
-    setUploadProgress({ done: 0, total: all.length });
-    const queue = [...all];
+    setUploadProgress({ done: 0, total: jobs.length });
+    const queue = [...jobs];
     let failed = 0;
     const worker = async () => {
       while (queue.length) {
-        const f = queue.shift()!;
-        // webkitRelativePath already includes the picked folder as its first
-        // segment — keep it whole so "world/" itself is recreated.
-        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
+        const { f, rel } = queue.shift()!;
         try {
           const b64 = await fileToB64(f);
           await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, rel))}`, { content: b64 });
@@ -1246,9 +1292,29 @@ function FilesTab({ server }: { server: Server }) {
     await Promise.all([worker(), worker(), worker(), worker()]);
     setUploadProgress(null);
     setUploading(false);
-    if (folderInput.current) folderInput.current.value = '';
     loadDir(path);
     if (failed > 0) setError(t('detail.uploadFolderFailed', { count: failed }));
+  };
+
+  // Folder upload (e.g. a whole world/): preserves the relative paths.
+  const uploadFolder = async (e: ChangeEvent<HTMLInputElement>) => {
+    const all = Array.from(e.target.files ?? []);
+    if (folderInput.current) folderInput.current.value = '';
+    if (!all.length) return;
+    // webkitRelativePath already includes the picked folder as its first
+    // segment — keep it whole so "world/" itself is recreated.
+    await runUploads(all.map((f) => ({
+      f,
+      rel: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name,
+    })));
+  };
+
+  // Drag & drop upload (files only; folders come through the folder picker).
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length) void runUploads(files.map((f) => ({ f, rel: f.name })));
   };
 
   const download = (name: string) => {
@@ -1273,6 +1339,17 @@ function FilesTab({ server }: { server: Server }) {
   }
 
   return (
+    <div
+      className="relative"
+      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={onDrop}
+    >
+    {dragOver && (
+      <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-[var(--color-accent)] bg-[var(--color-accent)]/10 text-sm font-semibold text-[var(--color-accent-bright)]">
+        {t('detail.dropFilesHere')}
+      </div>
+    )}
     <Card className="overflow-hidden">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-3">
@@ -1293,6 +1370,10 @@ function FilesTab({ server }: { server: Server }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <div className="input-wrap w-44">
+            <IconSearch width={14} height={14} />
+            <Input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder={t('detail.searchFiles')} />
+          </div>
           {entries.length > 0 && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--color-muted)]" title={t('detail.selectAll')}>
               <input
@@ -1327,7 +1408,43 @@ function FilesTab({ server }: { server: Server }) {
       </div>
 
       {error && <div className="px-4 pt-3"><ErrorBox message={error} /></div>}
-      {loading ? <div className="p-6"><Loading /></div> : entries.length === 0 ? (
+      {searchResults !== null ? (
+        <table className="w-full text-sm">
+          <tbody>
+            {searchResults.map((e) => (
+              <tr key={e.name} className="border-b border-[var(--color-border-soft)]/60 transition-colors hover:bg-[var(--color-panel2)]/50">
+                <td className="td w-full">
+                  {e.is_dir ? (
+                    <button className="flex items-center gap-2.5 text-[var(--color-accent-bright)] hover:underline"
+                      onClick={() => loadDir(e.name)}>
+                      <IconFolder width={16} height={16} className="text-[var(--color-warn)]" />
+                      <span className="mono text-[13px]">{e.name}/</span>
+                    </button>
+                  ) : (
+                    <button className="flex items-center gap-2.5 hover:text-[var(--color-accent-bright)]"
+                      onClick={() => openFilePath(e.name)}>
+                      <IconFile width={16} height={16} className="text-[var(--color-faint)]" />
+                      <span className="mono text-[13px]">{e.name}</span>
+                    </button>
+                  )}
+                </td>
+                <td className="td w-28 text-right text-xs text-[var(--color-muted)]">
+                  {e.is_dir ? '·' : formatSize(e.size)}
+                </td>
+                <td className="td w-24 text-right text-xs text-[var(--color-faint)]">
+                  {e.is_dir ? '' : fmtDate(e.modified * 1000)}
+                </td>
+              </tr>
+            ))}
+            {searchResults.length === 0 && !searching && (
+              <tr><td className="px-4 py-10 text-center text-[var(--color-faint)]">{t('detail.noSearchResults')}</td></tr>
+            )}
+            {searching && (
+              <tr><td className="px-4 py-6 text-center text-[var(--color-faint)]">{t('detail.searching')}</td></tr>
+            )}
+          </tbody>
+        </table>
+      ) : loading ? <div className="p-6"><Loading /></div> : entries.length === 0 ? (
         <div className="flex flex-col items-center gap-2.5 py-16 text-[var(--color-faint)]">
           <IconFolder width={30} height={30} />
           <div className="text-sm font-medium">{t('detail.dirEmpty')}</div>
@@ -1385,6 +1502,7 @@ function FilesTab({ server }: { server: Server }) {
         The file or folder is removed permanently from the server.
       </ConfirmDialog>
     </Card>
+    </div>
   );
 }
 

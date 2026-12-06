@@ -163,6 +163,8 @@ type FSRequest struct {
 	NewPath  string `json:"new_path,omitempty"`
 	Offset   int64  `json:"offset,omitempty"`
 	Size     int64  `json:"size,omitempty"`
+	// Pattern is the case-insensitive name filter for op "search".
+	Pattern string `json:"pattern,omitempty"`
 	// Dir optionally pins the absolute server directory (set by the API).
 	Dir string `json:"dir,omitempty"`
 }

@@ -508,7 +508,13 @@
     "uploadFolderFailed": "{{count}} file(s) failed to upload",
     "selectedCount": "{{count}} selected",
     "selectAll": "Select all",
-    "multiDeleteFailed": "{{count}} item(s) could not be deleted"
+    "multiDeleteFailed": "{{count}} item(s) could not be deleted",
+    "searchFiles": "Search files…",
+    "searching": "Searching…",
+    "noSearchResults": "No files match your search",
+    "dropFilesHere": "Drop files to upload",
+    "noLinesMatchFilter": "No lines match the current filter",
+    "filter": { "all": "All", "errors": "Errors", "chat": "Chat", "server": "Server" }
   },
   "props": {
     "loading": "Loading server.properties…",

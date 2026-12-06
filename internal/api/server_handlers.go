@@ -922,6 +922,41 @@ func (d *deps) handleFileOp(w http.ResponseWriter, r *http.Request, op string) {
 	}
 }
 
+// handleFileSearch runs a recursive filename search on the node and returns
+// matching paths relative to the server root.
+func (d *deps) handleFileSearch(w http.ResponseWriter, r *http.Request) {
+	s, _, ok := d.requireServerPerm(w, r, "view")
+	if !ok {
+		return
+	}
+	if s.NodeID == "" || !d.hub.IsOnline(s.NodeID) {
+		WriteError(w, http.StatusConflict, "node agent is not connected")
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" || len(q) > 128 {
+		WriteError(w, http.StatusBadRequest, "q must be 1-128 characters")
+		return
+	}
+	base := r.URL.Query().Get("path")
+	if base == "" {
+		base = "."
+	}
+	res, err := d.hub.FSRequest(r.Context(), s.NodeID, &agentprotocol.FSRequest{
+		ID: fmt.Sprintf("fs-%d", time.Now().UnixNano()), ServerID: s.ID,
+		Op: "search", Path: base, Pattern: q,
+	}, 30*time.Second)
+	if err != nil {
+		WriteError(w, http.StatusBadGateway, "search failed: "+err.Error())
+		return
+	}
+	if !res.OK {
+		WriteError(w, http.StatusBadRequest, res.Error)
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"entries": res.Entries}})
+}
+
 // ---- stats ------------------------------------------------------------------
 
 // handleServerStats returns the latest agent-reported resource usage plus the

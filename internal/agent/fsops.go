@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/eliaslennig/NexMCPanel/internal/files"
 	"github.com/eliaslennig/NexMCPanel/internal/runtime"
@@ -70,6 +72,46 @@ func (a *Agent) handleFSRequest(ctx context.Context, req *agentprotocol.FSReques
 		res.OK = true
 		res.Content = base64.StdEncoding.EncodeToString(data)
 		res.Size = int64(len(data))
+	case "search":
+		// Recursive filename search under req.Path; results carry paths
+		// relative to the server root so the panel can navigate directly.
+		if strings.TrimSpace(req.Pattern) == "" {
+			res.Error = "pattern required"
+			break
+		}
+		start, err := files.Resolve(root, req.Path)
+		if err != nil {
+			res.Error = err.Error()
+			break
+		}
+		if st, err := os.Stat(start); err != nil || !st.IsDir() {
+			res.Error = "search path is not a directory"
+			break
+		}
+		pat := strings.ToLower(req.Pattern)
+		const maxResults = 300
+		_ = filepath.WalkDir(start, func(p string, d os.DirEntry, err error) error {
+			if err != nil || len(res.Entries) >= maxResults {
+				return nil
+			}
+			rel, rerr := filepath.Rel(root, p)
+			if rerr != nil {
+				return nil
+			}
+			relSlash := filepath.ToSlash(rel)
+			name := strings.ToLower(d.Name())
+			if !strings.Contains(name, pat) && !strings.Contains(strings.ToLower(relSlash), pat) {
+				return nil
+			}
+			fe := agentprotocol.FSEntry{Name: relSlash, IsDir: d.IsDir()}
+			if info, ierr := d.Info(); ierr == nil {
+				fe.Size = info.Size()
+				fe.Modified = info.ModTime().Unix()
+			}
+			res.Entries = append(res.Entries, fe)
+			return nil
+		})
+		res.OK = true
 	case "stat":
 		p, err := files.ResolveExisting(root, req.Path)
 		if err != nil {

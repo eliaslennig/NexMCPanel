@@ -154,6 +154,7 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			r.Post("/servers/{id}/files/mkdir", func(w http.ResponseWriter, r *http.Request) { d.handleFileOp(w, r, "mkdir") })
 			r.Post("/servers/{id}/files/rename", func(w http.ResponseWriter, r *http.Request) { d.handleFileOp(w, r, "rename") })
 			r.Delete("/servers/{id}/files", func(w http.ResponseWriter, r *http.Request) { d.handleFileOp(w, r, "delete") })
+			r.Get("/servers/{id}/files/search", d.handleFileSearch)
 
 			// Modrinth plugin/mod browser + installer
 			r.Get("/modrinth/search", d.handleModrinthSearch)
