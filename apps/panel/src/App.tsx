@@ -25,6 +25,8 @@ const RELOAD_IDLE_MS = 20_000;
 // 0 = never auto-reload (interactive tabs: console stream, plugins browser,
 // players manager). 60s = form-heavy pages. 3s = live views.
 function reloadIntervalFor(pathname: string): number {
+  // Pages with input/forms: never auto-reload.
+  if (/^\/(settings|templates|users|nodes)(\/|$)/.test(pathname)) return 0;
   if (/\/servers\/[^/]+\/(console|players|plugins)(\/|$)/.test(pathname)) return 0;
   if (pathname.includes('/settings') || pathname.includes('/files') || pathname.includes('/properties')) return 60_000;
   return 3_000;
