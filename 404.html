@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NexMCPanel</title>
+<script>
+  // GitHub Pages SPA fallback: forward unknown paths to index.html
+  // preserving the full path so react-router can handle it.
+  var path = location.pathname;
+  var base = path.indexOf('/NexMCPanel') === 0 ? '/NexMCPanel' : '';
+  location.replace(base + '/?p=' + encodeURIComponent(path + location.search + location.hash));
+</script>
+</head>
+<body></body>
+</html>
