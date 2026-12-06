@@ -10,10 +10,11 @@ export default function Updating() {
         <h2>Auto-update (default)</h2>
         <p><code>nex-api</code> runs a background updater that checks{' '}
           <code>{RELEASES_URL}/latest</code> shortly after boot and then every{' '}
-          <code>NEX_AUTO_UPDATE_INTERVAL</code> (default <code>30m</code>). When a newer
-          release exists it downloads the artifacts, verifies SHA-256, keeps a{' '}
-          <code>.bak</code> backup and applies them in order: node agent, panel UI,
-          then the API last (the panel reloads once during the API restart).</p>
+          <code>NEX_AUTO_UPDATE_INTERVAL</code> (default <code>2m</code>). When a newer
+          release exists it downloads the artifacts, verifies SHA-256, gracefully
+          stops running game servers, keeps a <code>.bak</code> backup and applies
+          them in order: node agent, panel UI, then the API last (the panel reloads
+          once during the API restart; servers start again automatically).</p>
         <p>Configuration in <code>/etc/nex/api.env</code>:</p>
         <pre><code>{`NEX_AUTO_UPDATE=0                  # disable auto-updates
 NEX_AUTO_UPDATE_INTERVAL=15m       # check interval
@@ -21,11 +22,12 @@ NEX_RELEASES_URL=${RELEASES_URL}   # release mirror ('local' = /opt/nex/releases
 
         <h2>Manual updates</h2>
         <p>The <strong>Updates</strong> page (admin only, sidebar → System) shows the
-          installed vs. latest version per component. <strong>Update all</strong>{' '}
-          applies everything in one click; single components can be updated or rolled
-          back individually. Node agents on other machines update from the{' '}
-          <strong>Nodes</strong> page via <strong>Update agent</strong>; the agent
-          downloads the binary from this website, verifies SHA-256 and swaps itself.</p>
+          installed vs. latest version and the auto-updater status.{' '}
+          <strong>Update all</strong> applies everything in one click — the page
+          polls until the new version reports back. Node agents on other machines
+          update from the <strong>Nodes</strong> page via <strong>Update agent</strong>;
+          the agent downloads the binary from this website, verifies SHA-256 and
+          swaps itself.</p>
 
         <h2>How updates are applied</h2>
         <p>File swaps and service restarts run through a root-owned helper,
@@ -61,12 +63,20 @@ git add apps/site/public/releases && git commit && git push`}</code></pre>
         <p>Migrations are embedded in <code>nex-api</code> and run automatically at startup.
           Always back up important servers before major version jumps.</p>
 
-        <h2>Downtime expectations</h2>
+        <h2>Game servers during updates</h2>
+        <p>Before any update that restarts a service, running game servers are
+          gracefully stopped first (worlds save cleanly) and started again
+          afterwards — console, logs and commands keep working because the agent
+          re-attaches fresh runtime state:</p>
         <ul>
-          <li><code>nex-api</code> restart: panel unreachable for a few seconds; running game servers keep running (agents reconnect).</li>
-          <li><code>nex-agent</code> restart: in-flight jobs retry automatically.</li>
-          <li>Game servers themselves are not restarted by panel updates.</li>
+          <li><code>nex-api</code>/<code>nex-agent</code> updates: host-node servers stop → update → start automatically after the restart.</li>
+          <li>Node agent updates: that node's servers stop before the self-update and restart ~45s later.</li>
+          <li>Panel-only updates never touch running servers.</li>
+          <li>If an update fails mid-way, drained servers are started again immediately.</li>
         </ul>
+        <p>Expected downtime: the panel is unreachable for a few seconds while
+          <code>nex-api</code> restarts; game servers see one planned restart per
+          update.</p>
 
         <div className="note blue"><strong>Releases:</strong> binaries, manifests and the
           install bundle are self-hosted at <code>{RELEASES_URL}</code> — no GitHub

@@ -76,14 +76,22 @@ panel host's local repo (`/opt/nex/releases`) as offline fallback.
 ### Auto-updater
 
 `nex-api` runs a background loop (first check ~90s after boot, then every
-`NEX_AUTO_UPDATE_INTERVAL`, default `30m`) that compares the running version
+`NEX_AUTO_UPDATE_INTERVAL`, default `2m`) that compares the running version
 against the release source (`NEX_RELEASES_URL`, default the website mirror;
 `local` disables remote mode, `NEX_AUTO_UPDATE=0` disables entirely). When a
 newer release exists it downloads + verifies artifacts and applies
 `nex-agent` → `panel` → `nex-api` automatically with `.bak` rollback backups.
 
+Before updates that restart services, running game servers on the affected
+node are gracefully stopped (`server.stop` jobs, up to ~4 min wait) and
+restarted afterwards: host servers via `/opt/nex/pending-server-restart.json`
+consumed by the `nex-api` boot hook (plus a 60s safety timer), node-agent
+updates via a delayed `server.start` enqueue. See `internal/api/server_drain.go`.
+Panel-only updates never drain.
+
 Manual control lives on the admin-only **Updates** page (`/updates`):
-per-component update/rollback plus an **Update all** button. **Nodes →
+installed vs. latest version, auto-updater status and an **Update all**
+button that polls until the new version reports back. **Nodes →
 Update agent** pushes self-updates to remote agents via the `agent.update`
 job (agents download the public binary straight from the website and verify
 SHA-256 themselves).

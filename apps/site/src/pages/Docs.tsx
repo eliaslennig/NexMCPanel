@@ -6,7 +6,7 @@ const cards = [
   { to: '/nodes', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20', title: 'Adding nodes', desc: 'Enroll VPS, home labs or any Docker machine. Outbound agents, no port forwarding.', d: 'd1' },
   { to: '/users', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75', title: 'Users & permissions', desc: 'Admin accounts, per-server roles and how to invite people to your community.', d: 'd2' },
   { to: '/backups', icon: 'M2 3h20v5H2zM4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4', title: 'Backups', desc: 'Snapshots with checksums, scheduled runs, retention and safe restores.', d: '' },
-  { to: '/updating', icon: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5', title: 'Updating', desc: 'Re-run the installer or update single components. Migrations run automatically.', d: 'd1' },
+  { to: '/updating', icon: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5', title: 'Updating', desc: 'Auto-updates every 2 minutes, graceful server drain, rollback backups, manual override.', d: 'd1' },
   { to: '/troubleshooting', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10', title: 'Troubleshooting', desc: 'Service logs, offline agents, servers that won\'t start and panel issues.', d: 'd2' },
   { to: '/development', icon: 'm16 18 6-6-6-6M8 6l-6 6 6 6', title: 'Development', desc: 'Stack overview, local setup, tests and how to contribute.', d: '' },
 ];
