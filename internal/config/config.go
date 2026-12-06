@@ -28,6 +28,10 @@ type Config struct {
 	// ReleasesDir is the self-hosted release repository used by the
 	// in-panel updater (manifest.json + per-version artifacts).
 	ReleasesDir string
+	// ReleasesURL is the public base URL of the website release mirror
+	// (e.g. https://nexmcpanel.xyz/releases). When set, the updater fetches
+	// manifests and artifacts from there; "local" disables remote mode.
+	ReleasesURL string
 	// PanelDir is the directory the web server serves the panel UI from.
 	PanelDir string
 }
@@ -44,6 +48,7 @@ func Load() *Config {
 		LogLevel:         envOr("NEX_LOG_LEVEL", "info"),
 		AdminEmail:       envOr("NEX_ADMIN_EMAIL", ""),
 		ReleasesDir:      envOr("NEX_RELEASES_DIR", "/opt/nex/releases"),
+		ReleasesURL:      envOr("NEX_RELEASES_URL", "https://nexmcpanel.xyz/releases"),
 		PanelDir:         envOr("NEX_PANEL_DIR", "/opt/nex/panel"),
 	}
 }

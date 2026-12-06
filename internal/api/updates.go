@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/eliaslennig/NexMCPanel/internal/audit"
@@ -23,14 +24,19 @@ import (
 	"github.com/eliaslennig/NexMCPanel/internal/nodes"
 )
 
-// Self-hosted release repository layout (populated by deploy/publish.sh):
+// Self-hosted release repository. Two sources, remote preferred:
 //
-//	<releasesDir>/latest                  -> "v1.2.3"
-//	<releasesDir>/<version>/manifest.json -> release descriptor
-//	<releasesDir>/<version>/<artifact>    -> nex-api | nex-agent | panel.tar.gz
+//	Remote (website mirror, cfg.ReleasesURL e.g. https://nexmcpanel.xyz/releases):
+//	  <url>/latest                     -> "v1.2.3"
+//	  <url>/<version>/manifest.json    -> release descriptor (sha256 + sizes)
+//	  <url>/<version>/<artifact>       -> nex-api | nex-agent | panel.tar.gz
 //
-// The in-panel updater reads artifacts locally for host components and
-// exposes an authenticated download endpoint for node agents.
+//	Local (cfg.ReleasesDir, fallback when remote is unreachable or
+//	NEX_RELEASES_URL=local):
+//	  <dir>/latest, <dir>/<version>/manifest.json, <dir>/<version>/<artifact>
+//
+// Apply/rollback logic is identical for both; remote artifacts are downloaded
+// to a temp cache, sha256-verified, then installed like local files.
 
 type updateFile struct {
 	Path   string `json:"path"`
@@ -50,6 +56,181 @@ var releaseVersionRe = regexp.MustCompile(`^v?[0-9][0-9A-Za-z.+-]{0,63}$`)
 // releaseCompare compares release versions ignoring a leading "v".
 func releaseCompare(a, b string) int {
 	return compareVer(strings.TrimPrefix(a, "v"), strings.TrimPrefix(b, "v"))
+}
+
+// remoteMode reports whether updates are fetched from the website mirror.
+func (d *deps) remoteMode() bool {
+	u := strings.TrimSpace(d.cfg.ReleasesURL)
+	return u != "" && !strings.EqualFold(u, "local")
+}
+
+func (d *deps) releasesBase() string {
+	return strings.TrimRight(strings.TrimSpace(d.cfg.ReleasesURL), "/")
+}
+
+// remoteHTTP fetches release metadata/artifacts from the website mirror.
+var remoteHTTP = &http.Client{Timeout: 10 * time.Minute}
+
+// metaCache caches tiny JSON/text responses (latest pointer, manifests).
+var metaCache sync.Map // url -> metaCacheEntry
+
+type metaCacheEntry struct {
+	body []byte
+	at   time.Time
+}
+
+const metaCacheTTL = 60 * time.Second
+
+func (d *deps) remoteGet(ctx context.Context, path string, maxBytes int64) ([]byte, error) {
+	url := d.releasesBase() + path
+	if maxBytes <= 1<<20 {
+		if e, ok := metaCache.Load(url); ok {
+			if ce := e.(metaCacheEntry); time.Since(ce.at) < metaCacheTTL {
+				return ce.body, nil
+			}
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := remoteHTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes))
+	if err != nil {
+		return nil, err
+	}
+	if maxBytes <= 1<<20 {
+		metaCache.Store(url, metaCacheEntry{body: body, at: time.Now()})
+	}
+	return body, nil
+}
+
+// remoteLatest reads the website's "latest" pointer.
+func (d *deps) remoteLatest(ctx context.Context) (string, error) {
+	body, err := d.remoteGet(ctx, "/latest", 1<<16)
+	if err != nil {
+		return "", err
+	}
+	v := strings.TrimSpace(string(body))
+	if !validReleaseVersion(v) {
+		return "", fmt.Errorf("invalid latest pointer %q", v)
+	}
+	return v, nil
+}
+
+// remoteManifest fetches <version>/manifest.json from the website.
+func (d *deps) remoteManifest(ctx context.Context, version string) (*releaseManifest, error) {
+	if !validReleaseVersion(version) {
+		return nil, fmt.Errorf("invalid version %q", version)
+	}
+	body, err := d.remoteGet(ctx, "/"+version+"/manifest.json", 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	var m releaseManifest
+	if err := json.Unmarshal(body, &m); err != nil {
+		return nil, fmt.Errorf("corrupt remote manifest for %s", version)
+	}
+	return &m, nil
+}
+
+// fetchRemoteArtifact downloads a release artifact from the website into a
+// cache dir, verifies sha256/size and returns the local path.
+func (d *deps) fetchRemoteArtifact(ctx context.Context, version string, f updateFile) (string, error) {
+	if !validReleaseVersion(version) {
+		return "", fmt.Errorf("invalid version %q", version)
+	}
+	clean := filepath.Clean(f.Path)
+	if strings.HasPrefix(clean, "..") || filepath.IsAbs(clean) {
+		return "", fmt.Errorf("artifact path escapes release dir")
+	}
+	dir := filepath.Join(os.TempDir(), "nex-releases", version)
+	dest := filepath.Join(dir, filepath.Base(clean))
+	if fileExists(dest) {
+		if err := verifyArtifact(dest, f); err == nil {
+			return dest, nil
+		}
+		_ = os.Remove(dest) // corrupt cache entry, re-download
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", err
+	}
+	tmp := dest + ".dl"
+	_ = os.Remove(tmp)
+
+	url := d.releasesBase() + "/" + version + "/" + strings.TrimPrefix(clean, "./")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := remoteHTTP.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("GET %s: HTTP %d", url, resp.StatusCode)
+	}
+	limit := f.Size + (8 << 20)
+	if limit <= 0 {
+		limit = 512 << 20
+	}
+	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return "", err
+	}
+	written, err := io.Copy(out, io.LimitReader(resp.Body, limit+1))
+	cerr := out.Close()
+	if err != nil {
+		_ = os.Remove(tmp)
+		return "", err
+	}
+	if cerr != nil {
+		_ = os.Remove(tmp)
+		return "", cerr
+	}
+	if written > limit {
+		_ = os.Remove(tmp)
+		return "", fmt.Errorf("artifact exceeds size limit")
+	}
+	if err := verifyArtifact(tmp, f); err != nil {
+		_ = os.Remove(tmp)
+		return "", fmt.Errorf("downloaded artifact failed verification: %w", err)
+	}
+	if err := os.Rename(tmp, dest); err != nil {
+		_ = os.Remove(tmp)
+		return "", err
+	}
+	return dest, nil
+}
+
+// manifestFor returns the release manifest, preferring the website mirror and
+// falling back to the local releases dir.
+func (d *deps) manifestFor(ctx context.Context, version string) (*releaseManifest, error) {
+	if d.remoteMode() {
+		if m, err := d.remoteManifest(ctx, version); err == nil {
+			return m, nil
+		}
+	}
+	return d.loadReleaseManifest(version)
+}
+
+// latestReleaseVersion resolves "latest" from the website mirror first,
+// falling back to the local releases dir.
+func (d *deps) latestReleaseVersionCtx(ctx context.Context) (string, error) {
+	if d.remoteMode() {
+		if v, err := d.remoteLatest(ctx); err == nil {
+			return v, nil
+		}
+	}
+	return d.latestReleaseVersion()
 }
 
 func validReleaseVersion(v string) bool {
@@ -98,6 +279,15 @@ func (d *deps) loadReleaseManifest(version string) (*releaseManifest, error) {
 		return nil, fmt.Errorf("corrupt manifest for %s", version)
 	}
 	return &m, nil
+}
+
+// artifactFor resolves a manifest file entry to a local path: remote mode
+// downloads+verifies into a temp cache, local mode reads the releases dir.
+func (d *deps) artifactFor(ctx context.Context, version string, f updateFile) (string, error) {
+	if d.remoteMode() {
+		return d.fetchRemoteArtifact(ctx, version, f)
+	}
+	return d.artifactPath(version, f)
 }
 
 // artifactPath resolves a manifest file entry inside the release dir,
@@ -153,7 +343,7 @@ func (d *deps) handleSystemVersion(w http.ResponseWriter, r *http.Request) {
 // handleUpdatesStatus returns the current vs. latest release plus per-component
 // artifact metadata and local backup availability.
 func (d *deps) handleUpdatesStatus(w http.ResponseWriter, r *http.Request) {
-	latest, err := d.latestReleaseVersion()
+	latest, err := d.latestReleaseVersionCtx(r.Context())
 	if err != nil {
 		WriteJSON(w, http.StatusOK, map[string]any{"data": map[string]any{
 			"current_version": Version, "latest_version": nil, "update_available": false,
@@ -161,7 +351,7 @@ func (d *deps) handleUpdatesStatus(w http.ResponseWriter, r *http.Request) {
 		}})
 		return
 	}
-	m, err := d.loadReleaseManifest(latest)
+	m, err := d.manifestFor(r.Context(), latest)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -273,13 +463,13 @@ func (d *deps) handleAgentDownload(w http.ResponseWriter, r *http.Request) {
 func (d *deps) serveArtifact(w http.ResponseWriter, r *http.Request, component, version string) {
 	if version == "" {
 		var err error
-		version, err = d.latestReleaseVersion()
+		version, err = d.latestReleaseVersionCtx(r.Context())
 		if err != nil {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
 	}
-	m, err := d.loadReleaseManifest(version)
+	m, err := d.manifestFor(r.Context(), version)
 	if err != nil {
 		WriteError(w, http.StatusNotFound, err.Error())
 		return
@@ -289,7 +479,7 @@ func (d *deps) serveArtifact(w http.ResponseWriter, r *http.Request, component, 
 		WriteError(w, http.StatusNotFound, "component not in release "+version)
 		return
 	}
-	path, err := d.artifactPath(version, f)
+	path, err := d.artifactFor(r.Context(), version, f)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -314,13 +504,13 @@ func (d *deps) handleApplyUpdate(w http.ResponseWriter, r *http.Request) {
 	version := r.URL.Query().Get("version")
 	if version == "" {
 		var err error
-		version, err = d.latestReleaseVersion()
+		version, err = d.latestReleaseVersionCtx(r.Context())
 		if err != nil {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
 	}
-	result, err := d.applyComponent(component, version)
+	result, err := d.applyComponent(r.Context(), component, version)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -370,13 +560,13 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 	_ = DecodeJSON(r, &req) // empty body is fine
 	version := strings.TrimSpace(req.Version)
 	if version == "" {
-		version, err = d.latestReleaseVersion()
+		version, err = d.latestReleaseVersionCtx(r.Context())
 		if err != nil {
 			WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
 	}
-	m, err := d.loadReleaseManifest(version)
+	m, err := d.manifestFor(r.Context(), version)
 	if err != nil {
 		WriteError(w, http.StatusNotFound, err.Error())
 		return
@@ -387,11 +577,18 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Agents download over the panel's public URL with node-token auth.
-	base := strings.ReplaceAll(d.cfg.PublicURL, "wss://", "https://")
-	base = strings.ReplaceAll(base, "ws://", "http://")
-	base = strings.TrimRight(base, "/")
-	dlURL := fmt.Sprintf("%s/api/v1/agent/download/nex-agent?version=%s", base, version)
+	// In remote mode agents pull the binary straight from the website mirror
+	// (public, sha256 still verified agent-side). Otherwise they download via
+	// the panel's authenticated endpoint.
+	var dlURL string
+	if d.remoteMode() {
+		dlURL = fmt.Sprintf("%s/%s/nex-agent", d.releasesBase(), version)
+	} else {
+		base := strings.ReplaceAll(d.cfg.PublicURL, "wss://", "https://")
+		base = strings.ReplaceAll(base, "ws://", "http://")
+		base = strings.TrimRight(base, "/")
+		dlURL = fmt.Sprintf("%s/api/v1/agent/download/nex-agent?version=%s", base, version)
+	}
 
 	payload, _ := json.Marshal(map[string]any{
 		"params": map[string]string{
@@ -424,11 +621,11 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 // applyComponent installs a release artifact for a host component.
 // nex-api restarts are deferred ~2s so this HTTP response can flush first;
 // the detached helper survives via setsid and systemd completes the restart.
-func (d *deps) applyComponent(component, version string) (string, error) {
+func (d *deps) applyComponent(ctx context.Context, component, version string) (string, error) {
 	if component != "nex-api" && component != "nex-agent" && component != "panel" {
 		return "", fmt.Errorf("unknown component %q", component)
 	}
-	m, err := d.loadReleaseManifest(version)
+	m, err := d.manifestFor(ctx, version)
 	if err != nil {
 		return "", err
 	}
@@ -436,7 +633,7 @@ func (d *deps) applyComponent(component, version string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("release %s has no %s artifact", version, component)
 	}
-	src, err := d.artifactPath(version, f)
+	src, err := d.artifactFor(ctx, version, f)
 	if err != nil {
 		return "", err
 	}
