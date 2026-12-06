@@ -421,7 +421,19 @@
     "portsInvalid": "Ports müssen gültige Zahlen sein (1-65535), kommagetrennt.",
     "dockerNetTitle": "Hinweis (Docker/Velocity)",
     "dockerNetBody": "Wenn ein Container (z. B. Velocity) einen anderen Docker-Container erreichen soll, funktioniert 127.0.0.1 nicht container-übergreifend. Nutze stattdessen die Docker-Gateway-IP des Hosts (oft 172.17.0.1) oder eine gemeinsame Docker-Network-Adresse.",
-    "dockerNetCmdLabel": "Gateway-IP herausfinden:"
+    "dockerNetCmdLabel": "Gateway-IP herausfinden:",
+    "automation": "Automatisierung",
+    "automationHint": "Geplante Neustarts, Benachrichtigungen und Plugin-Updates.",
+    "autoRestart": "Geplanter Neustart",
+    "restartInterval": "Neustart-Intervall",
+    "restartIntervalHint": "Wie oft der Server neu gestartet wird.",
+    "restartWarn": "Spieler warnen (Min)",
+    "restartWarnHint": "Chat-Warnung vor dem Neustart, 0 = keine.",
+    "webhookUrl": "Webhook-URL",
+    "webhookUrlHint": "Discord-kompatibler Webhook für Start/Stopp/Crash-Events. Leer = aus.",
+    "pluginsAutoUpdate": "Plugins auto-updaten",
+    "pluginsAutoUpdateHint": "Prüft Modrinth täglich und installiert kompatible Updates für über dieses Panel installierte Plugins.",
+    "intervalWeekly": "Wöchentlich"
   },
   "detail": {
     "tabOverview": "Übersicht",
@@ -659,6 +671,15 @@
     "nothingInstalled": "Nichts installiert",
     "nothingInstalledHint": "Keine .jar-Dateien in {{dirs}}/",
     "removeTitle": "{{name}} entfernen?",
-    "removeBody": "Die Datei wird aus {{dir}}/ auf dem Server gelöscht."
+    "removeBody": "Die Datei wird aus {{dir}}/ auf dem Server gelöscht.",
+    "checkUpdates": "Updates prüfen",
+    "checkingUpdates": "Prüfe…",
+    "updateAll": "Alle updaten ({{count}})",
+    "update": "Updaten",
+    "updating": "Updatet…",
+    "updatedToast": "{{count}} Plugin(s) aktualisiert",
+    "upToDate": "Alle Plugins sind aktuell",
+    "updateCheckFailed": "Update-Prüfung fehlgeschlagen",
+    "updateFailed": "Update fehlgeschlagen"
   }
 }

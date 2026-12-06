@@ -397,7 +397,19 @@
     "portsInvalid": "Porty muszą być prawidłowymi liczbami (1-65535), oddzielonymi przecinkami.",
     "dockerNetTitle": "Uwaga o sieci Docker",
     "dockerNetBody": "Jeśli jeden kontener (np. Velocity) ma połączyć się z innym kontenerem Docker, 127.0.0.1 nie działa między kontenerami. Użyj adresu IP bramy Docker hosta (często 172.17.0.1) lub adresu wspólnej sieci Docker.",
-    "dockerNetCmdLabel": "Jak sprawdzić IP bramy:"
+    "dockerNetCmdLabel": "Jak sprawdzić IP bramy:",
+    "automation": "Automatyzacja",
+    "automationHint": "Zaplanowane ponowne uruchomienie, powiadomienia i aktualizacje wtyczek.",
+    "autoRestart": "Zaplanowane ponowne uruchomienie",
+    "restartInterval": "Interwał ponownego uruchomienia",
+    "restartIntervalHint": "Jak często serwer uruchamia się ponownie.",
+    "restartWarn": "Ostrzegaj graczy (min)",
+    "restartWarnHint": "Ostrzeżenie czatu przed ponownym uruchomieniem, 0 = brak.",
+    "webhookUrl": "Adres URL webhooka",
+    "webhookUrlHint": "Webhook zgodny z Discordem do obsługi zdarzeń uruchamiania/zatrzymywania/awarii. Pusty = wyłączony.",
+    "pluginsAutoUpdate": "Wtyczki automatycznej aktualizacji",
+    "pluginsAutoUpdateHint": "Codziennie sprawdza Modrinth i instaluje kompatybilne aktualizacje dla wtyczek zainstalowanych za pośrednictwem tego panelu.",
+    "intervalWeekly": "Co tydzień"
   },
   "detail": {
     "tabOverview": "Przegląd",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Nic zainstalowanego",
     "nothingInstalledHint": "Brak plików .jar w {{dirs}}/",
     "removeTitle": "Usunąć {{name}}?",
-    "removeBody": "Plik jest usuwany z {{dir}}/ na serwerze."
+    "removeBody": "Plik jest usuwany z {{dir}}/ na serwerze.",
+    "checkUpdates": "Sprawdź aktualizacje",
+    "checkingUpdates": "Sprawdzam…",
+    "updateAll": "Zaktualizuj wszystko ({{count}})",
+    "update": "Aktualizacja",
+    "updating": "Aktualizuję…",
+    "updatedToast": "Zaktualizowano wtyczki {{count}}",
+    "upToDate": "Wszystkie wtyczki są aktualne",
+    "updateCheckFailed": "Sprawdzanie aktualizacji nie powiodło się",
+    "updateFailed": "Aktualizacja nie powiodła się"
   },
   "updates": {
     "title": "Aktualizacje",

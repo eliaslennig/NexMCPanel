@@ -397,7 +397,19 @@
     "portsInvalid": "Le porte devono essere numeri validi (1-65535), separate da virgole.",
     "dockerNetTitle": "Nota rete Docker",
     "dockerNetBody": "Se un container (es. Velocity) deve raggiungere un altro container Docker, 127.0.0.1 non funziona tra container. Usa l'IP gateway Docker dell'host (spesso 172.17.0.1) o un indirizzo di rete Docker condivisa.",
-    "dockerNetCmdLabel": "Trovare l'IP del gateway:"
+    "dockerNetCmdLabel": "Trovare l'IP del gateway:",
+    "automation": "Automazione",
+    "automationHint": "Riavvii programmati, notifiche e aggiornamenti dei plug-in.",
+    "autoRestart": "Riavvio programmato",
+    "restartInterval": "Intervallo di riavvio",
+    "restartIntervalHint": "La frequenza con cui il server si riavvia.",
+    "restartWarn": "Avvisa i giocatori (min)",
+    "restartWarnHint": "Avviso chat prima del riavvio, 0 = nessuno.",
+    "webhookUrl": "URL del webhook",
+    "webhookUrlHint": "Webhook compatibile con Discord per eventi di avvio/arresto/arresto anomalo. Vuoto = spento.",
+    "pluginsAutoUpdate": "Plugin di aggiornamento automatico",
+    "pluginsAutoUpdateHint": "Controlla Modrinth quotidianamente e installa gli aggiornamenti compatibili per i plugin installati tramite questo pannello.",
+    "intervalWeekly": "Settimanale"
   },
   "detail": {
     "tabOverview": "Panoramica",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Niente installato",
     "nothingInstalledHint": "Nessun file .jar in {{dirs}}/",
     "removeTitle": "Rimuovere {{name}}?",
-    "removeBody": "Il file viene eliminato da {{dir}}/ sul server."
+    "removeBody": "Il file viene eliminato da {{dir}}/ sul server.",
+    "checkUpdates": "Controlla gli aggiornamenti",
+    "checkingUpdates": "Controllo…",
+    "updateAll": "Aggiorna tutto ({{count}})",
+    "update": "Aggiorna",
+    "updating": "Aggiornamento…",
+    "updatedToast": "Plugin {{count}} aggiornati",
+    "upToDate": "Tutti i plugin sono aggiornati",
+    "updateCheckFailed": "Il controllo dell'aggiornamento non è riuscito",
+    "updateFailed": "Aggiornamento non riuscito"
   },
   "updates": {
     "title": "Aggiornamenti",

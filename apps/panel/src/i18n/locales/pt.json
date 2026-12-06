@@ -397,7 +397,19 @@
     "portsInvalid": "As portas devem ser números válidos (1-65535), separados por vírgulas.",
     "dockerNetTitle": "Nota de rede Docker",
     "dockerNetBody": "Se um contêiner (ex.: Velocity) precisar acessar outro contêiner Docker, 127.0.0.1 não funciona entre contêineres. Use o IP do gateway Docker do host (geralmente 172.17.0.1) ou um endereço de rede Docker compartilhada.",
-    "dockerNetCmdLabel": "Encontrar o IP do gateway:"
+    "dockerNetCmdLabel": "Encontrar o IP do gateway:",
+    "automation": "Automação",
+    "automationHint": "Reinicializações agendadas, notificações e atualizações de plugins.",
+    "autoRestart": "Reinicialização agendada",
+    "restartInterval": "Intervalo de reinicialização",
+    "restartIntervalHint": "Com que frequência o servidor é reiniciado.",
+    "restartWarn": "Avisar os jogadores (min)",
+    "restartWarnHint": "Aviso de bate-papo antes de reiniciar, 0 = nenhum.",
+    "webhookUrl": "URL do webhook",
+    "webhookUrlHint": "Webhook compatível com Discord para eventos de início/parada/travamento. Vazio = desligado.",
+    "pluginsAutoUpdate": "Plug-ins de atualização automática",
+    "pluginsAutoUpdateHint": "Verifica o Modrinth diariamente e instala atualizações compatíveis para plugins instalados através deste painel.",
+    "intervalWeekly": "Semanalmente"
   },
   "detail": {
     "tabOverview": "Visão geral",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Nada instalado",
     "nothingInstalledHint": "Nenhum arquivo .jar em {{dirs}}/",
     "removeTitle": "Remover {{name}}?",
-    "removeBody": "O arquivo é excluído de {{dir}}/ no servidor."
+    "removeBody": "O arquivo é excluído de {{dir}}/ no servidor.",
+    "checkUpdates": "Verifique as atualizações",
+    "checkingUpdates": "Verificando…",
+    "updateAll": "Atualizar tudo ({{count}})",
+    "update": "Atualizar",
+    "updating": "Atualizando…",
+    "updatedToast": "Plug-ins {{count}} atualizados",
+    "upToDate": "Todos os plug-ins estão atualizados",
+    "updateCheckFailed": "Falha na verificação de atualização",
+    "updateFailed": "Falha na atualização"
   },
   "updates": {
     "title": "Atualizações",

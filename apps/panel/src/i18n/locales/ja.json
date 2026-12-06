@@ -397,7 +397,19 @@
     "portsInvalid": "ポートは有効な数値（1-65535）をカンマ区切りで指定してください。",
     "dockerNetTitle": "Docker ネットワークの注意",
     "dockerNetBody": "あるコンテナ（例: Velocity）から別の Docker コンテナへ接続する場合、コンテナ間では 127.0.0.1 は使えません。ホストの Docker ゲートウェイ IP（多くの場合 172.17.0.1）か、共有 Docker ネットワークのアドレスを使用してください。",
-    "dockerNetCmdLabel": "ゲートウェイ IP を確認:"
+    "dockerNetCmdLabel": "ゲートウェイ IP を確認:",
+    "automation": "自動化",
+    "automationHint": "スケジュールされた再起動、通知、プラグインの更新。",
+    "autoRestart": "スケジュールされた再起動",
+    "restartInterval": "再起動間隔",
+    "restartIntervalHint": "サーバーが再起動する頻度。",
+    "restartWarn": "プレイヤーに警告する (分)",
+    "restartWarnHint": "再起動前のチャット警告、0 = なし。",
+    "webhookUrl": "Webhook URL",
+    "webhookUrlHint": "開始/停止/クラッシュ イベント用の Discord 互換 Webhook。空 = オフ。",
+    "pluginsAutoUpdate": "プラグインの自動更新",
+    "pluginsAutoUpdateHint": "Modrinth を毎日チェックし、このパネル経由でインストールされたプラグインと互換性のあるアップデートをインストールします。",
+    "intervalWeekly": "毎週"
   },
   "detail": {
     "tabOverview": "概要",
@@ -629,7 +641,16 @@
     "nothingInstalled": "インストール済みなし",
     "nothingInstalledHint": "{{dirs}}/に.jarファイルがありません",
     "removeTitle": "{{name}}を削除しますか？",
-    "removeBody": "サーバー上の{{dir}}/からファイルが削除されます。"
+    "removeBody": "サーバー上の{{dir}}/からファイルが削除されます。",
+    "checkUpdates": "アップデートを確認する",
+    "checkingUpdates": "確認中…",
+    "updateAll": "すべて更新 ({{count}})",
+    "update": "アップデート",
+    "updating": "更新中…",
+    "updatedToast": "{{count}} プラグインを更新しました",
+    "upToDate": "すべてのプラグインは最新です",
+    "updateCheckFailed": "更新チェックに失敗しました",
+    "updateFailed": "アップデートに失敗しました"
   },
   "updates": {
     "title": "アップデート",

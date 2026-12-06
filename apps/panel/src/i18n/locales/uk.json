@@ -397,7 +397,19 @@
     "portsInvalid": "Порти мають бути дійсними числами (1-65535), через кому.",
     "dockerNetTitle": "Примітка щодо мережі Docker",
     "dockerNetBody": "Якщо один контейнер (наприклад, Velocity) має з'єднатися з іншим контейнером Docker, 127.0.0.1 не працює між контейнерами. Використовуйте IP шлюзу Docker хоста (часто 172.17.0.1) або адресу спільної мережі Docker.",
-    "dockerNetCmdLabel": "Як дізнатися IP шлюзу:"
+    "dockerNetCmdLabel": "Як дізнатися IP шлюзу:",
+    "automation": "автоматизація",
+    "automationHint": "Заплановані перезапуски, сповіщення та оновлення плагінів.",
+    "autoRestart": "Запланований перезапуск",
+    "restartInterval": "Інтервал перезапуску",
+    "restartIntervalHint": "Як часто сервер перезавантажується.",
+    "restartWarn": "Попередити гравців (хв.)",
+    "restartWarnHint": "Попередження чату перед перезапуском, 0 = немає.",
+    "webhookUrl": "URL-адреса вебхука",
+    "webhookUrlHint": "Сумісний із Discord вебхук для подій запуску/зупинки/збою. Порожній = вимкнено.",
+    "pluginsAutoUpdate": "Плагіни автоматичного оновлення",
+    "pluginsAutoUpdateHint": "Щодня перевіряє Modrinth і встановлює сумісні оновлення для плагінів, встановлених через цю панель.",
+    "intervalWeekly": "Щотижня"
   },
   "detail": {
     "tabOverview": "Огляд",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Нічого не встановлено",
     "nothingInstalledHint": "Немає файлів .jar у {{dirs}}/",
     "removeTitle": "Видалити {{name}}?",
-    "removeBody": "Файл видаляється з {{dir}}/ на сервері."
+    "removeBody": "Файл видаляється з {{dir}}/ на сервері.",
+    "checkUpdates": "Перевірте оновлення",
+    "checkingUpdates": "Перевірка…",
+    "updateAll": "Оновити все ({{count}})",
+    "update": "оновлення",
+    "updating": "Оновлення…",
+    "updatedToast": "Оновлено {{count}} плагін(ів)",
+    "upToDate": "Усі плагіни оновлені",
+    "updateCheckFailed": "Не вдалося перевірити оновлення",
+    "updateFailed": "Помилка оновлення"
   },
   "updates": {
     "title": "Оновлення",

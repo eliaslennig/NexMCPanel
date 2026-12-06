@@ -29,10 +29,13 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 
 	// Wire agent job results into DB state.
 	nodes.JobResultHandler = d.applyJobResult
-	nodes.StatusHandler = nil // status applied inside hub already
+	d.installStatusHook() // webhooks + auto-restart re-arm on status changes
 
 	// Periodic self-update from the configured release source.
 	d.startAutoUpdater()
+
+	// Scheduled restarts + plugin auto-updates.
+	d.startServerOpsLoop()
 
 	// If the previous run drained game servers for an update and then
 	// restarted nex-api, bring them back up now that we're healthy again.
@@ -179,6 +182,8 @@ func NewRouter(pool *pgxpool.Pool, cfg *config.Config, sessions *auth.SessionSto
 			r.Get("/modrinth/search", d.handleModrinthSearch)
 			r.Get("/modrinth/versions", d.handleModrinthVersions)
 			r.Post("/servers/{id}/plugins/install", d.handleModrinthInstall)
+			r.Get("/servers/{id}/plugins/updates", d.handlePluginUpdates)
+			r.Post("/servers/{id}/plugins/update", d.handlePluginUpdate)
 
 			// Backups
 			r.Get("/servers/{id}/backups", d.handleListBackups)

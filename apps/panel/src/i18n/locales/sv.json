@@ -397,7 +397,19 @@
     "portsInvalid": "Portar måste vara giltiga nummer (1-65535), kommaseparerade.",
     "dockerNetTitle": "Docker-nätverksnotis",
     "dockerNetBody": "Om en container (t.ex. Velocity) behöver nå en annan Docker-container fungerar inte 127.0.0.1 mellan containrar. Använd istället hostens Docker-gateway-IP (ofta 172.17.0.1) eller en adress i ett delat Docker-nätverk.",
-    "dockerNetCmdLabel": "Hitta gateway-IP:"
+    "dockerNetCmdLabel": "Hitta gateway-IP:",
+    "automation": "Automation",
+    "automationHint": "Schemalagda omstarter, aviseringar och pluginuppdateringar.",
+    "autoRestart": "Schemalagd omstart",
+    "restartInterval": "Omstartintervall",
+    "restartIntervalHint": "Hur ofta servern startar om.",
+    "restartWarn": "Varna spelare (min)",
+    "restartWarnHint": "Chattvarning före omstart, 0 = ingen.",
+    "webhookUrl": "Webhook URL",
+    "webhookUrlHint": "Discord-kompatibel webhook för start/stopp/krasch-evenemang. Tom = av.",
+    "pluginsAutoUpdate": "Automatisk uppdatering av plugins",
+    "pluginsAutoUpdateHint": "Kontrollerar Modrinth dagligen och installerar kompatibla uppdateringar för plugins installerade via denna panel.",
+    "intervalWeekly": "Varje vecka"
   },
   "detail": {
     "tabOverview": "Översikt",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Inget installerat",
     "nothingInstalledHint": "Inga .jar-filer i {{dirs}}/",
     "removeTitle": "Ta bort {{name}}?",
-    "removeBody": "Filen raderas från {{dir}}/ på servern."
+    "removeBody": "Filen raderas från {{dir}}/ på servern.",
+    "checkUpdates": "Kontrollera uppdateringar",
+    "checkingUpdates": "Kontrollerar...",
+    "updateAll": "Uppdatera alla ({{count}})",
+    "update": "Uppdatering",
+    "updating": "Uppdaterar...",
+    "updatedToast": "Uppdaterade {{count}} plugin(s)",
+    "upToDate": "Alla plugins är uppdaterade",
+    "updateCheckFailed": "Uppdateringskontrollen misslyckades",
+    "updateFailed": "Uppdateringen misslyckades"
   },
   "updates": {
     "title": "Uppdateringar",

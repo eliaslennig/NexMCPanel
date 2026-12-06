@@ -21,6 +21,8 @@ interface Server {
   memory_mb: number; memory_min_mb?: number; cpu_percent: number; disk_mb: number; ports: number[];
   node_id?: string; description: string; env: Record<string, string>;
   network?: string; backup_interval_min?: number; backup_keep?: number; backup_world_only?: boolean;
+  auto_restart?: boolean; auto_restart_interval_min?: number; auto_restart_warn_min?: number;
+  webhook_url?: string; plugins_auto_update?: boolean;
   created_at: string; started_at?: string; stopped_at?: string;
 }
 interface Backup { id: string; name: string; status: string; size_bytes?: number; created_at: string; }
@@ -1744,6 +1746,11 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
   const [backupInterval, setBackupInterval] = useState(String(server.backup_interval_min ?? 0));
   const [backupKeep, setBackupKeep] = useState(String(server.backup_keep ?? 0));
   const [backupWorldOnly, setBackupWorldOnly] = useState(server.backup_world_only ?? false);
+  const [autoRestart, setAutoRestart] = useState(server.auto_restart ?? false);
+  const [restartInterval, setRestartInterval] = useState(String(server.auto_restart_interval_min ?? 1440));
+  const [restartWarn, setRestartWarn] = useState(String(server.auto_restart_warn_min ?? 5));
+  const [webhookUrl, setWebhookUrl] = useState(server.webhook_url ?? '');
+  const [pluginsAutoUpdate, setPluginsAutoUpdate] = useState(server.plugins_auto_update ?? false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -1769,6 +1776,9 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
         ports: parsedPorts,
         network: network.trim(), backup_interval_min: parseInt(backupInterval, 10) || 0,
         backup_keep: parseInt(backupKeep, 10) || 0, backup_world_only: backupWorldOnly,
+        auto_restart: autoRestart, auto_restart_interval_min: parseInt(restartInterval, 10) || 1440,
+        auto_restart_warn_min: parseInt(restartWarn, 10) || 0,
+        webhook_url: webhookUrl.trim(), plugins_auto_update: pluginsAutoUpdate,
       });
       setMsg({ ok: true, text: t('common.saved') });
       toast.success(t('settingsTab.savedToast'));
@@ -1852,6 +1862,42 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
               </label>
             </Field>
           </div>
+        </div>
+        <SaveRow busy={busy} msg={msg} />
+      </Card>
+
+      <Card className="p-5">
+        <h3 className="mb-1 text-sm font-semibold">{t('settingsTab.automation')}</h3>
+        <p className="mb-3 text-xs text-[var(--color-faint)]">{t('settingsTab.automationHint')}</p>
+        <div className="space-y-3">
+          <label className="flex cursor-pointer items-center gap-2">
+            <CheckBox checked={autoRestart} onChange={setAutoRestart} small />
+            <span className="text-[12px] text-[var(--color-muted)]">{t('settingsTab.autoRestart')}</span>
+          </label>
+          {autoRestart && (
+            <div className="grid grid-cols-2 gap-3 pl-6">
+              <Field label={t('settingsTab.restartInterval')} hint={t('settingsTab.restartIntervalHint')}>
+                <Select value={restartInterval} onChange={(e) => setRestartInterval(e.target.value)} className="w-full">
+                  <option value="60">{t('settingsTab.intervalHour')}</option>
+                  <option value="360">{t('settingsTab.interval6h')}</option>
+                  <option value="720">{t('settingsTab.interval12h')}</option>
+                  <option value="1440">{t('settingsTab.intervalDaily')}</option>
+                  <option value="10080">{t('settingsTab.intervalWeekly', { defaultValue: 'Weekly' })}</option>
+                </Select>
+              </Field>
+              <Field label={t('settingsTab.restartWarn')} hint={t('settingsTab.restartWarnHint')}>
+                <Input type="number" value={restartWarn} onChange={(e) => setRestartWarn(e.target.value)} min={0} max={120} />
+              </Field>
+            </div>
+          )}
+          <Field label={t('settingsTab.webhookUrl')} hint={t('settingsTab.webhookUrlHint')}>
+            <Input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://discord.com/api/webhooks/…" />
+          </Field>
+          <label className="flex cursor-pointer items-center gap-2">
+            <CheckBox checked={pluginsAutoUpdate} onChange={setPluginsAutoUpdate} small />
+            <span className="text-[12px] text-[var(--color-muted)]">{t('settingsTab.pluginsAutoUpdate')}</span>
+          </label>
+          <p className="text-[11px] text-[var(--color-faint)]">{t('settingsTab.pluginsAutoUpdateHint')}</p>
         </div>
         <SaveRow busy={busy} msg={msg} />
       </Card>

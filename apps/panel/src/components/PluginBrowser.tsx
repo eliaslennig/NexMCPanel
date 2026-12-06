@@ -18,6 +18,11 @@ interface Version {
   filename: string; size: number;
 }
 interface InstalledFile { name: string; is_dir: boolean; size: number; dir: string }
+interface PluginUpdate {
+  filename: string; dir: string; project_id: string;
+  current_version: string; latest_version_id: string;
+  latest_version_number: string; latest_filename: string;
+}
 
 const MOD_GAMES = new Set(['fabric', 'forge', 'neoforge', 'quilt']);
 const UNSUPPORTED = new Set(['java', 'bedrock']);
@@ -45,6 +50,9 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
   const [installing, setInstalling] = useState('');
   const [installed, setInstalled] = useState<InstalledFile[] | null>(null);
   const [delFile, setDelFile] = useState<InstalledFile | null>(null);
+  const [updates, setUpdates] = useState<PluginUpdate[] | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updating, setUpdating] = useState('');
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dirs = MOD_GAMES.has(server.game) ? ['mods'] : ['plugins', 'mods'];
@@ -88,13 +96,44 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
   const install = async (v: Version) => {
     setInstalling(v.id);
     try {
-      await api.post(`/api/v1/servers/${server.id}/plugins/install`, { version_id: v.id });
+      await api.post(`/api/v1/servers/${server.id}/plugins/install`, { version_id: v.id, project_id: selected?.project_id ?? '' });
       toast.success(t('plugins.installedToast', { file: v.filename }));
       loadInstalled();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t('plugins.installFailed'));
     } finally {
       setInstalling('');
+    }
+  };
+
+  const checkUpdates = async () => {
+    setCheckingUpdates(true);
+    try {
+      const r = await api.get<{ data: PluginUpdate[] }>(`/api/v1/servers/${server.id}/plugins/updates`);
+      setUpdates(r.data);
+      if (r.data.length === 0) toast.success(t('plugins.upToDate'));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('plugins.updateCheckFailed'));
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const applyUpdate = async (filename?: string) => {
+    setUpdating(filename ?? 'all');
+    try {
+      const body = filename ? { filename } : { all: true };
+      const r = await api.post<{ updated?: string[]; failed?: { filename: string; error: string }[] }>(
+        `/api/v1/servers/${server.id}/plugins/update`, body);
+      const n = r.updated?.length ?? 0;
+      if (n > 0) toast.success(t('plugins.updatedToast', { count: n }));
+      if (r.failed?.length) toast.error(r.failed.map((f) => `${f.filename}: ${f.error}`).join('; '));
+      setUpdates(null);
+      loadInstalled();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t('plugins.updateFailed'));
+    } finally {
+      setUpdating('');
     }
   };
 
@@ -238,26 +277,47 @@ export default function PluginBrowser({ server }: { server: ServerLite }) {
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-[var(--color-border-soft)] bg-[var(--color-panel2)]/40 px-4 py-2.5">
             <span className="text-[12.5px] font-medium">{t('plugins.installedTitle', { kind })}</span>
-            <button onClick={loadInstalled} className="text-[var(--color-faint)] hover:text-[var(--color-text)]" title={t('common.refresh')}>
-              <IconRefresh width={13} height={13} />
-            </button>
+            <div className="flex items-center gap-2">
+              {updates && updates.length > 0 && (
+                <Button variant="primary" className="btn-sm" disabled={!!updating} onClick={() => applyUpdate()}>
+                  {updating === 'all' ? t('plugins.updating') : t('plugins.updateAll', { count: updates.length })}
+                </Button>
+              )}
+              <Button variant="ghost" className="btn-sm" disabled={checkingUpdates} onClick={checkUpdates}>
+                {checkingUpdates ? t('plugins.checkingUpdates') : t('plugins.checkUpdates')}
+              </Button>
+              <button onClick={loadInstalled} className="text-[var(--color-faint)] hover:text-[var(--color-text)]" title={t('common.refresh')}>
+                <IconRefresh width={13} height={13} />
+              </button>
+            </div>
           </div>
           {!installed ? <Loading /> : installed.length === 0 ? (
             <Empty title={t('plugins.nothingInstalled')} hint={t('plugins.nothingInstalledHint', { dirs: dirs.join(' or ') })} />
           ) : (
             <div className="divide-y divide-[var(--color-border-soft)]">
-              {installed.map((f) => (
+              {installed.map((f) => {
+                const upd = updates?.find((u) => u.filename === f.name && u.dir === f.dir);
+                return (
                 <div key={`${f.dir}/${f.name}`} className="flex items-center gap-3 px-4 py-2">
                   <IconPackage width={14} height={14} className="shrink-0 text-[var(--color-faint)]" />
                   <div className="min-w-0 flex-1">
                     <div className="mono truncate text-[12px] text-[var(--color-text)]">{f.name}</div>
-                    <div className="text-[10.5px] text-[var(--color-faint)]">{f.dir}/ · {formatSize(f.size)}</div>
+                    <div className="text-[10.5px] text-[var(--color-faint)]">
+                      {f.dir}/ · {formatSize(f.size)}
+                      {upd && <span className="ml-1.5 text-[var(--color-accent)]">→ {upd.latest_version_number}</span>}
+                    </div>
                   </div>
+                  {upd && (
+                    <Button variant="ghost" className="btn-sm" disabled={!!updating} onClick={() => applyUpdate(f.name)}>
+                      {updating === f.name ? t('plugins.updating') : t('plugins.update')}
+                    </Button>
+                  )}
                   <Button variant="ghost" className="btn-sm text-[var(--color-danger)]" onClick={() => setDelFile(f)}>
                     <IconTrash width={12} height={12} />
                   </Button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>

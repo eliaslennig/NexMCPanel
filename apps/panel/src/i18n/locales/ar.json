@@ -397,7 +397,19 @@
     "portsInvalid": "يجب أن تكون المنافذ أرقامًا صالحة (1-65535) مفصولة بفواصل.",
     "dockerNetTitle": "ملاحظة شبكة Docker",
     "dockerNetBody": "إذا احتاجت حاوية (مثل Velocity) للوصول إلى حاوية Docker أخرى، فلن يعمل 127.0.0.1 بين الحاويات. استخدم عنوان IP لبوابة Docker الخاصة بالمضيف (غالبًا 172.17.0.1) أو عنوان شبكة Docker مشتركة.",
-    "dockerNetCmdLabel": "للعثور على IP البوابة:"
+    "dockerNetCmdLabel": "للعثور على IP البوابة:",
+    "automation": "الأتمتة",
+    "automationHint": "عمليات إعادة التشغيل المجدولة والإشعارات وتحديثات المكونات الإضافية.",
+    "autoRestart": "إعادة التشغيل المجدولة",
+    "restartInterval": "إعادة تشغيل الفاصل الزمني",
+    "restartIntervalHint": "كم مرة يتم إعادة تشغيل الخادم.",
+    "restartWarn": "تحذير اللاعبين (دقيقة)",
+    "restartWarnHint": "تحذير الدردشة قبل إعادة التشغيل، 0 = لا شيء.",
+    "webhookUrl": "عنوان URL للويب هوك",
+    "webhookUrlHint": "خطاف ويب متوافق مع Discord لأحداث البدء/الإيقاف/التعطل. فارغة = إيقاف.",
+    "pluginsAutoUpdate": "التحديث التلقائي للمكونات الإضافية",
+    "pluginsAutoUpdateHint": "يتحقق من Modrinth يوميًا ويقوم بتثبيت التحديثات المتوافقة للمكونات الإضافية المثبتة عبر هذه اللوحة.",
+    "intervalWeekly": "أسبوعيا"
   },
   "detail": {
     "tabOverview": "نظرة عامة",
@@ -629,7 +641,16 @@
     "nothingInstalled": "لا يوجد مثبت",
     "nothingInstalledHint": "لا توجد ملفات .jar في {{dirs}}/",
     "removeTitle": "إزالة {{name}}؟",
-    "removeBody": "يتم حذف الملف من {{dir}}/ على الخادم."
+    "removeBody": "يتم حذف الملف من {{dir}}/ على الخادم.",
+    "checkUpdates": "التحقق من التحديثات",
+    "checkingUpdates": "جارٍ التحقق…",
+    "updateAll": "تحديث الكل ({{count}})",
+    "update": "تحديث",
+    "updating": "جارٍ التحديث…",
+    "updatedToast": "تم تحديث البرنامج (المكون الإضافي) {{count}}",
+    "upToDate": "جميع المكونات الإضافية محدثة",
+    "updateCheckFailed": "فشل التحقق من التحديث",
+    "updateFailed": "فشل التحديث"
   },
   "updates": {
     "title": "التحديثات",

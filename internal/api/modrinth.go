@@ -210,6 +210,7 @@ func (d *deps) handleModrinthInstall(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		VersionID string `json:"version_id"`
+		ProjectID string `json:"project_id"`
 	}
 	if err := DecodeJSON(r, &req); err != nil || strings.TrimSpace(req.VersionID) == "" {
 		WriteError(w, http.StatusBadRequest, "version_id required")
@@ -221,31 +222,17 @@ func (d *deps) handleModrinthInstall(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch version metadata to get the file URL.
-	var v struct {
-		Files []struct {
-			Filename string `json:"filename"`
-			Primary  bool   `json:"primary"`
-			URL      string `json:"url"`
-		} `json:"files"`
-	}
+	var v modrinthVersion
 	if err := modrinthGet(r.Context(), "/version/"+url.PathEscape(req.VersionID), &v); err != nil {
 		WriteError(w, http.StatusBadGateway, "modrinth version lookup failed: "+err.Error())
 		return
 	}
-	var fileURL, filename string
-	for _, f := range v.Files {
-		if f.Primary {
-			fileURL, filename = f.URL, f.Filename
-			break
-		}
-		if fileURL == "" {
-			fileURL, filename = f.URL, f.Filename
-		}
-	}
-	if fileURL == "" {
+	f := primaryFile(&v)
+	if f == nil {
 		WriteError(w, http.StatusBadGateway, "modrinth version has no downloadable file")
 		return
 	}
+	fileURL, filename := f.URL, f.Filename
 	filename = sanitizeFilename(filename)
 	if filename == "" {
 		WriteError(w, http.StatusBadGateway, "invalid filename from modrinth")
@@ -300,6 +287,8 @@ func (d *deps) handleModrinthInstall(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, res.Error)
 		return
 	}
+	d.trackPluginInstall(s.ID, filename, prof.Dir,
+		strings.TrimSpace(req.ProjectID), req.VersionID, v.VersionNumber)
 	audit.Record(r.Context(), d.pool, r, auth.FromContext(r.Context()).UserID,
 		"plugin.install", "server", s.ID,
 		map[string]any{"file": relPath, "size": len(data)})

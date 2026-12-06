@@ -397,7 +397,19 @@
     "portsInvalid": "Les ports doivent être des nombres valides (1-65535), séparés par des virgules.",
     "dockerNetTitle": "Note réseau Docker",
     "dockerNetBody": "Si un conteneur (ex. Velocity) doit atteindre un autre conteneur Docker, 127.0.0.1 ne fonctionne pas entre conteneurs. Utilisez l'IP passerelle Docker de l'hôte (souvent 172.17.0.1) ou une adresse de réseau Docker partagé.",
-    "dockerNetCmdLabel": "Trouver l'IP de la passerelle :"
+    "dockerNetCmdLabel": "Trouver l'IP de la passerelle :",
+    "automation": "Automatisation",
+    "automationHint": "Redémarrages programmés, notifications et mises à jour du plugin.",
+    "autoRestart": "Redémarrage programmé",
+    "restartInterval": "Intervalle de redémarrage",
+    "restartIntervalHint": "À quelle fréquence le serveur redémarre.",
+    "restartWarn": "Avertir les joueurs (min)",
+    "restartWarnHint": "Avertissement de chat avant le redémarrage, 0 = aucun.",
+    "webhookUrl": "URL du webhook",
+    "webhookUrlHint": "Webhook compatible Discord pour les événements de démarrage/arrêt/plantage. Vide = éteint.",
+    "pluginsAutoUpdate": "Plugins de mise à jour automatique",
+    "pluginsAutoUpdateHint": "Vérifie quotidiennement Modrinth et installe les mises à jour compatibles pour les plugins installés via ce panneau.",
+    "intervalWeekly": "Hebdomadaire"
   },
   "detail": {
     "tabOverview": "Vue d'ensemble",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Rien d'installé",
     "nothingInstalledHint": "Aucun fichier .jar dans {{dirs}}/",
     "removeTitle": "Supprimer {{name}} ?",
-    "removeBody": "Le fichier est supprimé de {{dir}}/ sur le serveur."
+    "removeBody": "Le fichier est supprimé de {{dir}}/ sur le serveur.",
+    "checkUpdates": "Vérifier les mises à jour",
+    "checkingUpdates": "Vérification…",
+    "updateAll": "Tout mettre à jour ({{count}})",
+    "update": "Mise à jour",
+    "updating": "Mise à jour…",
+    "updatedToast": "Plugins {{count}} mis à jour",
+    "upToDate": "Tous les plugins sont à jour",
+    "updateCheckFailed": "La vérification de la mise à jour a échoué",
+    "updateFailed": "La mise à jour a échoué"
   },
   "updates": {
     "title": "Mises à jour",

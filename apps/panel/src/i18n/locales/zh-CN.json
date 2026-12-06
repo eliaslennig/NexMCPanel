@@ -397,7 +397,19 @@
     "portsInvalid": "端口必须是有效数字（1-65535），并用逗号分隔。",
     "dockerNetTitle": "Docker 网络提示",
     "dockerNetBody": "如果一个容器（例如 Velocity）需要连接另一个 Docker 容器，127.0.0.1 在容器之间不可用。请改用主机的 Docker 网关 IP（通常为 172.17.0.1）或共享 Docker 网络地址。",
-    "dockerNetCmdLabel": "查找网关 IP："
+    "dockerNetCmdLabel": "查找网关 IP：",
+    "automation": "自动化",
+    "automationHint": "计划重启、通知和插件更新。",
+    "autoRestart": "预定重启",
+    "restartInterval": "重启间隔",
+    "restartIntervalHint": "服务器重新启动的频率。",
+    "restartWarn": "警告玩家（分钟）",
+    "restartWarnHint": "重启前聊天警告，0 = 无。",
+    "webhookUrl": "网络钩子 URL",
+    "webhookUrlHint": "用于启动/停止/崩溃事件的 Discord 兼容 Webhook。空=关闭。",
+    "pluginsAutoUpdate": "自动更新插件",
+    "pluginsAutoUpdateHint": "每天检查 Modrinth 并安装通过此面板安装的插件的兼容更新。",
+    "intervalWeekly": "每周"
   },
   "detail": {
     "tabOverview": "概览",
@@ -629,7 +641,16 @@
     "nothingInstalled": "未安装任何内容",
     "nothingInstalledHint": "{{dirs}}/ 中没有 .jar 文件",
     "removeTitle": "移除 {{name}}？",
-    "removeBody": "文件将从服务器的 {{dir}}/ 中删除。"
+    "removeBody": "文件将从服务器的 {{dir}}/ 中删除。",
+    "checkUpdates": "检查更新",
+    "checkingUpdates": "正在检查...",
+    "updateAll": "更新全部 ({{count}})",
+    "update": "更新",
+    "updating": "正在更新…",
+    "updatedToast": "更新了 {{count}} 插件",
+    "upToDate": "所有插件都是最新的",
+    "updateCheckFailed": "更新检查失败",
+    "updateFailed": "更新失败"
   },
   "updates": {
     "title": "更新",

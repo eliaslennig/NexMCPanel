@@ -40,6 +40,11 @@ type serverView struct {
 	BackupIntervalMin int               `json:"backup_interval_min"`
 	BackupKeep        int               `json:"backup_keep"`
 	BackupWorldOnly   bool              `json:"backup_world_only"`
+	AutoRestart       bool              `json:"auto_restart"`
+	AutoRestartIntervalMin int          `json:"auto_restart_interval_min"`
+	AutoRestartWarnMin      int         `json:"auto_restart_warn_min"`
+	WebhookURL        string            `json:"webhook_url"`
+	PluginsAutoUpdate bool              `json:"plugins_auto_update"`
 	CreatedAt         time.Time         `json:"created_at"`
 	UpdatedAt         time.Time         `json:"updated_at"`
 	StartedAt         *time.Time        `json:"started_at,omitempty"`
@@ -49,6 +54,7 @@ type serverView struct {
 const serverColumns = `id, COALESCE(node_id::text,''), owner_id, name, description,
 	game, version, status, memory_mb, memory_min_mb, cpu_percent, disk_mb, ports, env,
 	COALESCE(template_id::text,''), network, backup_interval_min, backup_keep, backup_world_only,
+	auto_restart, auto_restart_interval_min, auto_restart_warn_min, webhook_url, plugins_auto_update,
 	created_at, updated_at, started_at, stopped_at`
 
 func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
@@ -58,6 +64,7 @@ func scanServer(row interface{ Scan(...any) error }) (*serverView, error) {
 	err := row.Scan(&s.ID, &s.NodeID, &s.OwnerID, &s.Name, &s.Description,
 		&s.Game, &s.Version, &s.Status, &s.MemoryMB, &s.MemoryMinMB, &s.CPUPercent, &s.DiskMB,
 		&ports, &envJSON, &s.TemplateID, &s.Network, &s.BackupIntervalMin, &s.BackupKeep, &s.BackupWorldOnly,
+		&s.AutoRestart, &s.AutoRestartIntervalMin, &s.AutoRestartWarnMin, &s.WebhookURL, &s.PluginsAutoUpdate,
 		&s.CreatedAt, &s.UpdatedAt, &s.StartedAt, &s.StoppedAt)
 	if err != nil {
 		return nil, err
@@ -418,6 +425,11 @@ type updateServerRequest struct {
 	BackupIntervalMin *int               `json:"backup_interval_min"`
 	BackupKeep        *int               `json:"backup_keep"`
 	BackupWorldOnly   *bool              `json:"backup_world_only"`
+	AutoRestart       *bool              `json:"auto_restart"`
+	AutoRestartIntervalMin *int          `json:"auto_restart_interval_min"`
+	AutoRestartWarnMin      *int         `json:"auto_restart_warn_min"`
+	WebhookURL        *string            `json:"webhook_url"`
+	PluginsAutoUpdate *bool              `json:"plugins_auto_update"`
 	Env               *map[string]string `json:"env"`
 }
 
@@ -491,6 +503,48 @@ func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.BackupWorldOnly != nil {
 		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET backup_world_only=$2, updated_at=now() WHERE id=$1`, s.ID, *req.BackupWorldOnly)
+	}
+	if req.AutoRestart != nil {
+		if *req.AutoRestart {
+			// Arm the schedule from now so the first restart happens one
+			// full interval later, not immediately.
+			_, _ = d.pool.Exec(r.Context(),
+				`UPDATE servers SET auto_restart=true, last_auto_restart_at=now(), updated_at=now() WHERE id=$1`, s.ID)
+		} else {
+			_, _ = d.pool.Exec(r.Context(),
+				`UPDATE servers SET auto_restart=false, updated_at=now() WHERE id=$1`, s.ID)
+		}
+	}
+	if req.AutoRestartIntervalMin != nil {
+		v := *req.AutoRestartIntervalMin
+		if v < 60 || v > 43200 {
+			WriteError(w, http.StatusBadRequest, "auto_restart_interval_min must be 60-43200")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET auto_restart_interval_min=$2, updated_at=now() WHERE id=$1`, s.ID, v)
+	}
+	if req.AutoRestartWarnMin != nil {
+		v := *req.AutoRestartWarnMin
+		if v < 0 || v > 120 {
+			WriteError(w, http.StatusBadRequest, "auto_restart_warn_min must be 0-120")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET auto_restart_warn_min=$2, updated_at=now() WHERE id=$1`, s.ID, v)
+	}
+	if req.WebhookURL != nil {
+		u := strings.TrimSpace(*req.WebhookURL)
+		if len(u) > 2048 {
+			WriteError(w, http.StatusBadRequest, "webhook_url too long")
+			return
+		}
+		if u != "" && !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+			WriteError(w, http.StatusBadRequest, "webhook_url must start with http(s)://")
+			return
+		}
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET webhook_url=$2, updated_at=now() WHERE id=$1`, s.ID, u)
+	}
+	if req.PluginsAutoUpdate != nil {
+		_, _ = d.pool.Exec(r.Context(), `UPDATE servers SET plugins_auto_update=$2, updated_at=now() WHERE id=$1`, s.ID, *req.PluginsAutoUpdate)
 	}
 	if req.MemoryMinMB != nil {
 		min := *req.MemoryMinMB

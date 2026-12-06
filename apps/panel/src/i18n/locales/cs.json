@@ -397,7 +397,19 @@
     "portsInvalid": "Porty musí být platná čísla (1-65535), oddělená čárkou.",
     "dockerNetTitle": "Poznámka k síti Docker",
     "dockerNetBody": "Pokud se má jeden kontejner (např. Velocity) připojit k jinému Docker kontejneru, 127.0.0.1 mezi kontejnery nefunguje. Použijte IP brány Docker hostitele (často 172.17.0.1) nebo adresu sdílené Docker sítě.",
-    "dockerNetCmdLabel": "Zjistit IP brány:"
+    "dockerNetCmdLabel": "Zjistit IP brány:",
+    "automation": "automatizace",
+    "automationHint": "Plánované restarty, upozornění a aktualizace pluginů.",
+    "autoRestart": "Plánovaný restart",
+    "restartInterval": "Interval restartu",
+    "restartIntervalHint": "Jak často se server restartuje.",
+    "restartWarn": "Upozornit hráče (min)",
+    "restartWarnHint": "Upozornění na chat před restartem, 0 = žádné.",
+    "webhookUrl": "Adresa URL webhooku",
+    "webhookUrlHint": "Webhook kompatibilní s Discord pro události start/stop/crash. Prázdný = vypnutý.",
+    "pluginsAutoUpdate": "Automatická aktualizace pluginů",
+    "pluginsAutoUpdateHint": "Denně kontroluje Modrinth a instaluje kompatibilní aktualizace pro pluginy nainstalované přes tento panel.",
+    "intervalWeekly": "Týdenní"
   },
   "detail": {
     "tabOverview": "Přehled",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Nic nainstalováno",
     "nothingInstalledHint": "Žádné .jar soubory v {{dirs}}/",
     "removeTitle": "Odebrat {{name}}?",
-    "removeBody": "Soubor se smaže z {{dir}}/ na serveru."
+    "removeBody": "Soubor se smaže z {{dir}}/ na serveru.",
+    "checkUpdates": "Zkontrolujte aktualizace",
+    "checkingUpdates": "Kontrola…",
+    "updateAll": "Aktualizovat vše ({{count}})",
+    "update": "Aktualizovat",
+    "updating": "Aktualizace…",
+    "updatedToast": "Aktualizované pluginy {{count}}",
+    "upToDate": "Všechny pluginy jsou aktuální",
+    "updateCheckFailed": "Kontrola aktualizace se nezdařila",
+    "updateFailed": "Aktualizace se nezdařila"
   },
   "updates": {
     "title": "Aktualizace",

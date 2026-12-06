@@ -421,7 +421,19 @@
     "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
     "dockerNetTitle": "Docker networking note",
     "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:"
+    "dockerNetCmdLabel": "Find the gateway IP:",
+    "automation": "Automation",
+    "automationHint": "Scheduled restarts, notifications and plugin updates.",
+    "autoRestart": "Scheduled restart",
+    "restartInterval": "Restart interval",
+    "restartIntervalHint": "How often the server restarts.",
+    "restartWarn": "Warn players (min)",
+    "restartWarnHint": "Chat warning before restart, 0 = none.",
+    "webhookUrl": "Webhook URL",
+    "webhookUrlHint": "Discord-compatible webhook for start/stop/crash events. Empty = off.",
+    "pluginsAutoUpdate": "Auto-update plugins",
+    "pluginsAutoUpdateHint": "Checks Modrinth daily and installs compatible updates for plugins installed via this panel.",
+    "intervalWeekly": "Weekly"
   },
   "detail": {
     "tabOverview": "Overview",
@@ -659,6 +671,15 @@
     "nothingInstalled": "Nothing installed",
     "nothingInstalledHint": "No .jar files in {{dirs}}/",
     "removeTitle": "Remove {{name}}?",
-    "removeBody": "The file is deleted from {{dir}}/ on the server."
+    "removeBody": "The file is deleted from {{dir}}/ on the server.",
+    "checkUpdates": "Check updates",
+    "checkingUpdates": "Checking…",
+    "updateAll": "Update all ({{count}})",
+    "update": "Update",
+    "updating": "Updating…",
+    "updatedToast": "Updated {{count}} plugin(s)",
+    "upToDate": "All plugins are up to date",
+    "updateCheckFailed": "Update check failed",
+    "updateFailed": "Update failed"
   }
 }

@@ -397,7 +397,19 @@
     "portsInvalid": "Poorten moeten geldige nummers zijn (1-65535), komma-gescheiden.",
     "dockerNetTitle": "Docker-netwerk opmerking",
     "dockerNetBody": "Als een container (bijv. Velocity) een andere Docker-container moet bereiken, werkt 127.0.0.1 niet tussen containers. Gebruik het Docker-gateway-IP van de host (vaak 172.17.0.1) of een gedeeld Docker-netwerkadres.",
-    "dockerNetCmdLabel": "Gateway-IP vinden:"
+    "dockerNetCmdLabel": "Gateway-IP vinden:",
+    "automation": "Automatisering",
+    "automationHint": "Geplande herstarts, meldingen en plug-in-updates.",
+    "autoRestart": "Geplande herstart",
+    "restartInterval": "Herstartinterval",
+    "restartIntervalHint": "Hoe vaak de server opnieuw opstart.",
+    "restartWarn": "Waarschuw spelers (min)",
+    "restartWarnHint": "Chatwaarschuwing vóór herstart, 0 = geen.",
+    "webhookUrl": "Webhook-URL",
+    "webhookUrlHint": "Discord-compatibele webhook voor start/stop/crash-evenementen. Leeg = uit.",
+    "pluginsAutoUpdate": "Plug-ins voor automatische updates",
+    "pluginsAutoUpdateHint": "Controleert Modrinth dagelijks en installeert compatibele updates voor plug-ins die via dit paneel zijn geïnstalleerd.",
+    "intervalWeekly": "Wekelijks"
   },
   "detail": {
     "tabOverview": "Overzicht",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Niets geïnstalleerd",
     "nothingInstalledHint": "Geen .jar-bestanden in {{dirs}}/",
     "removeTitle": "{{name}} verwijderen?",
-    "removeBody": "Het bestand wordt verwijderd uit {{dir}}/ op de server."
+    "removeBody": "Het bestand wordt verwijderd uit {{dir}}/ op de server.",
+    "checkUpdates": "Controleer updates",
+    "checkingUpdates": "Controleren…",
+    "updateAll": "Alles bijwerken ({{count}})",
+    "update": "Bijwerken",
+    "updating": "Updaten…",
+    "updatedToast": "Bijgewerkte {{count}}-plug-in(s)",
+    "upToDate": "Alle plug-ins zijn up-to-date",
+    "updateCheckFailed": "Updatecontrole mislukt",
+    "updateFailed": "Update mislukt"
   },
   "updates": {
     "title": "Updates",

@@ -397,7 +397,19 @@
     "portsInvalid": "Portlar geçerli sayılar olmalıdır (1-65535), virgülle ayrılmış.",
     "dockerNetTitle": "Docker ağ notu",
     "dockerNetBody": "Bir kapsayıcı (örn. Velocity) başka bir Docker kapsayıcısına ulaşması gerektiğinde, 127.0.0.1 kapsayıcılar arasında çalışmaz. Bunun yerine hostun Docker ağ geçidi IP'sini (genellikle 172.17.0.1) veya paylaşılan bir Docker ağ adresini kullanın.",
-    "dockerNetCmdLabel": "Ağ geçidi IP'sini bul:"
+    "dockerNetCmdLabel": "Ağ geçidi IP'sini bul:",
+    "automation": "Otomasyon",
+    "automationHint": "Planlanmış yeniden başlatmalar, bildirimler ve eklenti güncellemeleri.",
+    "autoRestart": "Planlanmış yeniden başlatma",
+    "restartInterval": "Yeniden başlatma aralığı",
+    "restartIntervalHint": "Sunucunun ne sıklıkla yeniden başlatılacağı.",
+    "restartWarn": "Oyuncuları uyar (dk)",
+    "restartWarnHint": "Yeniden başlatmadan önce sohbet uyarısı, 0 = yok.",
+    "webhookUrl": "Web kancası URL'si",
+    "webhookUrlHint": "Başlatma/durdurma/çökme olayları için Discord uyumlu webhook. Boş = kapalı.",
+    "pluginsAutoUpdate": "Eklentileri otomatik güncelleme",
+    "pluginsAutoUpdateHint": "Modrinth'i günlük olarak kontrol eder ve bu panel aracılığıyla yüklenen eklentiler için uyumlu güncellemeleri yükler.",
+    "intervalWeekly": "Haftalık"
   },
   "detail": {
     "tabOverview": "Genel bakış",
@@ -629,7 +641,16 @@
     "nothingInstalled": "Kurulu bir şey yok",
     "nothingInstalledHint": "{{dirs}}/ içinde .jar dosyası yok",
     "removeTitle": "{{name}} kaldırılsın mı?",
-    "removeBody": "Dosya sunucudaki {{dir}}/'den silinir."
+    "removeBody": "Dosya sunucudaki {{dir}}/'den silinir.",
+    "checkUpdates": "Güncellemeleri kontrol edin",
+    "checkingUpdates": "Kontrol ediliyor…",
+    "updateAll": "Tümünü güncelle ({{count}})",
+    "update": "Güncelleme",
+    "updating": "Güncelleniyor…",
+    "updatedToast": "{{count}} eklentisi/eklentileri güncellendi",
+    "upToDate": "Tüm eklentiler güncel",
+    "updateCheckFailed": "Güncelleme kontrolü başarısız oldu",
+    "updateFailed": "Güncelleme başarısız oldu"
   },
   "updates": {
     "title": "Güncellemeler",
