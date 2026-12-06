@@ -34,8 +34,9 @@ function useUpdateWatcher(enabled: boolean) {
     events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
 
     const idle = () =>
-      Date.now() - lastInteraction > 20_000 &&
-      !document.querySelector('.modal-backdrop, [class*="fixed inset-0"]');
+      document.hidden ||
+      (Date.now() - lastInteraction > 20_000 &&
+      !document.querySelector('.modal-backdrop, [class*="fixed inset-0"]'));
 
     const check = async () => {
       if (pending) {
@@ -87,6 +88,12 @@ function usePeriodicReload(enabled: boolean, pathname: string) {
     events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
     const t = setInterval(() => {
       if (Date.now() - lastReload < RELOAD_INTERVAL_MS) return;
+      // Tab not visible → nobody sees the reload, do it immediately.
+      if (document.hidden) {
+        lastReload = Date.now();
+        location.reload();
+        return;
+      }
       if (Date.now() - lastInteraction < RELOAD_IDLE_MS) return;
       if (document.querySelector('.modal-backdrop, [class*="fixed inset-0"]')) return;
       lastReload = Date.now();
