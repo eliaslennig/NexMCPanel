@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, wsUrl } from '../api/client';
 import {
@@ -45,9 +45,12 @@ const TABS = [
 export default function ServerDetail() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
+  const splat = useParams()['*'] as string | undefined;
+  const navigate = useNavigate();
   const [server, setServer] = useState<Server | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('overview');
+  // /servers/:id/files/<path> deep-links straight into the file browser.
+  const [tab, setTab] = useState(splat !== undefined ? 'files' : 'overview');
   const [actionBusy, setActionBusy] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [jobProgress, setJobProgress] = useState<number | null>(null);
@@ -173,7 +176,17 @@ export default function ServerDetail() {
       {tab === 'players' && <PlayersTab server={server} />}
       {tab === 'plugins' && <PluginBrowser server={server} />}
       {tab === 'properties' && <PropertiesTab server={server} />}
-      {tab === 'files' && <FilesTab server={server} />}
+      {tab === 'files' && (
+        <FilesTab
+          key={splat ?? 'root'}
+          server={server}
+          initialPath={splat || '.'}
+          onNavigate={(p) => {
+            const enc = p === '.' ? '' : '/' + p.split('/').map(encodeURIComponent).join('/');
+            navigate(`/servers/${id}/files${enc}`, { replace: true });
+          }}
+        />
+      )}
       {tab === 'backups' && <BackupsTab server={server} />}
       {tab === 'settings' && <SettingsTab server={server} onSaved={load} />}
 
@@ -1099,9 +1112,13 @@ function PropertiesTab({ server }: { server: Server }) {
 
 // ---- Files -----------------------------------------------------------------
 
-function FilesTab({ server }: { server: Server }) {
+function FilesTab({ server, initialPath = '.', onNavigate }: {
+  server: Server;
+  initialPath?: string;
+  onNavigate?: (path: string) => void;
+}) {
   const { t } = useTranslation();
-  const [path, setPath] = useState('.');
+  const [path, setPath] = useState(initialPath);
   const [entries, setEntries] = useState<FSEntry[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1148,12 +1165,12 @@ function FilesTab({ server }: { server: Server }) {
     setLoading(true);
     setError('');
     api.get<{ data: { entries: FSEntry[] } }>(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}`)
-      .then((r) => { setEntries(r.data.entries); setPath(p); setSelected(new Set()); setSearchQ(''); setSearchResults(null); })
+      .then((r) => { setEntries(r.data.entries); setPath(p); setSelected(new Set()); setSearchQ(''); setSearchResults(null); onNavigate?.(p); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [server.id]);
 
-  useEffect(() => { loadDir('.'); }, [loadDir]);
+  useEffect(() => { loadDir(initialPath); }, [loadDir, initialPath]);
 
   const joinPath = (p: string, name: string) => (p === '.' ? name : `${p}/${name}`);
   const parentOf = (p: string) => {
