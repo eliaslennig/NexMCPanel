@@ -26,11 +26,14 @@ if [ ! -d apps/panel/node_modules ]; then
   (cd apps/panel && npm ci --no-audit --no-fund)
 fi
 (cd apps/panel && npm run build)
+rm -rf "$OUT/panel"
 cp -r apps/panel/dist "$OUT/panel"
 cp deploy/install.sh "$OUT/install.sh"
+cp deploy/publish.sh "$OUT/publish.sh"
+chmod +x "$OUT/publish.sh"
 
 # --- Archives -----------------------------------------------------------------
-tar -czf "$OUT/nex-$VERSION.tar.gz" -C "$OUT" bin panel install.sh
+tar -czf "$OUT/nex-$VERSION.tar.gz" -C "$OUT" bin panel install.sh publish.sh
 
 cat <<EOF
 
