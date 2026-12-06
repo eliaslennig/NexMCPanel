@@ -1896,6 +1896,7 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           <p className="text-[11px] text-[var(--color-faint)]">{t('settingsTab.pluginsAutoUpdateHint')}</p>
         </div>
       </Card>
+      <div className="lg:col-span-2"><SaveRow busy={busy} msg={msg} /></div>
     </form>
   );
 }
