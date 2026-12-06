@@ -42,6 +42,9 @@ function useAutoReload(enabled: boolean, pathname: string) {
     events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
     const t = setInterval(() => {
       const now = Date.now();
+      // Never reload while a modal/overlay is open — it would destroy
+      // in-progress input inside the dialog.
+      if (document.querySelector('.modal-backdrop, [class*="fixed inset-0"]')) return;
       if (now - lastReload >= interval && now - lastInteraction > RELOAD_IDLE_MS) {
         lastReload = now;
         location.reload();
