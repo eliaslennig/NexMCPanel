@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api/client';
 import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
@@ -17,29 +17,42 @@ import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import Users from './pages/Users';
 
-// Hard-reloads the whole page every 3 seconds, but pauses while the user is
+// Hard-reloads the whole page on an interval, but pauses while the user is
 // interacting (typing/clicking) and for 20s afterwards so in-progress form
-// edits aren't wiped mid-keystroke.
-function useAutoReload(enabled: boolean) {
+// edits aren't wiped mid-keystroke. Interval is per-area: form-heavy pages
+// (settings, file manager) get a slow cadence, live views get a fast one.
+const RELOAD_IDLE_MS = 20_000;
+function reloadIntervalFor(pathname: string): number {
+  if (pathname.includes('/settings') || pathname.includes('/files')) return 60_000;
+  return 3_000;
+}
+function useAutoReload(enabled: boolean, pathname: string) {
+  const interval = reloadIntervalFor(pathname);
   useEffect(() => {
     if (!enabled) return;
     let lastInteraction = Date.now();
+    let lastReload = 0;
     const mark = () => { lastInteraction = Date.now(); };
     const events = ['mousedown', 'keydown', 'input', 'touchstart', 'wheel'] as const;
     events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
     const t = setInterval(() => {
-      if (Date.now() - lastInteraction > 20_000) location.reload();
+      const now = Date.now();
+      if (now - lastReload >= interval && now - lastInteraction > RELOAD_IDLE_MS) {
+        lastReload = now;
+        location.reload();
+      }
     }, 3_000);
     return () => {
       clearInterval(t);
       events.forEach((ev) => window.removeEventListener(ev, mark, { capture: true }));
     };
-  }, [enabled]);
+  }, [enabled, interval]);
 }
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
-  useAutoReload(!!me);
+  const { pathname } = useLocation();
+  useAutoReload(!!me, pathname);
   if (loading) {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
   }
