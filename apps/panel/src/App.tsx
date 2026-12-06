@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { api } from './api/client';
 import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
@@ -66,9 +66,44 @@ function useUpdateWatcher(enabled: boolean) {
   }, [enabled]);
 }
 
+// Periodic full reload every ~3.5min on read-only pages, deferred while the
+// user is interacting (20s idle) or a modal is open. Form/input pages are
+// excluded entirely so nothing typed is ever lost.
+const RELOAD_INTERVAL_MS = 210_000;
+const RELOAD_IDLE_MS = 20_000;
+function reloadAllowed(pathname: string): boolean {
+  if (/^\/(settings|templates|users|nodes)(\/|$)/.test(pathname)) return false;
+  if (/\/servers\/[^/]+\/(console|players|plugins|settings|files|properties)(\/|$)/.test(pathname)) return false;
+  return true;
+}
+function usePeriodicReload(enabled: boolean, pathname: string) {
+  const allowed = reloadAllowed(pathname);
+  useEffect(() => {
+    if (!enabled || !allowed) return;
+    let lastInteraction = Date.now();
+    let lastReload = Date.now();
+    const mark = () => { lastInteraction = Date.now(); };
+    const events = ['mousedown', 'keydown', 'input', 'touchstart'] as const;
+    events.forEach((ev) => window.addEventListener(ev, mark, { passive: true, capture: true }));
+    const t = setInterval(() => {
+      if (Date.now() - lastReload < RELOAD_INTERVAL_MS) return;
+      if (Date.now() - lastInteraction < RELOAD_IDLE_MS) return;
+      if (document.querySelector('.modal-backdrop, [class*="fixed inset-0"]')) return;
+      lastReload = Date.now();
+      location.reload();
+    }, 5_000);
+    return () => {
+      clearInterval(t);
+      events.forEach((ev) => window.removeEventListener(ev, mark, { capture: true }));
+    };
+  }, [enabled, allowed]);
+}
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
+  const { pathname } = useLocation();
   useUpdateWatcher(!!me);
+  usePeriodicReload(!!me, pathname);
   useEffect(() => { if (me) startRefreshLoop(); }, [me]);
   if (loading) {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
