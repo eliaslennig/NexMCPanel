@@ -56,7 +56,7 @@ func Load() *Config {
 		ReleasesURL:      envOr("NEX_RELEASES_URL", "https://nexmcpanel.xyz/releases"),
 		PanelDir:         envOr("NEX_PANEL_DIR", "/opt/nex/panel"),
 		AutoUpdate:       envOr("NEX_AUTO_UPDATE", "1") != "0",
-		AutoUpdateInterval: envDuration("NEX_AUTO_UPDATE_INTERVAL", 2*time.Minute),
+		AutoUpdateInterval: envDuration("NEX_AUTO_UPDATE_INTERVAL", time.Minute),
 	}
 }
 

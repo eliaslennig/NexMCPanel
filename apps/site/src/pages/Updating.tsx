@@ -10,7 +10,7 @@ export default function Updating() {
         <h2>Auto-update (default)</h2>
         <p><code>nex-api</code> runs a background updater that checks{' '}
           <code>{RELEASES_URL}/latest</code> shortly after boot and then every{' '}
-          <code>NEX_AUTO_UPDATE_INTERVAL</code> (default <code>2m</code>). When a newer
+          <code>NEX_AUTO_UPDATE_INTERVAL</code> (default <code>1m</code>). When a newer
           release exists it downloads the artifacts, verifies SHA-256, gracefully
           stops running game servers, keeps a <code>.bak</code> backup and applies
           them in order: node agent, panel UI, then the API last (the panel reloads

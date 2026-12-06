@@ -233,7 +233,7 @@ upsert_env /etc/nex/api.env NEX_REGISTRATION_OPEN 1
 upsert_env /etc/nex/api.env NEX_AGENT_DATA_DIR /var/lib/nex
 # Auto-updater: check the release mirror every 2 minutes.
 upsert_env /etc/nex/api.env NEX_AUTO_UPDATE 1
-upsert_env /etc/nex/api.env NEX_AUTO_UPDATE_INTERVAL 2m
+upsert_env /etc/nex/api.env NEX_AUTO_UPDATE_INTERVAL 1m
 chmod 600 /etc/nex/api.env
 chown nex:nex /etc/nex/api.env /var/lib/nex
 

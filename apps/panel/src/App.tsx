@@ -17,8 +17,43 @@ import Settings from './pages/Settings';
 import Updates from './pages/Updates';
 import Users from './pages/Users';
 
+// Polls the API version and the served bundle hash; reloads the page when
+// either changes so panel/API updates reach open sessions without a manual
+// refresh. Baselines are captured on first successful check.
+function useAutoReload(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    let lastVersion = '';
+    let lastAsset = '';
+    const checkVersion = async () => {
+      try {
+        const r = await api.get<{ data: { version: string } }>('/api/v1/system/version');
+        const v = r.data.version ?? '';
+        if (lastVersion && v && v !== lastVersion) location.reload();
+        if (v) lastVersion = v;
+      } catch { /* API restarting mid-update */ }
+    };
+    const checkAsset = async () => {
+      try {
+        const res = await fetch(`/?ts=${Date.now()}`, { cache: 'no-store' });
+        const html = await res.text();
+        const m = html.match(/assets\/index-[\w-]+\.js/);
+        const a = m ? m[0] : '';
+        if (lastAsset && a && a !== lastAsset) location.reload();
+        if (a) lastAsset = a;
+      } catch { /* offline */ }
+    };
+    void checkVersion();
+    void checkAsset();
+    const t1 = setInterval(checkVersion, 20_000);
+    const t2 = setInterval(checkAsset, 60_000);
+    return () => { clearInterval(t1); clearInterval(t2); };
+  }, [enabled]);
+}
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { me, loading } = useAuth();
+  useAutoReload(!!me);
   if (loading) {
     return <div className="flex h-full items-center justify-center text-[var(--color-muted)]">Loading…</div>;
   }

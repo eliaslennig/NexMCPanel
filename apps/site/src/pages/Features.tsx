@@ -118,7 +118,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     body: 'A background updater checks for new releases every two minutes, verifies SHA-256, keeps rollback backups and applies them automatically. Running game servers are gracefully stopped first and started again after — console and commands keep working.',
     items: ['Zero-touch updates: agent, panel and API in one pass', 'Graceful server drain before restarts, auto-restart after', 'Rollback backups on every component; manual override on the Updates page'],
     v: { lines: [
-      { dot: 'var(--ok)', text: 'auto-update · checking every 2m' },
+      { dot: 'var(--ok)', text: 'auto-update · checking every 1m' },
       { dot: 'var(--accent)', text: 'v0.2.17 → downloading artifacts…' },
       { dot: 'var(--warn)', text: 'stopping 2 game servers gracefully' },
       { dot: 'var(--ok)', text: 'applied · backups kept · servers restarting' },
