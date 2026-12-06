@@ -1,4 +1,4 @@
-// Copy-to-clipboard buttons + mobile nav
+// Copy-to-clipboard buttons, mobile nav, scroll reveal
 function initCopy() {
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -33,4 +33,25 @@ function initNav() {
     a.addEventListener('click', () => links.classList.remove('open')));
 }
 
-document.addEventListener('DOMContentLoaded', () => { initCopy(); initNav(); });
+function initReveal() {
+  const els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    els.forEach((el) => el.classList.add('visible'));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+  els.forEach((el) => io.observe(el));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initCopy();
+  initNav();
+  initReveal();
+});

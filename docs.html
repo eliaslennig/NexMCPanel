@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Docs — NexMCPanel</title>
+<title>Docs | NexMCPanel</title>
 <meta name="description" content="NexMCPanel documentation: installation, configuration, nodes, backups and troubleshooting." />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,7 +17,7 @@
   <div class="wrap nav-inner">
     <a class="brand" href="index.html">
       <img src="assets/nex-logo.png" alt="NexMCPanel logo" />
-      NexMCPanel
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
     </a>
     <button class="burger" aria-label="Menu">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -29,7 +32,15 @@
   </div>
 </nav>
 
-<section style="padding-top:64px">
+<section class="docs-hero">
+  <div class="wrap">
+    <div class="kicker">Documentation</div>
+    <h1>Self-hosting guide</h1>
+    <p>Everything you need to run NexMCPanel, from a fresh VPS to a multi-node network.</p>
+  </div>
+</section>
+
+<section style="padding-top:20px">
   <div class="wrap docs-grid">
     <aside class="docs-nav">
       <a href="#requirements">Requirements</a>
@@ -46,16 +57,13 @@
     </aside>
 
     <div class="doc">
-      <h1 style="font-size:32px;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px">Documentation</h1>
-      <p style="color:var(--muted);font-size:16px">Everything you need to self-host NexMCPanel — from a fresh VPS to a multi-node network.</p>
-
       <h2 id="requirements">Requirements</h2>
       <ul>
-        <li><strong>OS:</strong> Debian 11+/12 or Ubuntu 22.04+ (the installer is Debian/Ubuntu only).</li>
-        <li><strong>Panel host:</strong> min. 1 vCPU / 1 GB RAM for the panel itself; 2 GB recommended.</li>
-        <li><strong>Game nodes:</strong> any machine with Docker — RAM depends on how many/which servers you run.</li>
-        <li><strong>Ports:</strong> <code>80</code>/<code>443</code> for the panel (Caddy handles both HTTP and auto-TLS).</li>
-        <li><strong>Outbound:</strong> nodes only need <em>outbound</em> HTTPS/WebSocket — no inbound ports, no port forwarding.</li>
+        <li><strong>OS:</strong> Debian 11+/12 or Ubuntu 22.04+ (the installer supports Debian/Ubuntu).</li>
+        <li><strong>Panel host:</strong> minimum 1 vCPU and 1 GB RAM for the panel itself; 2 GB recommended.</li>
+        <li><strong>Game nodes:</strong> any machine with Docker. RAM depends on how many servers you run.</li>
+        <li><strong>Ports:</strong> <code>80</code> and <code>443</code> for the panel (Caddy handles HTTP and auto-TLS).</li>
+        <li><strong>Outbound:</strong> nodes only need outbound HTTPS/WebSocket. No inbound ports or port forwarding.</li>
       </ul>
 
       <h2 id="install">Quick install</h2>
@@ -84,13 +92,13 @@ sudo bash install.sh</code></pre>
         <tr><td><code>--public-url URL</code></td><td><code>PUBLIC_URL</code></td><td><code>http://&lt;public-ip&gt;</code></td><td>Panel URL agents connect to. Use a domain for automatic HTTPS.</td></tr>
         <tr><td><code>--version TAG</code></td><td><code>NEX_VERSION</code></td><td><code>latest</code></td><td>Release tag to install</td></tr>
         <tr><td><code>--release-base URL</code></td><td><code>NEX_RELEASE_BASE</code></td><td>GitHub releases</td><td>Binary source (for mirrors/self-hosting)</td></tr>
-        <tr><td>—</td><td><code>SKIP_NODE=1</code></td><td>off</td><td>Don't enroll this machine as a game node</td></tr>
-        <tr><td>—</td><td><code>SKIP_CADDY=1</code></td><td>off</td><td>Don't install/configure the web server</td></tr>
-        <tr><td>—</td><td><code>SKIP_IMAGES=1</code></td><td>off</td><td>Don't pre-pull Docker game images</td></tr>
+        <tr><td><code>SKIP_NODE=1</code></td><td>SKIP_NODE</td><td>off</td><td>Don't enroll this machine as a game node</td></tr>
+        <tr><td><code>SKIP_CADDY=1</code></td><td>SKIP_CADDY</td><td>off</td><td>Don't install/configure the web server</td></tr>
+        <tr><td><code>SKIP_IMAGES=1</code></td><td>SKIP_IMAGES</td><td>off</td><td>Don't pre-pull Docker game images</td></tr>
       </table>
 
       <div class="note blue"><strong>Tip:</strong> for a domain, run with
-      <code>PUBLIC_URL=https://panel.example.com</code> — Caddy obtains a Let's Encrypt
+      <code>PUBLIC_URL=https://panel.example.com</code>. Caddy obtains a Let's Encrypt
       certificate automatically.</div>
 
       <h3>What the installer does</h3>
@@ -98,8 +106,8 @@ sudo bash install.sh</code></pre>
         <li>Installs <code>postgresql</code>, <code>docker.io</code>, <code>caddy</code>, <code>python3</code>.</li>
         <li>Creates the <code>nex</code> system user (member of the <code>docker</code> group).</li>
         <li>Downloads <code>nex-api</code>, <code>nex-cli</code>, <code>nex-agent</code> from the GitHub release (or uses binaries next to the script).</li>
-        <li>Creates database <code>nex</code> + role, writes <code>/etc/nex/api.env</code>.</li>
-        <li>Installs systemd units: <code>nex-api</code> (API + embedded job scheduler).</li>
+        <li>Creates database <code>nex</code> and role, writes <code>/etc/nex/api.env</code>.</li>
+        <li>Installs the systemd unit <code>nex-api</code> (API plus embedded job scheduler).</li>
         <li>Serves the panel via Caddy on port 80/443, proxying <code>/api</code> to <code>nex-api</code>.</li>
         <li>Creates the first admin account and enrolls the machine as a node (<code>nex-agent</code>).</li>
         <li>Pre-pulls game-server Docker images in the background.</li>
@@ -108,8 +116,8 @@ sudo bash install.sh</code></pre>
       <h2 id="first-steps">First steps</h2>
       <ol>
         <li>Open the panel URL shown at the end of the install. Log in with the admin credentials (or the random password printed once).</li>
-        <li>Go to <strong>Servers → New server</strong>, pick a template, choose a version and set RAM/CPU.</li>
-        <li>The agent installs and starts the server — watch progress in the job feed. First Paper install takes ~1–2 minutes.</li>
+        <li>Go to <strong>Servers &rarr; New server</strong>, pick a template, choose a version and set RAM/CPU.</li>
+        <li>The agent installs and starts the server. Watch progress in the job feed. First Paper install takes about 1-2 minutes.</li>
         <li>Open the server's <strong>Console</strong> tab to watch it boot, then connect with your Minecraft client.</li>
       </ol>
 
@@ -119,12 +127,12 @@ sudo bash install.sh</code></pre>
         <tr><th>Category</th><th>Types</th></tr>
         <tr><td>Minecraft Java</td><td>Vanilla, Paper, Purpur, Folia, Fabric, Forge, NeoForge, Spigot, Quilt</td></tr>
         <tr><td>Bedrock</td><td>Minecraft Bedrock (Geyser-compatible setups via plugins)</td></tr>
-        <tr><td>Proxies</td><td>Velocity, Waterfall, Travertine, BungeeCord — for networks/lobbies</td></tr>
+        <tr><td>Proxies</td><td>Velocity, Waterfall, Travertine, BungeeCord, for networks and lobbies</td></tr>
       </table>
-      <p>Every type accepts <code>latest</code> or a specific version like <code>1.21.4</code>. Installer-based types (Forge, NeoForge, Spigot, Quilt) run their installers in a throwaway Java container — Docker required, which the installer sets up.</p>
+      <p>Every type accepts <code>latest</code> or a specific version like <code>1.21.4</code>. Installer-based types (Forge, NeoForge, Spigot, Quilt) run their installers in a throwaway Java container. Docker is required, which the installer sets up.</p>
 
       <h2 id="nodes">Adding nodes</h2>
-      <p>Any machine with Docker can host game servers. In the panel: <strong>Nodes → New node</strong>. You'll get a one-time agent token and a ready-made Debian install script — run it on the target machine and the node appears online within seconds.</p>
+      <p>Any machine with Docker can host game servers. In the panel: <strong>Nodes &rarr; New node</strong>. You'll get a one-time agent token and a ready-made Debian install script. Run it on the target machine and the node appears online within seconds.</p>
       <p>Agents connect <em>outbound</em> via WebSocket (<code>/api/v1/agent/connect</code>), so nodes behind NAT or firewalls work without port forwarding. The panel tracks per-node RAM/CPU and blocks allocations that would overcommit a node.</p>
       <p>Manual agent run (advanced):</p>
       <pre><code>nex-agent --api wss://panel.example.com/api/v1/agent/connect \
@@ -132,23 +140,23 @@ sudo bash install.sh</code></pre>
 
       <h2 id="users">Users &amp; permissions</h2>
       <ul>
-        <li><strong>Admins</strong> manage everything: users, nodes, templates, all servers.</li>
-        <li><strong>Regular users</strong> only see servers explicitly shared with them (per-server roles: viewer / member / custom permissions).</li>
-        <li>Server creation is <strong>admin-only</strong> — users can operate the servers assigned to them (console, files, plugins, backups).</li>
+        <li><strong>Admins</strong> manage everything: users, nodes, templates and all servers.</li>
+        <li><strong>Regular users</strong> only see servers explicitly shared with them (per-server roles: viewer, member, custom permissions).</li>
+        <li>Server creation is <strong>admin-only</strong>. Users can operate the servers assigned to them (console, files, plugins, backups).</li>
       </ul>
-      <p>Invite people via <strong>Users → New user</strong>. There's no public registration — accounts are created by admins.</p>
+      <p>Invite people via <strong>Users &rarr; New user</strong>. There's no public registration; accounts are created by admins.</p>
 
       <h2 id="backups">Backups</h2>
       <p>Each server has a <strong>Backups</strong> tab: create a snapshot (<code>.tar.gz</code> with SHA-256 checksum), download it, or restore in place. Options:</p>
       <ul>
-        <li><strong>World-only mode</strong> — back up just the world folders, skip plugins/configs.</li>
-        <li><strong>Retention</strong> — keep the last N backups per server, auto-pruned.</li>
-        <li><strong>Scheduled backups</strong> — interval in minutes/hours/daily, configured in server Settings.</li>
+        <li><strong>World-only mode:</strong> back up just the world folders, skip plugins and configs.</li>
+        <li><strong>Retention:</strong> keep the last N backups per server, auto-pruned.</li>
+        <li><strong>Scheduled backups:</strong> interval in minutes, hours or daily, configured in server Settings.</li>
       </ul>
       <div class="note"><strong>Note:</strong> backups live on the node's disk (<code>/var/lib/nex</code>). For disaster recovery, download snapshots off-box periodically.</div>
 
       <h2 id="updating">Updating</h2>
-      <p>Re-run the installer — it upgrades binaries in place, keeps your database, config and servers:</p>
+      <p>Re-run the installer. It upgrades binaries in place and keeps your database, config and servers:</p>
       <pre><code>curl -fsSL https://raw.githubusercontent.com/eliaslennig/NexMCPanel/main/deploy/install.sh | sudo bash</code></pre>
       <p>Or update a single component:</p>
       <pre><code>systemctl stop nex-api
@@ -159,8 +167,8 @@ systemctl start nex-api</code></pre>
       <p>Database migrations run automatically on <code>nex-api</code> start. Panel updates: replace <code>/opt/nex/panel</code> with the new <code>panel/</code> directory from the release tarball.</p>
 
       <h2 id="manual">Manual installation</h2>
-      <p>Prefer full control? The complete manual guide — building from source, custom systemd units, nginx reverse proxy, separate scheduler — is in the repo:</p>
-      <p><a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/debian.md" target="_blank" rel="noopener">docs/debian.md on GitHub →</a></p>
+      <p>Prefer full control? The complete manual guide covers building from source, custom systemd units, nginx reverse proxy and a separate scheduler:</p>
+      <p><a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/debian.md" target="_blank" rel="noopener">docs/debian.md on GitHub &rarr;</a></p>
       <p>Other docs: <a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/architecture.md" target="_blank" rel="noopener">architecture</a>, <a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/agent-install.md" target="_blank" rel="noopener">agent install</a>, <a href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/development.md" target="_blank" rel="noopener">development</a>.</p>
 
       <h2 id="troubleshooting">Troubleshooting</h2>
@@ -176,19 +184,19 @@ journalctl -u caddy -f       # web server / TLS</code></pre>
       </ul>
       <h3>Server won't start</h3>
       <ul>
-        <li>Check the server Console tab — installer errors (Forge/NeoForge) show there.</li>
+        <li>Check the server Console tab. Installer errors (Forge/NeoForge) show there.</li>
         <li>Verify Docker is running: <code>systemctl status docker</code>.</li>
-        <li>RAM overcommit is blocked — lower another server's allocation or raise node RAM.</li>
+        <li>RAM overcommit is blocked. Lower another server's allocation or raise node RAM.</li>
       </ul>
       <h3>Panel unreachable</h3>
       <ul>
-        <li><code>curl http://127.0.0.1:8080/api/v1/setup</code> on the host — API alive?</li>
+        <li><code>curl http://127.0.0.1:8080/api/v1/setup</code> on the host. Is the API alive?</li>
         <li>Caddy status: <code>systemctl status caddy</code>; config at <code>/etc/caddy/Caddyfile</code>.</li>
         <li>Port 80/443 must be open inbound for the panel host.</li>
       </ul>
 
       <h2 id="dev">Development</h2>
-      <p>Contributions welcome. Stack: Go (API, agent, scheduler, CLI) + React/TypeScript/Vite/Tailwind (panel) + PostgreSQL.</p>
+      <p>Contributions welcome. Stack: Go (API, agent, scheduler, CLI) plus React/TypeScript/Vite/Tailwind (panel) and PostgreSQL.</p>
       <pre><code># API on :8080 (applies migrations automatically)
 export NEX_DATABASE_URL=postgres://user:pass@localhost:5432/nex?sslmode=disable
 go run ./cmd/nex-api
@@ -207,9 +215,9 @@ go test ./...</code></pre>
   <div class="wrap foot-inner">
     <a class="brand" href="index.html">
       <img src="assets/nex-logo.png" alt="" style="width:20px;height:20px;border-radius:5px" />
-      NexMCPanel
+      <span>Nex<span class="brand-accent">MC</span>Panel</span>
     </a>
-    <span>Open source · Built with Go &amp; React</span>
+    <span class="foot-copy">Open source &middot; Built with Go &amp; React</span>
     <div class="foot-links">
       <a href="index.html">Home</a>
       <a href="https://github.com/eliaslennig/NexMCPanel" target="_blank" rel="noopener">GitHub</a>
