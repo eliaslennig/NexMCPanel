@@ -5,35 +5,54 @@ import { RELEASES_URL } from '../config';
 export default function Updating() {
   return (
     <>
-      <PageHero kicker="Docs" title="Updating" sub="Keep the panel current without losing data." />
+      <PageHero kicker="Docs" title="Updating" sub="NexMCPanel updates itself. Releases live on this website." />
       <DocsLayout>
-        <h2>In-panel updates (recommended)</h2>
-        <p>NexMCPanel ships its own release system. Releases are published into{' '}
-          <code>/opt/nex/releases</code> on the panel host with{' '}
-          <code>deploy/publish.sh</code>, and the panel picks them up automatically:</p>
-        <ol>
-          <li>Open <strong>Settings → Updates</strong> (admin only).</li>
-          <li>Click <strong>Update</strong> next to each component: API, node agent and panel UI.</li>
-          <li>The API and agent restart themselves; the panel applies instantly.</li>
-          <li>Every update keeps a <code>.bak</code> backup — use <strong>Rollback</strong> if something breaks.</li>
-        </ol>
-        <p>Node agents on other machines update from the <strong>Nodes</strong> page via the{' '}
-          <strong>Update agent</strong> button; the agent downloads, verifies (SHA-256) and swaps
-          its own binary, then restarts via systemd.</p>
+        <h2>Auto-update (default)</h2>
+        <p><code>nex-api</code> runs a background updater that checks{' '}
+          <code>{RELEASES_URL}/latest</code> shortly after boot and then every{' '}
+          <code>NEX_AUTO_UPDATE_INTERVAL</code> (default <code>30m</code>). When a newer
+          release exists it downloads the artifacts, verifies SHA-256, keeps a{' '}
+          <code>.bak</code> backup and applies them in order: node agent, panel UI,
+          then the API last (the panel reloads once during the API restart).</p>
+        <p>Configuration in <code>/etc/nex/api.env</code>:</p>
+        <pre><code>{`NEX_AUTO_UPDATE=0                  # disable auto-updates
+NEX_AUTO_UPDATE_INTERVAL=15m       # check interval
+NEX_RELEASES_URL=${RELEASES_URL}   # release mirror ('local' = /opt/nex/releases only)`}</code></pre>
+
+        <h2>Manual updates</h2>
+        <p>The <strong>Updates</strong> page (admin only, sidebar → System) shows the
+          installed vs. latest version per component. <strong>Update all</strong>{' '}
+          applies everything in one click; single components can be updated or rolled
+          back individually. Node agents on other machines update from the{' '}
+          <strong>Nodes</strong> page via <strong>Update agent</strong>; the agent
+          downloads the binary from this website, verifies SHA-256 and swaps itself.</p>
+
+        <h2>How updates are applied</h2>
+        <p>File swaps and service restarts run through a root-owned helper,
+          <code>/usr/local/sbin/nex-apply</code>, invoked via passwordless sudo, so
+          updates work regardless of directory ownership. The systemd unit allows
+          exactly two sudo commands: the helper and <code>systemctl restart</code>{' '}
+          for <code>nex-api</code>/<code>nex-agent</code>. Every update keeps a{' '}
+          <code>.bak</code> backup — use <strong>Rollback</strong> on the Updates page
+          if something breaks.</p>
 
         <h2>Publishing a release</h2>
-        <p>Build the bundle, copy it to the panel host and publish:</p>
+        <p>Build the bundle and publish it to the website's release mirror — no VPS
+          access needed for the artifacts themselves:</p>
         <pre><code>{`bash deploy/release.sh vX.Y.Z
-scp release/nex-vX.Y.Z.tar.gz root@&lt;panel&gt;:/tmp/
-# on the panel host:
-cd /tmp && tar xzf nex-vX.Y.Z.tar.gz && ./publish.sh vX.Y.Z .`}</code></pre>
-        <p><code>publish.sh</code> stages binaries + panel archive into{' '}
-          <code>/opt/nex/releases/&lt;version&gt;/</code>, writes the SHA-256 manifest and
-          flips the <code>latest</code> pointer atomically.</p>
+bash deploy/site-release.sh vX.Y.Z release/
+git add apps/site/public/releases && git commit && git push`}</code></pre>
+        <p>Vercel deploys <code>apps/site/public/releases</code> automatically; the
+          auto-updater picks the release up on its next check. Optionally mirror the
+          release into the panel host's local repo for offline fallback:</p>
+        <pre><code>{`cd /tmp && curl -fsSL -o nex-vX.Y.Z.tar.gz \\
+  ${RELEASES_URL}/vX.Y.Z/nex-vX.Y.Z.tar.gz \\
+  && tar xzf nex-vX.Y.Z.tar.gz && ./publish.sh vX.Y.Z .`}</code></pre>
 
-        <h2>Manual update (without the panel)</h2>
-        <p>Re-run the installer against the self-hosted release base. It upgrades binaries
-          in place and keeps your database, config and running servers:</p>
+        <h2>Manual install / reinstall</h2>
+        <p>Re-run the installer against the self-hosted release base. It upgrades
+          binaries in place, installs the update helper and sudoers rules, and keeps
+          your database, config and running servers:</p>
         <pre><code>{`curl -fsSL ${RELEASES_URL}/install.sh | sudo bash -s -- \\
   --release-base ${RELEASES_URL}`}</code></pre>
         <p>Pin a version with <code>NEX_VERSION=vX.Y.Z</code> or <code>--version</code>.</p>
@@ -49,8 +68,9 @@ cd /tmp && tar xzf nex-vX.Y.Z.tar.gz && ./publish.sh vX.Y.Z .`}</code></pre>
           <li>Game servers themselves are not restarted by panel updates.</li>
         </ul>
 
-        <div className="note blue"><strong>Releases:</strong> binaries and install bundles are
-          self-hosted at <code>{RELEASES_URL}</code> — no GitHub account needed.</div>
+        <div className="note blue"><strong>Releases:</strong> binaries, manifests and the
+          install bundle are self-hosted at <code>{RELEASES_URL}</code> — no GitHub
+          account needed.</div>
       </DocsLayout>
     </>
   );

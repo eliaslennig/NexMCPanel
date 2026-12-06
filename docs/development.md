@@ -61,14 +61,41 @@ the dev workflow below.
 
 ## Self-hosted releases
 
-Releases are distributed from the panel host (`/opt/nex/releases`) and mirrored
-on the website under `/releases` (static files in `apps/site/public/releases`).
+Releases are published to the website mirror (`apps/site/public/releases`,
+served at `https://nexmcpanel.xyz/releases`) and optionally mirrored into the
+panel host's local repo (`/opt/nex/releases`) as offline fallback.
 
 - `deploy/release.sh <version>` builds linux binaries + panel dist + tarball.
-- `deploy/publish.sh <version> <srcdir>` (on the panel host) stages artifacts,
-  writes the SHA-256 manifest and flips `latest`.
-- The panel's **Settings → Updates** tab applies `nex-api`, `nex-agent` and the
-  panel UI in place with `.bak` rollback; **Nodes → Update agent** pushes
-  self-updates to remote agents via the `agent.update` job.
+- `deploy/site-release.sh <version> release/` populates
+  `apps/site/public/releases/<version>/` (binaries, `panel.tar.gz`,
+  `manifest.json` with SHA-256, bundle) and flips `latest`; commit + push and
+  Vercel deploys it.
+- `deploy/publish.sh <version> <srcdir>` (on the panel host) stages the same
+  artifacts into `/opt/nex/releases` for the local fallback.
+
+### Auto-updater
+
+`nex-api` runs a background loop (first check ~90s after boot, then every
+`NEX_AUTO_UPDATE_INTERVAL`, default `30m`) that compares the running version
+against the release source (`NEX_RELEASES_URL`, default the website mirror;
+`local` disables remote mode, `NEX_AUTO_UPDATE=0` disables entirely). When a
+newer release exists it downloads + verifies artifacts and applies
+`nex-agent` → `panel` → `nex-api` automatically with `.bak` rollback backups.
+
+Manual control lives on the admin-only **Updates** page (`/updates`):
+per-component update/rollback plus an **Update all** button. **Nodes →
+Update agent** pushes self-updates to remote agents via the `agent.update`
+job (agents download the public binary straight from the website and verify
+SHA-256 themselves).
+
+### Privileged apply helper
+
+File swaps and restarts run through `/usr/local/sbin/nex-apply` (root-owned,
+installed by `install.sh`), invoked via passwordless sudo so updates work
+regardless of directory ownership. sudo is scoped to exactly that helper and
+`systemctl restart nex-api.service|nex-agent.service`; the systemd unit
+deliberately omits `NoNewPrivileges` for this reason.
+
 - `install.sh` supports `--release-base <url>`; the website serves
-  `<base>/install.sh`, `<base>/latest` and `<base>/<version>/nex-<version>.tar.gz`.
+  `<base>/install.sh`, `<base>/nex-apply.sh`, `<base>/latest` and
+  `<base>/<version>/…` artifacts.
