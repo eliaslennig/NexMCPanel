@@ -504,7 +504,10 @@
     "serverOfflineHint": "Die Konsole ist nur verfügbar, solange der Server läuft oder startet. Starte den Server für Live-Ausgabe.",
     "uploadFolder": "Ordner hochladen",
     "uploadFolderHint": "Einen ganzen Ordner (z. B. eine Welt) mit Verzeichnisstruktur hochladen",
-    "uploadFolderFailed": "{{count}} Datei(en) konnten nicht hochgeladen werden"
+    "uploadFolderFailed": "{{count}} Datei(en) konnten nicht hochgeladen werden",
+    "selectedCount": "{{count}} ausgewählt",
+    "selectAll": "Alle auswählen",
+    "multiDeleteFailed": "{{count}} Element(e) konnten nicht gelöscht werden"
   },
   "props": {
     "loading": "Lade server.properties…",

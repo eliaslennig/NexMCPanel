@@ -1089,6 +1089,8 @@ function FilesTab({ server }: { server: Server }) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [delFile, setDelFile] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [multiDeleting, setMultiDeleting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
 
@@ -1101,7 +1103,7 @@ function FilesTab({ server }: { server: Server }) {
     setLoading(true);
     setError('');
     api.get<{ data: { entries: FSEntry[] } }>(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(p)}`)
-      .then((r) => { setEntries(r.data.entries); setPath(p); })
+      .then((r) => { setEntries(r.data.entries); setPath(p); setSelected(new Set()); })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [server.id]);
@@ -1152,6 +1154,30 @@ function FilesTab({ server }: { server: Server }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common.deleteFailed'));
     }
+  };
+
+  const toggleSelect = (name: string) => {
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(name)) n.delete(name); else n.add(name);
+      return n;
+    });
+  };
+
+  const doMultiDelete = async () => {
+    const targets = [...selected];
+    if (!targets.length) return;
+    setMultiDeleting(true);
+    setError('');
+    let failed = 0;
+    for (const rel of targets) {
+      try {
+        await api.del(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, rel))}`);
+      } catch { failed++; }
+    }
+    setMultiDeleting(false);
+    loadDir(path);
+    if (failed > 0) setError(t('detail.multiDeleteFailed', { count: failed }));
   };
 
   const createFolder = async () => {
@@ -1205,7 +1231,9 @@ function FilesTab({ server }: { server: Server }) {
     const worker = async () => {
       while (queue.length) {
         const f = queue.shift()!;
-        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath?.split('/').slice(1).join('/') || f.name;
+        // webkitRelativePath already includes the picked folder as its first
+        // segment — keep it whole so "world/" itself is recreated.
+        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
         try {
           const b64 = await fileToB64(f);
           await api.put(`/api/v1/servers/${server.id}/files?path=${encodeURIComponent(joinPath(path, rel))}`, { content: b64 });
@@ -1265,6 +1293,25 @@ function FilesTab({ server }: { server: Server }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          {entries.length > 0 && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[var(--color-muted)]" title={t('detail.selectAll')}>
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 accent-[var(--color-accent)]"
+                checked={selected.size === entries.length && entries.length > 0}
+                onChange={(e) => setSelected(e.target.checked ? new Set(entries.map((x) => x.name)) : new Set())}
+              />
+              {t('detail.selectAll')}
+            </label>
+          )}
+          {selected.size > 0 && (
+            <>
+              <span className="text-xs text-[var(--color-muted)]">{t('detail.selectedCount', { count: selected.size })}</span>
+              <Button variant="danger" className="btn-sm" onClick={doMultiDelete} disabled={multiDeleting}>
+                <IconTrash width={13} height={13} /> {multiDeleting ? t('common.deleting') : t('common.delete')}
+              </Button>
+            </>
+          )}
           <Input placeholder={t('detail.newFolderPlaceholder')} value={newFolder} onChange={(e) => setNewFolder(e.target.value)}
             className="w-36" onKeyDown={(e) => e.key === 'Enter' && createFolder()} />
           <Button className="btn-sm" onClick={createFolder}><IconPlus width={13} height={13} /> {t('detail.newFolder')}</Button>
@@ -1290,7 +1337,11 @@ function FilesTab({ server }: { server: Server }) {
         <table className="w-full text-sm">
           <tbody>
             {[...entries].sort((a, b) => Number(b.is_dir) - Number(a.is_dir) || a.name.localeCompare(b.name)).map((e) => (
-              <tr key={e.name} className="border-b border-[var(--color-border-soft)]/60 transition-colors hover:bg-[var(--color-panel2)]/50">
+              <tr key={e.name} className={`border-b border-[var(--color-border-soft)]/60 transition-colors hover:bg-[var(--color-panel2)]/50 ${selected.has(e.name) ? 'bg-[var(--color-accent)]/5' : ''}`}>
+                <td className="td w-8">
+                  <input type="checkbox" checked={selected.has(e.name)} onChange={() => toggleSelect(e.name)}
+                    className="h-3.5 w-3.5 accent-[var(--color-accent)]" />
+                </td>
                 <td className="td w-full">
                   {e.is_dir ? (
                     <button className="flex items-center gap-2.5 text-[var(--color-accent-bright)] hover:underline"

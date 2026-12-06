@@ -505,7 +505,10 @@
     "serverOfflineHint": "The console is only available while the server is running or starting. Start the server to see live output.",
     "uploadFolder": "Upload folder",
     "uploadFolderHint": "Upload a whole folder (e.g. a world) with its directory structure",
-    "uploadFolderFailed": "{{count}} file(s) failed to upload"
+    "uploadFolderFailed": "{{count}} file(s) failed to upload",
+    "selectedCount": "{{count}} selected",
+    "selectAll": "Select all",
+    "multiDeleteFailed": "{{count}} item(s) could not be deleted"
   },
   "props": {
     "loading": "Loading server.properties…",
