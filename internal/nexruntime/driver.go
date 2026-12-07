@@ -155,9 +155,8 @@ func (d *DriverImpl) Create(ctx context.Context, spec *runtime.Spec) (*runtime.H
 	if err := os.MkdirAll(bundle, 0o755); err != nil {
 		return nil, err
 	}
-	// root.path in config.json is relative to the bundle dir; our merged
-	// dir lives one level up, so point at ../merged.
-	ociSpec.Root.Path = "../merged"
+	// Absolute root.path — runc may reject "../" escapes from the bundle.
+	ociSpec.Root.Path = merged
 	b, err := json.MarshalIndent(ociSpec, "", "  ")
 	if err != nil {
 		return nil, err
