@@ -12,3 +12,8 @@ tsconfig.tsbuildinfo
 
 # release build output
 release/
+
+# go build artifacts
+nex-agent
+nex-shim
+nex-panel
