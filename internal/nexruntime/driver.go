@@ -135,9 +135,13 @@ func (d *DriverImpl) Create(ctx context.Context, spec *runtime.Spec) (*runtime.H
 		return nil, fmt.Errorf("image %s: %w", spec.Image, err)
 	}
 
-	// Rootfs overlay.
-	merged, err := d.prepareRootfs(cdir, img.Rootfs)
-	if err != nil {
+	bundle := filepath.Join(cdir, "bundle")
+	if err := os.MkdirAll(bundle, 0o755); err != nil {
+		return nil, err
+	}
+
+	// Rootfs overlay at bundle/rootfs — standard OCI layout.
+	if _, err := d.prepareRootfs(cdir, bundle, img.Rootfs); err != nil {
 		return nil, err
 	}
 
@@ -147,16 +151,11 @@ func (d *DriverImpl) Create(ctx context.Context, spec *runtime.Spec) (*runtime.H
 		return nil, err
 	}
 
-	ociSpec, err := d.buildSpec(spec, img, merged, spec.HostDir, resolv, hosts, hostname)
+	ociSpec, err := d.buildSpec(spec, img, spec.HostDir, resolv, hosts, hostname)
 	if err != nil {
 		return nil, err
 	}
-	bundle := filepath.Join(cdir, "bundle")
-	if err := os.MkdirAll(bundle, 0o755); err != nil {
-		return nil, err
-	}
-	// Absolute root.path — runc may reject "../" escapes from the bundle.
-	ociSpec.Root.Path = merged
+	// Standard relative root.path inside the bundle.
 	b, err := json.MarshalIndent(ociSpec, "", "  ")
 	if err != nil {
 		return nil, err
@@ -300,7 +299,7 @@ func (d *DriverImpl) Remove(ctx context.Context, name string) error {
 		d.waitExited(ctx, name, 10*time.Second)
 	}
 	_, _ = d.runcCmd(ctx, "delete", "-f", name)
-	d.teardownRootfs(cdir)
+	d.teardownRootfs(cdir, filepath.Join(cdir, "bundle"))
 	d.mu.Lock()
 	if f, ok := d.stdinW[name]; ok {
 		f.Close()

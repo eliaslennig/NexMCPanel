@@ -17,11 +17,11 @@ func (d *DriverImpl) bundleDir(name string) string {
 
 // prepareRootfs mounts the overlay filesystem for a container:
 // lowerdir = extracted image rootfs, upper/work = per-container dirs,
-// merged = the mountpoint runc will pivot into.
-func (d *DriverImpl) prepareRootfs(cdir, imageRootfs string) (string, error) {
+// merged = bundle/rootfs — the standard OCI layout runc expects.
+func (d *DriverImpl) prepareRootfs(cdir, bundleDir, imageRootfs string) (string, error) {
 	upper := filepath.Join(cdir, "upper")
 	work := filepath.Join(cdir, "work")
-	merged := filepath.Join(cdir, "merged")
+	merged := filepath.Join(bundleDir, "rootfs")
 	for _, p := range []string{upper, work, merged} {
 		if err := os.MkdirAll(p, 0o755); err != nil {
 			return "", err
@@ -38,8 +38,8 @@ func (d *DriverImpl) prepareRootfs(cdir, imageRootfs string) (string, error) {
 	return merged, nil
 }
 
-func (d *DriverImpl) teardownRootfs(cdir string) {
-	merged := filepath.Join(cdir, "merged")
+func (d *DriverImpl) teardownRootfs(cdir, bundleDir string) {
+	merged := filepath.Join(bundleDir, "rootfs")
 	if mounted(merged) {
 		_ = unixUnmount(merged)
 	}
@@ -173,7 +173,7 @@ type ociPids struct {
 }
 
 // buildSpec converts a runtime.Spec + pulled image into an OCI config.json.
-func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, merged, hostDir, resolv, hosts, hostname string) (*ociSpec, error) {
+func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resolv, hosts, hostname string) (*ociSpec, error) {
 	// Args: image entrypoint + (spec.Command as sh -c, else image Cmd).
 	args := append([]string{}, img.Entrypoint...)
 	if spec.Command != "" {
@@ -301,7 +301,7 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, merged, hostDi
 				{Type: "RLIMIT_NOFILE", Hard: 1048576, Soft: 65536},
 			},
 		},
-		Root:     ociRoot{Path: "merged", Readonly: false},
+		Root:     ociRoot{Path: "rootfs", Readonly: false},
 		Hostname: spec.Name,
 		Mounts:   mounts,
 		Linux: &ociLinux{
