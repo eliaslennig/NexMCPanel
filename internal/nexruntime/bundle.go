@@ -298,7 +298,7 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, merged, hostDi
 			Rlimits: []ociRlimit{
 				// Keep well under typical systemd LimitNOFILE ceilings;
 				// runc rejects values the runtime cannot raise to.
-				{Type: "NOFILE", Hard: 65536, Soft: 65536},
+				{Type: "RLIMIT_NOFILE", Hard: 1048576, Soft: 65536},
 			},
 		},
 		Root:     ociRoot{Path: "merged", Readonly: false},
