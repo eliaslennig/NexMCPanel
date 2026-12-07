@@ -57,7 +57,7 @@ entry() { # name path
   printf '{\n  "version": "%s",\n  "released_at": "%s",\n  "notes": "",\n  "files": {\n' \
     "$VERSION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   first=1
-  for pair in "nex-api nex-api" "nex-agent nex-agent" "panel panel.tar.gz"; do
+  for pair in "nex-api nex-api" "nex-agent nex-agent" "nex-shim nex-shim" "panel panel.tar.gz"; do
     set -- $pair
     if [ -f "$VDIR/$2" ]; then
       [ $first -eq 0 ] && printf ',\n'

@@ -358,7 +358,7 @@ func (d *deps) handleUpdatesStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	components := map[string]any{}
-	for _, c := range []string{"nex-api", "nex-agent", "panel"} {
+	for _, c := range []string{"nex-api", "nex-agent", "nex-shim", "panel"} {
 		f, ok := m.Files[c]
 		entry := map[string]any{"available": ok}
 		if ok {
@@ -392,7 +392,7 @@ func (d *deps) handleUpdatesStatus(w http.ResponseWriter, r *http.Request) {
 // componentBackupExists reports whether a rollback artifact exists locally.
 func (d *deps) componentBackupExists(component string) bool {
 	switch component {
-	case "nex-api", "nex-agent":
+	case "nex-api", "nex-agent", "nex-shim":
 		target, err := d.componentTarget(component)
 		return err == nil && fileExists(target+".bak")
 	case "panel":
@@ -420,6 +420,12 @@ func (d *deps) componentTarget(component string) (string, error) {
 			return "", fmt.Errorf("nex-agent binary not found next to nex-api")
 		}
 		return p, nil
+	case "nex-shim":
+		exe, err := os.Executable()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(filepath.Dir(exe), "nex-shim"), nil
 	case "panel":
 		return d.cfg.PanelDir, nil
 	}
@@ -465,8 +471,8 @@ func (d *deps) handleAgentDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	component := PathID(r, "component")
-	if component != "nex-agent" {
-		WriteError(w, http.StatusForbidden, "agents may only download nex-agent")
+	if component != "nex-agent" && component != "nex-shim" {
+		WriteError(w, http.StatusForbidden, "agents may only download nex-agent and nex-shim")
 		return
 	}
 	d.serveArtifact(w, r, component, r.URL.Query().Get("version"))
@@ -644,13 +650,31 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 	// the DB while it's down).
 	drained := d.drainNodeServersForUpdate(id)
 
+	params := map[string]string{
+		"url":     dlURL,
+		"sha256":  f.SHA256,
+		"version": version,
+		"size":    fmt.Sprintf("%d", f.Size),
+	}
+	// nex-shim ships alongside the agent and must be swapped too — the
+	// manifest only lists it for releases that include the binary.
+	if sf, ok := m.Files["nex-shim"]; ok {
+		var shimURL string
+		if d.remoteMode() {
+			shimURL = fmt.Sprintf("%s/%s/nex-shim", d.releasesBase(), version)
+		} else {
+			base := strings.ReplaceAll(d.cfg.PublicURL, "wss://", "https://")
+			base = strings.ReplaceAll(base, "ws://", "http://")
+			base = strings.TrimRight(base, "/")
+			shimURL = fmt.Sprintf("%s/api/v1/agent/download/nex-shim?version=%s", base, version)
+		}
+		params["shim_url"] = shimURL
+		params["shim_sha256"] = sf.SHA256
+		params["shim_size"] = fmt.Sprintf("%d", sf.Size)
+	}
+
 	payload, _ := json.Marshal(map[string]any{
-		"params": map[string]string{
-			"url":     dlURL,
-			"sha256":  f.SHA256,
-			"version": version,
-			"size":    fmt.Sprintf("%d", f.Size),
-		},
+		"params": params,
 	})
 	job, err := jobs.Enqueue(r.Context(), d.pool, &jobs.Job{
 		Type:        jobs.TypeAgentUpdate,
@@ -687,7 +711,7 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 // nex-api restarts are deferred ~2s so this HTTP response can flush first;
 // the detached helper survives via setsid and systemd completes the restart.
 func (d *deps) applyComponent(ctx context.Context, component, version string) (string, error) {
-	if component != "nex-api" && component != "nex-agent" && component != "panel" {
+	if component != "nex-api" && component != "nex-agent" && component != "nex-shim" && component != "panel" {
 		return "", fmt.Errorf("unknown component %q", component)
 	}
 	m, err := d.manifestFor(ctx, version)
@@ -779,6 +803,11 @@ func (d *deps) applyBinary(component, src string) (string, error) {
 		return "", fmt.Errorf("install binary (is the binary dir writable by this service?): %w", err)
 	}
 
+	if component == "nex-shim" {
+		// No service to restart — running shims keep their old inode, new
+		// container starts pick up the swapped binary automatically.
+		return "installed nex-shim", nil
+	}
 	unit := component + ".service"
 	if component == "nex-api" {
 		// Restarting nex-api kills this request; defer via detached helper.
@@ -832,7 +861,7 @@ func (d *deps) rollbackComponent(component string) (string, error) {
 		return runApplyHelper("rollback-binary", component)
 	}
 	switch component {
-	case "nex-api", "nex-agent":
+	case "nex-api", "nex-agent", "nex-shim":
 		target, err := d.componentTarget(component)
 		if err != nil {
 			return "", err
@@ -846,6 +875,9 @@ func (d *deps) rollbackComponent(component string) (string, error) {
 		}
 		if err := os.Chmod(target, 0o755); err != nil {
 			return "", err
+		}
+		if component == "nex-shim" {
+			return "rolled back nex-shim (running shims pick it up on next start)", nil
 		}
 		unit := component + ".service"
 		if component == "nex-api" {
@@ -970,7 +1002,7 @@ func (d *deps) maybeAutoUpdate() {
 			d.restorePendingServers()
 		}
 	}()
-	for _, id := range []string{"nex-agent", "panel", "nex-api"} {
+	for _, id := range []string{"nex-agent", "nex-shim", "panel", "nex-api"} {
 		if _, ok := m.Files[id]; !ok {
 			continue
 		}

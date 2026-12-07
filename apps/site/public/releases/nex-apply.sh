@@ -9,9 +9,9 @@
 # do itself, so updates work regardless of directory ownership.
 #
 # Usage:
-#   nex-apply binary <nex-api|nex-agent> <src-file>
+#   nex-apply binary <nex-api|nex-agent|nex-shim> <src-file>
 #   nex-apply panel <panel.tar.gz>
-#   nex-apply rollback-binary <nex-api|nex-agent>
+#   nex-apply rollback-binary <nex-api|nex-agent|nex-shim>
 #   nex-apply rollback-panel
 set -euo pipefail
 
@@ -34,15 +34,17 @@ case "$cmd" in
   binary)
     comp="${2:?component required}"
     src="${3:?source file required}"
-    case "$comp" in nex-api|nex-agent) ;; *) echo "nex-apply: bad component '$comp'" >&2; exit 2 ;; esac
+    case "$comp" in nex-api|nex-agent|nex-shim) ;; *) echo "nex-apply: bad component '$comp'" >&2; exit 2 ;; esac
     target="$BIN_DIR/$comp"
     stage="$target.new"
     install -m 0755 "$src" "$stage"
     [ -s "$stage" ] || { rm -f "$stage"; echo "nex-apply: staged binary is empty" >&2; exit 1; }
     if [ -f "$target" ]; then cp -a "$target" "$target.bak"; fi
     mv -f "$stage" "$target"
-    restart_unit "$comp"
-    echo "installed; $comp.service restarted"
+    # nex-shim has no service: running shims keep their old inode, new
+    # container starts pick up the new binary automatically.
+    if [ "$comp" != "nex-shim" ]; then restart_unit "$comp"; fi
+    echo "installed $comp"
     ;;
   panel)
     src="${2:?panel.tar.gz required}"
@@ -66,13 +68,13 @@ case "$cmd" in
     ;;
   rollback-binary)
     comp="${2:?component required}"
-    case "$comp" in nex-api|nex-agent) ;; *) echo "nex-apply: bad component '$comp'" >&2; exit 2 ;; esac
+    case "$comp" in nex-api|nex-agent|nex-shim) ;; *) echo "nex-apply: bad component '$comp'" >&2; exit 2 ;; esac
     target="$BIN_DIR/$comp"
     bak="$target.bak"
     [ -f "$bak" ] || { echo "nex-apply: no backup for $comp" >&2; exit 1; }
     install -m 0755 "$bak" "$target"
-    restart_unit "$comp"
-    echo "rolled back; $comp.service restarted"
+    if [ "$comp" != "nex-shim" ]; then restart_unit "$comp"; fi
+    echo "rolled back $comp"
     ;;
   rollback-panel)
     bak="$PANEL_DIR.bak"

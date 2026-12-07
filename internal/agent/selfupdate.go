@@ -84,8 +84,65 @@ func (a *Agent) jobSelfUpdate(ctx context.Context, job *agentprotocol.Job) error
 	if err := os.Rename(stage, exe); err != nil {
 		return fmt.Errorf("replace %s (binary dir not writable by agent user?): %w", exe, err)
 	}
+
+	// nex-shim supervises every container and must be swapped alongside —
+	// older releases/jobs simply don't send the shim params.
+	if strings.TrimSpace(job.Params["shim_url"]) != "" {
+		if err := a.swapShim(ctx, job, dir); err != nil {
+			return fmt.Errorf("nex-shim update: %w", err)
+		}
+	}
+
 	a.reportProgress(job.ID, 100, "update installed, restarting")
 	return nil
+}
+
+// swapShim downloads, verifies and atomically replaces the nex-shim binary
+// sitting next to nex-agent. Running shims keep their old inode until their
+// container exits; new starts pick up the new binary immediately.
+func (a *Agent) swapShim(ctx context.Context, job *agentprotocol.Job, dir string) error {
+	rawURL := strings.TrimSpace(job.Params["shim_url"])
+	wantSum := strings.ToLower(strings.TrimSpace(job.Params["shim_sha256"]))
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return fmt.Errorf("invalid shim update url %q", rawURL)
+	}
+	if wantSum == "" {
+		return fmt.Errorf("missing shim_sha256")
+	}
+	maxSize := int64(64 << 20)
+	if s := strings.TrimSpace(job.Params["shim_size"]); s != "" {
+		if n, err := strconv.ParseInt(s, 10, 64); err == nil && n > 0 {
+			maxSize = n + 1<<20
+		}
+	}
+
+	stage := filepath.Join(dir, fmt.Sprintf(".nex-shim-update-%d", os.Getpid()))
+	tmp := stage + ".tmp"
+	defer os.Remove(stage)
+	defer os.Remove(tmp)
+
+	if err := a.downloadUpdate(ctx, rawURL, tmp, maxSize, func(int) {}); err != nil {
+		return fmt.Errorf("download shim update: %w", err)
+	}
+	sum, err := fileSHA256(tmp)
+	if err != nil {
+		return err
+	}
+	if sum != wantSum {
+		return fmt.Errorf("sha256 mismatch: got %s want %s", sum, wantSum)
+	}
+	if err := os.Chmod(tmp, 0o755); err != nil {
+		return err
+	}
+	exe := filepath.Join(dir, "nex-shim")
+	if _, err := os.Stat(exe); err == nil {
+		_ = copyFilePlain(exe, exe+".bak")
+	}
+	if err := os.Rename(tmp, stage); err != nil {
+		return fmt.Errorf("stage shim update: %w", err)
+	}
+	return os.Rename(stage, exe)
 }
 
 // downloadUpdate fetches url to dest with node-token auth headers, reporting

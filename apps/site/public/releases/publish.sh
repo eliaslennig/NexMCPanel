@@ -35,6 +35,10 @@ echo "==> staging $VERSION into $DEST"
 cp "$SRC/bin/nex-api" "$DEST/nex-api"
 cp "$SRC/bin/nex-agent" "$DEST/nex-agent"
 chmod 0755 "$DEST/nex-api" "$DEST/nex-agent"
+if [ -f "$SRC/bin/nex-shim" ]; then
+  cp "$SRC/bin/nex-shim" "$DEST/nex-shim"
+  chmod 0755 "$DEST/nex-shim"
+fi
 
 # panel.tar.gz with a top-level "panel/" directory (matches applyPanel).
 TAR_TMP="$(mktemp -d)"
@@ -53,14 +57,21 @@ API_SUM="$(sha "$DEST/nex-api")";      API_SIZE="$(size "$DEST/nex-api")"
 AGT_SUM="$(sha "$DEST/nex-agent")";   AGT_SIZE="$(size "$DEST/nex-agent")"
 PNL_SUM="$(sha "$DEST/panel.tar.gz")"; PNL_SIZE="$(size "$DEST/panel.tar.gz")"
 
+SHIM_ENTRY=""
+if [ -f "$DEST/nex-shim" ]; then
+  SHIM_SUM="$(sha "$DEST/nex-shim")"; SHIM_SIZE="$(size "$DEST/nex-shim")"
+  SHIM_ENTRY="    \"nex-shim\": {\"path\": \"nex-shim\", \"sha256\": \"$SHIM_SUM\", \"size\": $SHIM_SIZE},"
+fi
+
 cat > "$DEST/manifest.json" <<EOF
 {
   "version": "$VERSION",
   "released_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "notes": $(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$NOTES" 2>/dev/null || printf '""'),
   "files": {
-    "nex-api":   {"path": "nex-api",      "sha256": "$API_SUM", "size": $API_SIZE},
-    "nex-agent": {"path": "nex-agent",   "sha256": "$AGT_SUM", "size": $AGT_SIZE},
+    "nex-api":   {"path": "nex-api",   "sha256": "$API_SUM", "size": $API_SIZE},
+    "nex-agent": {"path": "nex-agent", "sha256": "$AGT_SUM", "size": $AGT_SIZE},
+$SHIM_ENTRY
     "panel":     {"path": "panel.tar.gz", "sha256": "$PNL_SUM", "size": $PNL_SIZE}
   }
 }
@@ -76,7 +87,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)" || SC
 BUNDLE_TMP="$(mktemp -d)"
 mkdir -p "$BUNDLE_TMP/bin"
 cp "$SRC"/bin/nex-api "$SRC"/bin/nex-agent "$BUNDLE_TMP/bin/"
-for b in nex-cli nex-scheduler; do
+for b in nex-cli nex-scheduler nex-shim; do
   [ -f "$SRC/bin/$b" ] && cp "$SRC/bin/$b" "$BUNDLE_TMP/bin/"
 done
 mkdir -p "$BUNDLE_TMP/panel"
