@@ -21,8 +21,6 @@ func main() {
 		nodeID  = flag.String("node-id", envOr("NEX_NODE_ID", ""), "node ID assigned by the panel")
 		token   = flag.String("token", envOr("NEX_NODE_TOKEN", ""), "node enrollment token")
 		dataDir = flag.String("data-dir", envOr("NEX_DATA_DIR", "/var/lib/nex"), "root directory for server data and backups")
-		docker  = flag.String("docker", envOr("NEX_DOCKER_BIN", ""), "docker binary path (default: PATH lookup)")
-		rt      = flag.String("runtime", envOr("NEX_RUNTIME", "auto"), "container runtime: auto|nex|docker (auto = nex when root, else docker)")
 		rtDir   = flag.String("runtime-dir", envOr("NEX_RUNTIME_DIR", ""), "nexruntime state root (default <data-dir>/runtime)")
 		games   = flag.String("games", envOr("NEX_GAMES", "minecraft_java"), "comma-separated supported games")
 	)
@@ -46,25 +44,12 @@ func main() {
 	ctx, stop := signalContext()
 	defer stop()
 
-	// Resolve the runtime. "auto" picks nex when running as root (namespaces,
-	// mounts, cgroups need it) and falls back to docker otherwise — this
-	// keeps pre-existing unprivileged agent installs working after an
-	// in-place binary update that predates the NEX_RUNTIME env var.
-	runtimeName := *rt
-	switch runtimeName {
-	case "auto":
-		if os.Geteuid() == 0 {
-			runtimeName = "nex"
-		} else {
-			runtimeName = "docker"
-		}
-	case "nex":
-		if os.Geteuid() != 0 {
-			fmt.Fprintln(os.Stderr, "nex-agent: NEX_RUNTIME=nex requires root (namespaces, mounts, cgroups)")
-			os.Exit(2)
-		}
+	// The nex runtime needs root for namespaces, mounts and cgroups.
+	if os.Geteuid() != 0 {
+		fmt.Fprintln(os.Stderr, "nex-agent: must run as root (namespaces, mounts, cgroups)")
+		os.Exit(2)
 	}
-	slog.Info("container runtime", "runtime", runtimeName)
+	slog.Info("container runtime", "runtime", "nex")
 
 	agent.Version = version
 	a := agent.New(agent.Config{
@@ -72,8 +57,6 @@ func main() {
 		NodeID:     *nodeID,
 		Token:      *token,
 		DataDir:    *dataDir,
-		DockerBin:  *docker,
-		Runtime:    runtimeName,
 		RuntimeDir: *rtDir,
 		Games:      gameList,
 	})

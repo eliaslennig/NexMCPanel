@@ -46,9 +46,9 @@ type updateFile struct {
 }
 
 type releaseManifest struct {
-	Version    string              `json:"version"`
-	ReleasedAt string              `json:"released_at"`
-	Notes      string              `json:"notes,omitempty"`
+	Version    string                `json:"version"`
+	ReleasedAt string                `json:"released_at"`
+	Notes      string                `json:"notes,omitempty"`
 	Files      map[string]updateFile `json:"files"`
 }
 
@@ -646,17 +646,17 @@ func (d *deps) handleNodeAgentUpdate(w http.ResponseWriter, r *http.Request) {
 
 	payload, _ := json.Marshal(map[string]any{
 		"params": map[string]string{
-			"url":      dlURL,
-			"sha256":   f.SHA256,
-			"version":  version,
-			"size":     fmt.Sprintf("%d", f.Size),
+			"url":     dlURL,
+			"sha256":  f.SHA256,
+			"version": version,
+			"size":    fmt.Sprintf("%d", f.Size),
 		},
 	})
 	job, err := jobs.Enqueue(r.Context(), d.pool, &jobs.Job{
-		Type:      jobs.TypeAgentUpdate,
-		Payload:   payload,
-		NodeID:    id,
-		CreatedBy: p.UserID,
+		Type:        jobs.TypeAgentUpdate,
+		Payload:     payload,
+		NodeID:      id,
+		CreatedBy:   p.UserID,
 		MaxAttempts: 3,
 	})
 	if err != nil {
@@ -886,8 +886,8 @@ var autoUpdateMu sync.Mutex
 // autoUpdateStatus exposes the last auto-updater run for the status endpoint.
 var autoUpdateStatus struct {
 	sync.Mutex
-	lastCheck  time.Time
-	lastResult string
+	lastCheck   time.Time
+	lastResult  string
 	lastVersion string
 }
 

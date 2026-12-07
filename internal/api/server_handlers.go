@@ -13,42 +13,42 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/jackc/pgx/v5"
 	"github.com/eliaslennig/NexMCPanel/internal/audit"
 	"github.com/eliaslennig/NexMCPanel/internal/auth"
 	"github.com/eliaslennig/NexMCPanel/internal/jobs"
 	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
+	"github.com/jackc/pgx/v5"
 )
 
 type serverView struct {
-	ID                string            `json:"id"`
-	NodeID            string            `json:"node_id,omitempty"`
-	OwnerID           string            `json:"owner_id"`
-	Name              string            `json:"name"`
-	Description       string            `json:"description"`
-	Game              string            `json:"game"`
-	Version           string            `json:"version"`
-	Status            string            `json:"status"`
-	MemoryMB          int               `json:"memory_mb"`
-	MemoryMinMB       int               `json:"memory_min_mb"`
-	CPUPercent        int               `json:"cpu_percent"`
-	DiskMB            int               `json:"disk_mb"`
-	Ports             []int             `json:"ports"`
-	Env               map[string]string `json:"env"`
-	TemplateID        string            `json:"template_id,omitempty"`
-	Network           string            `json:"network"`
-	BackupIntervalMin int               `json:"backup_interval_min"`
-	BackupKeep        int               `json:"backup_keep"`
-	BackupWorldOnly   bool              `json:"backup_world_only"`
-	AutoRestart       bool              `json:"auto_restart"`
-	AutoRestartIntervalMin int          `json:"auto_restart_interval_min"`
-	AutoRestartWarnMin      int         `json:"auto_restart_warn_min"`
-	WebhookURL        string            `json:"webhook_url"`
-	PluginsAutoUpdate bool              `json:"plugins_auto_update"`
-	CreatedAt         time.Time         `json:"created_at"`
-	UpdatedAt         time.Time         `json:"updated_at"`
-	StartedAt         *time.Time        `json:"started_at,omitempty"`
-	StoppedAt         *time.Time        `json:"stopped_at,omitempty"`
+	ID                     string            `json:"id"`
+	NodeID                 string            `json:"node_id,omitempty"`
+	OwnerID                string            `json:"owner_id"`
+	Name                   string            `json:"name"`
+	Description            string            `json:"description"`
+	Game                   string            `json:"game"`
+	Version                string            `json:"version"`
+	Status                 string            `json:"status"`
+	MemoryMB               int               `json:"memory_mb"`
+	MemoryMinMB            int               `json:"memory_min_mb"`
+	CPUPercent             int               `json:"cpu_percent"`
+	DiskMB                 int               `json:"disk_mb"`
+	Ports                  []int             `json:"ports"`
+	Env                    map[string]string `json:"env"`
+	TemplateID             string            `json:"template_id,omitempty"`
+	Network                string            `json:"network"`
+	BackupIntervalMin      int               `json:"backup_interval_min"`
+	BackupKeep             int               `json:"backup_keep"`
+	BackupWorldOnly        bool              `json:"backup_world_only"`
+	AutoRestart            bool              `json:"auto_restart"`
+	AutoRestartIntervalMin int               `json:"auto_restart_interval_min"`
+	AutoRestartWarnMin     int               `json:"auto_restart_warn_min"`
+	WebhookURL             string            `json:"webhook_url"`
+	PluginsAutoUpdate      bool              `json:"plugins_auto_update"`
+	CreatedAt              time.Time         `json:"created_at"`
+	UpdatedAt              time.Time         `json:"updated_at"`
+	StartedAt              *time.Time        `json:"started_at,omitempty"`
+	StoppedAt              *time.Time        `json:"stopped_at,omitempty"`
 }
 
 const serverColumns = `id, COALESCE(node_id::text,''), owner_id, name, description,
@@ -240,7 +240,7 @@ func (d *deps) handleCreateServer(w http.ResponseWriter, r *http.Request) {
 	cpu := req.CPUPercent
 	if cpu <= 0 {
 		cpu = defCPU
-		if scaled := (memoryMB+4095)/4096*100; scaled > cpu {
+		if scaled := (memoryMB + 4095) / 4096 * 100; scaled > cpu {
 			cpu = scaled
 		}
 		if cpu < 100 {
@@ -416,21 +416,21 @@ func (d *deps) handleGetServer(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateServerRequest struct {
-	Name              *string            `json:"name"`
-	Description       *string            `json:"description"`
-	Network           *string            `json:"network"`
-	MemoryMB          *int               `json:"memory_mb"`
-	MemoryMinMB       *int               `json:"memory_min_mb"`
-	Ports             *[]int             `json:"ports"`
-	BackupIntervalMin *int               `json:"backup_interval_min"`
-	BackupKeep        *int               `json:"backup_keep"`
-	BackupWorldOnly   *bool              `json:"backup_world_only"`
-	AutoRestart       *bool              `json:"auto_restart"`
-	AutoRestartIntervalMin *int          `json:"auto_restart_interval_min"`
-	AutoRestartWarnMin      *int         `json:"auto_restart_warn_min"`
-	WebhookURL        *string            `json:"webhook_url"`
-	PluginsAutoUpdate *bool              `json:"plugins_auto_update"`
-	Env               *map[string]string `json:"env"`
+	Name                   *string            `json:"name"`
+	Description            *string            `json:"description"`
+	Network                *string            `json:"network"`
+	MemoryMB               *int               `json:"memory_mb"`
+	MemoryMinMB            *int               `json:"memory_min_mb"`
+	Ports                  *[]int             `json:"ports"`
+	BackupIntervalMin      *int               `json:"backup_interval_min"`
+	BackupKeep             *int               `json:"backup_keep"`
+	BackupWorldOnly        *bool              `json:"backup_world_only"`
+	AutoRestart            *bool              `json:"auto_restart"`
+	AutoRestartIntervalMin *int               `json:"auto_restart_interval_min"`
+	AutoRestartWarnMin     *int               `json:"auto_restart_warn_min"`
+	WebhookURL             *string            `json:"webhook_url"`
+	PluginsAutoUpdate      *bool              `json:"plugins_auto_update"`
+	Env                    *map[string]string `json:"env"`
 }
 
 func (d *deps) handleUpdateServer(w http.ResponseWriter, r *http.Request) {

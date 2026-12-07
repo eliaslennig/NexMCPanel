@@ -13,18 +13,17 @@ const options: [string, string, string, string][] = [
   ['--release-base URL', 'NEX_RELEASE_BASE', 'GitHub releases', 'Binary source (for mirrors/self-hosting)'],
   ['SKIP_NODE=1', 'SKIP_NODE', 'off', "Don't enroll this machine as a game node"],
   ['SKIP_CADDY=1', 'SKIP_CADDY', 'off', "Don't install/configure the web server"],
-  ['SKIP_IMAGES=1', 'SKIP_IMAGES', 'off', "Don't pre-pull Docker game images"],
 ];
 
 const installerSteps = [
-  'Installs postgresql, docker.io, caddy, python3.',
-  'Creates the nex system user (member of the docker group).',
-  'Downloads nex-api, nex-cli, nex-agent from the GitHub release (or uses binaries next to the script).',
+  'Installs postgresql, runc, caddy, python3 — no Docker required.',
+  'Creates the nex system user; the node agent itself runs as root.',
+  'Downloads nex-api, nex-cli, nex-agent, nex-shim from the release (or uses binaries next to the script).',
   'Creates database nex and role, writes /etc/nex/api.env.',
   'Installs the systemd unit nex-api (API plus embedded job scheduler).',
   'Serves the panel via Caddy on port 80/443, proxying /api to nex-api.',
   'Creates the first admin account and enrolls the machine as a node (nex-agent).',
-  'Pre-pulls game-server Docker images in the background.',
+  'Game servers run on NexRuntime — our own container runtime — with images pulled into its own store on first start.',
 ];
 
 export default function Install() {
@@ -37,7 +36,7 @@ export default function Install() {
         <ul>
           <li><strong>OS:</strong> Debian 11+/12 or Ubuntu 22.04+ (the installer supports Debian/Ubuntu).</li>
           <li><strong>Panel host:</strong> minimum 1 vCPU and 1 GB RAM for the panel itself; 2 GB recommended.</li>
-          <li><strong>Game nodes:</strong> any machine with Docker. RAM depends on how many servers you run.</li>
+          <li><strong>Game nodes:</strong> any Debian/Ubuntu machine — NexRuntime is built in, only <code>runc</code> is required (the installer adds it). RAM depends on how many servers you run.</li>
           <li><strong>Ports:</strong> <code>80</code> and <code>443</code> for the panel (Caddy handles HTTP and auto-TLS).</li>
           <li><strong>Outbound:</strong> nodes only need outbound HTTPS/WebSocket. No inbound ports or port forwarding.</li>
         </ul>
@@ -89,7 +88,7 @@ sudo bash install.sh --release-base ${RELEASES_URL}`}</code></pre>
             <tr><td>Proxies</td><td>Velocity, Waterfall, Travertine, BungeeCord, for networks and lobbies</td></tr>
           </tbody>
         </table>
-        <p>Every type accepts <code>latest</code> or a specific version like <code>1.21.4</code>. Installer-based types (Forge, NeoForge, Spigot, Quilt) run their installers in a throwaway Java container. Docker is required, which the installer sets up.</p>
+        <p>Every type accepts <code>latest</code> or a specific version like <code>1.21.4</code>. Installer-based types (Forge, NeoForge, Spigot, Quilt) run their installers in a throwaway Java container on NexRuntime — no Docker anywhere in the stack.</p>
 
         <div className="note"><strong>Next:</strong> want servers on more machines? See <Link to="/nodes">Adding nodes</Link>. Want to share access? See <Link to="/users">Users &amp; permissions</Link>.</div>
       </DocsLayout>

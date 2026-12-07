@@ -104,14 +104,14 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ]},
   },
   {
-    id: 'isolation', num: '08 / ISOLATION', title: 'Every server in its own container', flip: true,
-    body: 'Game servers run as unprivileged Docker containers with CPU and RAM limits. One crashed or exploited server can\'t take down the node.',
-    items: ['Per-server CPU and memory caps enforced by Docker', 'Resource limits match what you allocate in the panel', 'Node agent manages containers through the Docker socket'],
+    id: 'isolation', num: '08 / RUNTIME', title: 'NexRuntime: our own container runtime', flip: true,
+    body: 'Game servers run on NexRuntime — a container runtime we built ourselves. Image pulls, the content store, overlay filesystems, lifecycle and supervision are all our code. No Docker, no containerd, no third-party daemon to babysit.',
+    items: ['OCI images pulled into our own verified content store', 'Per-server CPU and memory caps via cgroups v2', 'Unprivileged containers: dropped capabilities, no-new-privileges', 'One crashed or exploited server can\'t take down the node'],
     v: { lines: [
       { dot: 'var(--ok)', text: 'nex-81b3ba64 · running · 2 GB / 100% CPU' },
       { dot: 'var(--ok)', text: 'nex-36495f72 · running · 20 GB / 500% CPU' },
       { dot: 'var(--faint)', text: 'nex-test-lobby · stopped' },
-    ], foot: { dot: 'var(--accent)', text: 'unprivileged · read-only rootfs · no caps' } },
+    ], foot: { dot: 'var(--accent)', text: 'nexruntime · own image store · runc exec · no docker' } },
   },
   {
     id: 'updates', num: '09 / UPDATES', title: 'Updates itself while you sleep',

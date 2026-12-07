@@ -19,8 +19,9 @@
 - Sends `hello` (capabilities, OS/arch, resources) then `heartbeat` every 15s.
 - Receives typed `job` messages and executes them:
   - `server.install` — runs template install steps (validated types only:
-    `minecraft_java`, `download` (https-only), `write_file`, `mkdir`).
-  - `server.start|stop|restart|kill|delete` — Docker lifecycle via the runtime driver.
+    `minecraft_java`, `java_container`, `download` (https-only),
+    `write_file`, `mkdir`).
+  - `server.start|stop|restart|kill|delete` — container lifecycle via the runtime driver.
   - `backup.create|restore` — tar.gz snapshots with SHA-256.
 - Streams container logs as `log` messages; reports container state changes as
   `server_status`.
@@ -35,14 +36,24 @@
 - Reaper: fails jobs stuck `running` > 15 min or with exhausted attempts.
 - Runs as a separate binary; `NEX_EMBED_SCHEDULER=1` embeds it in nex-api for dev.
 
-### Runtime driver (`internal/runtime`)
+### Runtime driver (`internal/runtime` + `internal/nexruntime`)
 
-- `Driver` interface over the Docker CLI: create/start/stop/kill/remove/
-  inspect/logs/stdin-attach.
-- Containers: `--user 1000:1000`, `--cap-drop ALL`, `no-new-privileges`,
-  memory + CPU limits, bind-mounted server dir, `--restart unless-stopped`.
-- Server data lives under `<data-dir>/servers/<uuid>`; backups under
-  `<data-dir>/backups/<uuid>.tar.gz`.
+- `Driver` interface (`internal/runtime/types.go`): create/start/stop/kill/
+  remove/inspect/logs/stdin/stats.
+- **NexRuntime** (`internal/nexruntime`) is the only driver — our own
+  container runtime, no Docker:
+  - OCI registry client: Docker Hub / GHCR token auth, manifest + index
+    resolution, verified blob CAS store under `<runtime>/images/`.
+  - Per-container OCI bundle (`config.json`) + overlayfs rootfs assembled by
+    `nex-shim` immediately before `runc run`.
+  - `nex-shim` supervises each container: mounts the overlay, runs `runc`,
+    serves the console FIFO, tails logs, records exit codes in `state.json` —
+    containers survive agent restarts.
+  - cgroup v2 stats (`memory.current`, `cpu.stat`) for live metrics.
+- Containers run with all capabilities dropped + `no-new-privileges`, memory
+  + CPU limits, host networking (v1), bind-mounted server dir.
+- Server data lives under `<data-dir>/servers/<uuid>`; runtime state under
+  `<data-dir>/runtime/`; backups under `<data-dir>/backups/<uuid>.tar.gz`.
 
 ## Data model (Postgres)
 
@@ -62,11 +73,12 @@ UPDATE so conflicting actions (e.g. start while starting) return 409.
 - API restart: sessions persist; agents reconnect automatically (exponential
   backoff); in-flight jobs stay `running` until the agent reports or the
   scheduler reaper fails them after 15 min.
-- Agent restart: it reconnects and re-receives state via heartbeats; running
-  containers keep running (Docker `--restart unless-stopped`).
+- Agent restart: it reconnects and re-adopts running containers from
+  `state.json` on disk (nex-shim keeps them alive independently).
 - Scheduler restart: `Claim` requeues stale `claimed`/`running` locks.
 - Job dispatch is at-least-once; job types are idempotent where practical
-  (create uses `docker create` after `rm -f`; install overwrites artifacts).
+  (create removes any previous container with the same name; install
+  overwrites artifacts).
 
 ## Wire protocol
 

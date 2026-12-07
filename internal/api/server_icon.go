@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	_ "golang.org/x/image/webp"
 	xdraw "golang.org/x/image/draw"
+	_ "golang.org/x/image/webp"
 
 	"github.com/eliaslennig/NexMCPanel/internal/audit"
 	"github.com/eliaslennig/NexMCPanel/internal/auth"

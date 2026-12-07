@@ -48,7 +48,8 @@ the dev workflow below.
 3. Register at `http://localhost:5173/register`.
 4. Nodes → Add node → run `nex-agent` locally with the issued token.
 5. Servers → New server (Minecraft template) → watch install job in Activity.
-6. Console tab shows live logs once the container runs (needs Docker).
+6. Console tab shows live logs once the container runs (needs `runc` and a
+   root agent — NexRuntime, no Docker).
 
 ## Conventions
 

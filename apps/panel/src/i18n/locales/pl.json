@@ -245,7 +245,6 @@
     "installAgent": "Zainstaluj binarkę nex-agent na węźle, a następnie uruchom ją jedną z tych metod:",
     "tabBinary": "Binarka",
     "systemdHint": "Zapisz jako /etc/systemd/system/nex-agent.service, a następnie uruchom systemctl enable --now nex-agent.",
-    "dockerHint": "Wymaga Dockera na węźle. Kontener agenta uzyskuje dostęp do gniazda Dockera, aby zarządzać kontenerami serwerów gier.",
     "binaryHint": "Skompiluj przez go build ./cmd/nex-agent lub pobierz binarkę wydania. Zobacz docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Porty",
     "portsHint": "Oddzielone przecinkami (np. 25565). Zadziała po restarcie.",
     "portsInvalid": "Porty muszą być prawidłowymi liczbami (1-65535), oddzielonymi przecinkami.",
-    "dockerNetTitle": "Uwaga o sieci Docker",
-    "dockerNetBody": "Jeśli jeden kontener (np. Velocity) ma połączyć się z innym kontenerem Docker, 127.0.0.1 nie działa między kontenerami. Użyj adresu IP bramy Docker hosta (często 172.17.0.1) lub adresu wspólnej sieci Docker.",
-    "dockerNetCmdLabel": "Jak sprawdzić IP bramy:",
     "automation": "Automatyzacja",
     "automationHint": "Zaplanowane ponowne uruchomienie, powiadomienia i aktualizacje wtyczek.",
     "autoRestart": "Zaplanowane ponowne uruchomienie",

@@ -245,7 +245,6 @@
     "installAgent": "Düğüme nex-agent ikili dosyasını kurun, ardından şu yöntemlerden biriyle başlatın:",
     "tabBinary": "İkili dosya",
     "systemdHint": "/etc/systemd/system/nex-agent.service olarak kaydedin, ardından systemctl enable --now nex-agent çalıştırın.",
-    "dockerHint": "Düğümde Docker gerektirir. Aracı konteyneri, oyun sunucusu konteynerlerini yönetmek için Docker soketine erişim alır.",
     "binaryHint": "go build ./cmd/nex-agent ile derleyin veya bir sürüm ikili dosyası indirin. docs/agent-install.md dosyasına bakın."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Portlar",
     "portsHint": "Virgülle ayrılmış (örn. 25565). Yeniden başlatmadan sonra uygulanır.",
     "portsInvalid": "Portlar geçerli sayılar olmalıdır (1-65535), virgülle ayrılmış.",
-    "dockerNetTitle": "Docker ağ notu",
-    "dockerNetBody": "Bir kapsayıcı (örn. Velocity) başka bir Docker kapsayıcısına ulaşması gerektiğinde, 127.0.0.1 kapsayıcılar arasında çalışmaz. Bunun yerine hostun Docker ağ geçidi IP'sini (genellikle 172.17.0.1) veya paylaşılan bir Docker ağ adresini kullanın.",
-    "dockerNetCmdLabel": "Ağ geçidi IP'sini bul:",
     "automation": "Otomasyon",
     "automationHint": "Planlanmış yeniden başlatmalar, bildirimler ve eklenti güncellemeleri.",
     "autoRestart": "Planlanmış yeniden başlatma",

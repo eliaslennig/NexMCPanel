@@ -247,7 +247,6 @@
     "installAgent": "Install the nex-agent binary on the node, then start it with one of these methods:",
     "tabBinary": "Binary",
     "systemdHint": "Save as /etc/systemd/system/nex-agent.service, then run systemctl enable --now nex-agent.",
-    "dockerHint": "Requires Docker on the node. The agent container gets access to the Docker socket to manage game server containers.",
     "binaryHint": "Build with go build ./cmd/nex-agent or download a release binary. See docs/agent-install.md."
   },
   "users": {
@@ -422,9 +421,6 @@
     "ports": "Ports",
     "portsHint": "Comma separated (e.g. 25565). Takes effect after restart.",
     "portsInvalid": "Ports must be valid numbers (1-65535), comma separated.",
-    "dockerNetTitle": "Docker networking note",
-    "dockerNetBody": "If one container (e.g. Velocity) needs to reach another Docker container, 127.0.0.1 does not work across containers. Use the host Docker gateway IP (often 172.17.0.1) or a shared Docker network address instead.",
-    "dockerNetCmdLabel": "Find the gateway IP:",
     "automation": "Automation",
     "automationHint": "Scheduled restarts, notifications and plugin updates.",
     "autoRestart": "Scheduled restart",
@@ -440,7 +436,10 @@
     "serverIcon": "Server icon",
     "serverIconHint": "PNG/JPG/WebP, auto-cropped to 64x64. Restart the server to apply.",
     "uploadIcon": "Upload icon",
-    "iconUploaded": "Server icon updated, restart to apply"
+    "iconUploaded": "Server icon updated, restart to apply",
+    "hostNetTitle": "Networking",
+    "hostNetBody": "Servers on this node share the host network via NexRuntime. Another server is reachable at 127.0.0.1:<its port> — no gateway or container network needed.",
+    "hostNetCmdLabel": "Test connectivity from the server console:"
   },
   "detail": {
     "tabOverview": "Overview",

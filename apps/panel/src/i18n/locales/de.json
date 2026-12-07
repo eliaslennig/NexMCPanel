@@ -247,7 +247,6 @@
     "installAgent": "Installiere die nex-agent-Binary auf dem Node und starte sie dann mit einer dieser Methoden:",
     "tabBinary": "Binary",
     "systemdHint": "Als /etc/systemd/system/nex-agent.service speichern, dann systemctl enable --now nex-agent ausführen.",
-    "dockerHint": "Erfordert Docker auf dem Node. Der Agent-Container erhält Zugriff auf den Docker-Socket, um Spielserver-Container zu verwalten.",
     "binaryHint": "Mit go build ./cmd/nex-agent bauen oder ein Release-Binary herunterladen. Siehe docs/agent-install.md."
   },
   "users": {
@@ -422,9 +421,6 @@
     "ports": "Ports",
     "portsHint": "Kommagetrennt (z. B. 25565). Wird nach Neustart übernommen.",
     "portsInvalid": "Ports müssen gültige Zahlen sein (1-65535), kommagetrennt.",
-    "dockerNetTitle": "Hinweis (Docker/Velocity)",
-    "dockerNetBody": "Wenn ein Container (z. B. Velocity) einen anderen Docker-Container erreichen soll, funktioniert 127.0.0.1 nicht container-übergreifend. Nutze stattdessen die Docker-Gateway-IP des Hosts (oft 172.17.0.1) oder eine gemeinsame Docker-Network-Adresse.",
-    "dockerNetCmdLabel": "Gateway-IP herausfinden:",
     "automation": "Automatisierung",
     "automationHint": "Geplante Neustarts, Benachrichtigungen und Plugin-Updates.",
     "autoRestart": "Geplanter Neustart",
@@ -440,7 +436,10 @@
     "serverIcon": "Server-Icon",
     "serverIconHint": "PNG/JPG/WebP, wird automatisch auf 64x64 zugeschnitten. Neustart nötig.",
     "uploadIcon": "Icon hochladen",
-    "iconUploaded": "Server-Icon aktualisiert, Neustart nötig"
+    "iconUploaded": "Server-Icon aktualisiert, Neustart nötig",
+    "hostNetTitle": "Netzwerk",
+    "hostNetBody": "Server auf diesem Node teilen sich das Host-Netzwerk über NexRuntime. Ein anderer Server ist unter 127.0.0.1:<Port> erreichbar — kein Gateway oder Container-Netzwerk nötig.",
+    "hostNetCmdLabel": "Verbindung über die Server-Konsole testen:"
   },
   "detail": {
     "tabOverview": "Übersicht",

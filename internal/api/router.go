@@ -7,12 +7,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/eliaslennig/NexMCPanel/internal/auth"
 	"github.com/eliaslennig/NexMCPanel/internal/config"
 	"github.com/eliaslennig/NexMCPanel/internal/nodes"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // deps carries shared handler dependencies.

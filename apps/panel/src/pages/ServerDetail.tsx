@@ -1879,10 +1879,10 @@ function SettingsTab({ server, onSaved }: { server: Server; onSaved: () => void 
           <Input value={network} onChange={(e) => setNetwork(e.target.value)} placeholder={t('settingsTab.networkPlaceholder')} />
         </Field>
         <div className="mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-xs text-[var(--color-muted)]">
-          <p className="font-medium text-[var(--color-text)]">{t('settingsTab.dockerNetTitle')}</p>
-          <p className="mt-1">{t('settingsTab.dockerNetBody')}</p>
-          <p className="mt-2">{t('settingsTab.dockerNetCmdLabel')}</p>
-          <pre className="mt-1 overflow-x-auto rounded bg-black/20 p-2 text-[11px] text-[var(--color-text)]"><code>docker inspect &lt;container-name&gt; --format '&#123;&#123;.NetworkSettings.Gateway&#125;&#125;'</code></pre>
+          <p className="font-medium text-[var(--color-text)]">{t('settingsTab.hostNetTitle')}</p>
+          <p className="mt-1">{t('settingsTab.hostNetBody')}</p>
+          <p className="mt-2">{t('settingsTab.hostNetCmdLabel')}</p>
+          <pre className="mt-1 overflow-x-auto rounded bg-black/20 p-2 text-[11px] text-[var(--color-text)]"><code>nc -zv 127.0.0.1 &lt;port&gt;</code></pre>
         </div>
 
       </Card>

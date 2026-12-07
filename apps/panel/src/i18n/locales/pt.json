@@ -245,7 +245,6 @@
     "installAgent": "Instale o binário nex-agent no nó e depois inicie-o com um destes métodos:",
     "tabBinary": "Binário",
     "systemdHint": "Salve como /etc/systemd/system/nex-agent.service e execute systemctl enable --now nex-agent.",
-    "dockerHint": "Requer Docker no nó. O contêiner do agente obtém acesso ao socket Docker para gerenciar os contêineres dos servidores de jogo.",
     "binaryHint": "Compile com go build ./cmd/nex-agent ou baixe um binário de release. Veja docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Portas",
     "portsHint": "Separadas por vírgulas (ex.: 25565). Entra em vigor após reiniciar.",
     "portsInvalid": "As portas devem ser números válidos (1-65535), separados por vírgulas.",
-    "dockerNetTitle": "Nota de rede Docker",
-    "dockerNetBody": "Se um contêiner (ex.: Velocity) precisar acessar outro contêiner Docker, 127.0.0.1 não funciona entre contêineres. Use o IP do gateway Docker do host (geralmente 172.17.0.1) ou um endereço de rede Docker compartilhada.",
-    "dockerNetCmdLabel": "Encontrar o IP do gateway:",
     "automation": "Automação",
     "automationHint": "Reinicializações agendadas, notificações e atualizações de plugins.",
     "autoRestart": "Reinicialização agendada",

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"encoding/xml"
@@ -10,13 +11,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/eliaslennig/NexMCPanel/internal/files"
+	"github.com/eliaslennig/NexMCPanel/internal/runtime"
 	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
@@ -49,7 +50,9 @@ func fetchJSON(ctx context.Context, rawURL string) ([]byte, error) {
 
 // runInstallSteps executes template install steps inside dir.
 // progress receives (percent, message); percent is within [0,100].
-func runInstallSteps(ctx context.Context, dir string, steps []agentprotocol.InstallStep, env map[string]string, progress func(int, string)) error {
+// drv is the node's container runtime, used by steps that must execute
+// code inside a throwaway container (installer jars).
+func runInstallSteps(ctx context.Context, drv runtime.Driver, dir string, steps []agentprotocol.InstallStep, env map[string]string, progress func(int, string)) error {
 	if len(steps) == 0 {
 		return fmt.Errorf("template defines no install steps")
 	}
@@ -57,7 +60,7 @@ func runInstallSteps(ctx context.Context, dir string, steps []agentprotocol.Inst
 		pct := 5 + (i*90)/len(steps)
 		progress(pct, fmt.Sprintf("step %d/%d: %s", i+1, len(steps), step.Type))
 		step = expandStepEnv(step, env)
-		if err := runStep(ctx, dir, step, env); err != nil {
+		if err := runStep(ctx, drv, dir, step, env); err != nil {
 			return fmt.Errorf("install step %d (%s): %w", i+1, step.Type, err)
 		}
 	}
@@ -88,7 +91,7 @@ func expandStepEnv(step agentprotocol.InstallStep, env map[string]string) agentp
 	return step
 }
 
-func runStep(ctx context.Context, dir string, step agentprotocol.InstallStep, env map[string]string) error {
+func runStep(ctx context.Context, drv runtime.Driver, dir string, step agentprotocol.InstallStep, env map[string]string) error {
 	switch step.Type {
 	case "minecraft_java":
 		return installMinecraftJava(ctx, dir, step.Version)
@@ -99,17 +102,17 @@ func runStep(ctx context.Context, dir string, step agentprotocol.InstallStep, en
 	case "fabric":
 		return installFabric(ctx, dir, step.Version)
 	case "forge":
-		return installMavenInstaller(ctx, dir, "forge", "https://maven.minecraftforge.net/net/minecraftforge/forge", "--installServer", step.Version)
+		return installMavenInstaller(ctx, drv, dir, "forge", "https://maven.minecraftforge.net/net/minecraftforge/forge", "--installServer", step.Version)
 	case "neoforge":
-		return installMavenInstaller(ctx, dir, "neoforge", "https://maven.neoforged.net/releases/net/neoforged/neoforge", "--install-server", step.Version)
+		return installMavenInstaller(ctx, drv, dir, "neoforge", "https://maven.neoforged.net/releases/net/neoforged/neoforge", "--install-server", step.Version)
 	case "spigot":
-		return installSpigot(ctx, dir, step.Version)
+		return installSpigot(ctx, drv, dir, step.Version)
 	case "quilt":
-		return installQuilt(ctx, dir, step.Version)
+		return installQuilt(ctx, drv, dir, step.Version)
 	case "bungeecord":
 		return installBungeeCord(ctx, dir, step.Version)
-	case "docker_java":
-		return runDockerJava(ctx, dir, step.Image, step.Jar, step.Args)
+	case "java_container", "docker_java": // docker_java kept for template compat
+		return runJavaContainer(ctx, drv, dir, step.Image, step.Jar, step.Args)
 	case "download":
 		return downloadFile(ctx, dir, step.URL, step.Dest)
 	case "write_file":
@@ -518,7 +521,7 @@ func compareDottedVersions(a, b string) int {
 
 // installMavenInstaller downloads a Forge/NeoForge installer jar and executes it
 // inside a throwaway Java container to produce the runnable server files.
-func installMavenInstaller(ctx context.Context, dir, name, mavenBase, installArg, version string) error {
+func installMavenInstaller(ctx context.Context, drv runtime.Driver, dir, name, mavenBase, installArg, version string) error {
 	mcVersion := version
 	if mcVersion == "" || mcVersion == "latest" {
 		mcVersion = "latest"
@@ -553,7 +556,7 @@ func installMavenInstaller(ctx context.Context, dir, name, mavenBase, installArg
 	if err := downloadTo(ctx, jarURL, filepath.Join(dir, jarName), maxDownloadBytes); err != nil {
 		return err
 	}
-	return runDockerJava(ctx, dir, javaInstallerImage, jarName, []string{installArg})
+	return runJavaContainer(ctx, drv, dir, javaInstallerImage, jarName, []string{installArg})
 }
 
 // resolveMinecraftVersionID resolves "latest"/partial versions to an exact
@@ -598,7 +601,7 @@ func resolveMinecraftVersionID(ctx context.Context, version string) (string, err
 }
 
 // installSpigot downloads BuildTools and compiles the requested Spigot version.
-func installSpigot(ctx context.Context, dir, version string) error {
+func installSpigot(ctx context.Context, drv runtime.Driver, dir, version string) error {
 	mcVersion := version
 	if mcVersion == "" || mcVersion == "latest" {
 		v, err := resolveMinecraftVersionID(ctx, "latest")
@@ -617,7 +620,7 @@ func installSpigot(ctx context.Context, dir, version string) error {
 	if err := downloadTo(ctx, btURL, filepath.Join(dir, "BuildTools.jar"), maxDownloadBytes); err != nil {
 		return fmt.Errorf("download BuildTools: %w", err)
 	}
-	if err := runDockerJava(ctx, dir, javaInstallerImage, "BuildTools.jar", []string{"--rev", mcVersion}); err != nil {
+	if err := runJavaContainer(ctx, drv, dir, javaInstallerImage, "BuildTools.jar", []string{"--rev", mcVersion}); err != nil {
 		return fmt.Errorf("spigot build failed (this can take 10+ minutes): %w", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "spigot.jar")); err != nil {
@@ -628,7 +631,7 @@ func installSpigot(ctx context.Context, dir, version string) error {
 
 // installQuilt downloads the Quilt installer and runs it to produce
 // quilt-server-launch.jar for the requested Minecraft version.
-func installQuilt(ctx context.Context, dir, version string) error {
+func installQuilt(ctx context.Context, drv runtime.Driver, dir, version string) error {
 	mcVersion := version
 	if mcVersion == "" || mcVersion == "latest" {
 		v, err := resolveMinecraftVersionID(ctx, "latest")
@@ -656,16 +659,18 @@ func installQuilt(ctx context.Context, dir, version string) error {
 	if err := downloadTo(ctx, jarURL, filepath.Join(dir, jarName), maxDownloadBytes); err != nil {
 		return fmt.Errorf("download quilt installer: %w", err)
 	}
-	if err := runDockerJava(ctx, dir, javaInstallerImage, jarName,
+	if err := runJavaContainer(ctx, drv, dir, javaInstallerImage, jarName,
 		[]string{"install", "server", mcVersion, "--download-server", "--install-dir=."}); err != nil {
 		return fmt.Errorf("quilt install failed: %w", err)
 	}
 	return nil
 }
 
-// runDockerJava executes `java -jar <jar> <args>` inside a throwaway container
-// with the server directory mounted at /data. Requires Docker on the node.
-func runDockerJava(ctx context.Context, dir, image, jar string, args []string) error {
+// runJavaContainer executes `java -jar <jar> <args>` inside a throwaway
+// container on the node's own runtime, with the server directory mounted
+// at /data. Used by installer-based flavors (Forge, NeoForge, Spigot,
+// Quilt) whose installer jars must run once to produce server files.
+func runJavaContainer(ctx context.Context, drv runtime.Driver, dir, image, jar string, args []string) error {
 	if image == "" {
 		image = javaInstallerImage
 	}
@@ -680,20 +685,72 @@ func runDockerJava(ctx context.Context, dir, image, jar string, args []string) e
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Minute)
 	defer cancel()
 
-	argv := []string{"run", "--rm",
-		"-v", abs + ":/data", "-w", "/data",
-		image, "java", "-jar", "/data/" + jar}
-	argv = append(argv, args...)
-	cmd := exec.CommandContext(ctx, "docker", argv...)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		tail := string(out)
+	var cmdline strings.Builder
+	cmdline.WriteString("java -jar /data/" + jar)
+	for _, a := range args {
+		cmdline.WriteByte(' ')
+		cmdline.WriteString(shellQuote(a))
+	}
+	name := fmt.Sprintf("nex-inst-%d", time.Now().UnixNano())
+	if _, err := drv.Create(ctx, &runtime.Spec{
+		Name:    name,
+		Image:   image,
+		WorkDir: "/data",
+		HostDir: abs,
+		Command: cmdline.String(),
+		User:    dirOwner(abs),
+	}); err != nil {
+		return fmt.Errorf("create installer container: %w", err)
+	}
+	defer func() { _ = drv.Remove(context.Background(), name) }()
+
+	if err := drv.Start(ctx, name); err != nil {
+		return fmt.Errorf("start installer container: %w", err)
+	}
+
+	var logBuf bytes.Buffer
+	logDone := make(chan struct{})
+	go func() {
+		defer close(logDone)
+		_ = drv.Logs(ctx, name, &logBuf, &logBuf)
+	}()
+
+	// Wait for the container to exit.
+	var handle *runtime.Handle
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		h, err := drv.Inspect(ctx, name)
+		if err == nil && h.Status == "exited" {
+			handle = h
+			break
+		}
+		select {
+		case <-ctx.Done():
+			_ = drv.Kill(context.Background(), name)
+			return fmt.Errorf("installer timed out or was cancelled: %w", ctx.Err())
+		case <-ticker.C:
+		}
+	}
+	// Give the log streamer a moment to flush the final output.
+	select {
+	case <-logDone:
+	case <-time.After(5 * time.Second):
+	}
+
+	if handle.ExitCode != 0 {
+		tail := logBuf.String()
 		if len(tail) > 1500 {
 			tail = tail[len(tail)-1500:]
 		}
-		return fmt.Errorf("docker java installer failed: %v\n%s", err, tail)
+		return fmt.Errorf("java installer exited with code %d\n%s", handle.ExitCode, tail)
 	}
 	return nil
+}
+
+// shellQuote single-quotes a string for safe use in `sh -c` commands.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 // installBungeeCord downloads an official BungeeCord build from the project's

@@ -245,7 +245,6 @@
     "installAgent": "Installera nex-agent-binären på noden och starta den sedan med en av dessa metoder:",
     "tabBinary": "Binär",
     "systemdHint": "Spara som /etc/systemd/system/nex-agent.service och kör sedan systemctl enable --now nex-agent.",
-    "dockerHint": "Kräver Docker på noden. Agentcontainern får åtkomst till Docker-socketen för att hantera spelservercontainrar.",
     "binaryHint": "Bygg med go build ./cmd/nex-agent eller ladda ner en release-binär. Se docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Portar",
     "portsHint": "Kommaseparerade (t.ex. 25565). Gäller efter omstart.",
     "portsInvalid": "Portar måste vara giltiga nummer (1-65535), kommaseparerade.",
-    "dockerNetTitle": "Docker-nätverksnotis",
-    "dockerNetBody": "Om en container (t.ex. Velocity) behöver nå en annan Docker-container fungerar inte 127.0.0.1 mellan containrar. Använd istället hostens Docker-gateway-IP (ofta 172.17.0.1) eller en adress i ett delat Docker-nätverk.",
-    "dockerNetCmdLabel": "Hitta gateway-IP:",
     "automation": "Automation",
     "automationHint": "Schemalagda omstarter, aviseringar och pluginuppdateringar.",
     "autoRestart": "Schemalagd omstart",

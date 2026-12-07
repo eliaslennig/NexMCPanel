@@ -1,0 +1,117 @@
+// Package runtime defines the container runtime abstraction used by the
+// agent. The production driver is internal/nexruntime — NexMCPanel's own
+// container runtime (OCI registry client, overlay rootfs, runc exec).
+package runtime
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// Spec describes a container to run.
+type Spec struct {
+	Name        string // container name, e.g. nex-<serverid8>
+	Image       string // OCI image
+	WorkDir     string // mount point inside container
+	HostDir     string // host directory bind-mounted to WorkDir
+	Env         map[string]string
+	MemoryMB    int
+	MemoryMinMB int         // reservation; 0 = unset
+	CPUPercent  int         // percent of one core
+	Ports       map[int]int // hostPort -> containerPort (TCP); currently informational (host net)
+	UDPPorts    []int       // host==container UDP ports to publish
+	Command     string      // shell command run inside container
+	User        string      // uid:gid inside container; empty = image default
+	ServerID    string      // nex server UUID
+	StopTimeout time.Duration
+}
+
+// Handle is a running (or known) container.
+type Handle struct {
+	Name        string
+	ContainerID string
+	Status      string // created|running|exited|dead
+	ExitCode    int
+}
+
+// Driver is the container runtime abstraction.
+type Driver interface {
+	// Create provisions the container (does not start it).
+	Create(ctx context.Context, spec *Spec) (*Handle, error)
+	Start(ctx context.Context, name string) error
+	Stop(ctx context.Context, name string, timeout time.Duration) error
+	Kill(ctx context.Context, name string) error
+	Remove(ctx context.Context, name string) error
+	Inspect(ctx context.Context, name string) (*Handle, error)
+	// Logs streams container output until ctx is cancelled or the container exits.
+	Logs(ctx context.Context, name string, stdout, stderr io.Writer) error
+	// Stdin opens a pipe to the container's stdin. The returned writer must be
+	// closed by the caller when finished; implementations may return a no-op
+	// closer if unsupported.
+	Stdin(ctx context.Context, name string) (io.WriteCloser, error)
+	// Stats returns a point-in-time CPU/memory reading for a running
+	// container. It should only be called for running containers.
+	Stats(ctx context.Context, name string) (*ContainerStats, error)
+}
+
+// ContainerStats is a point-in-time resource reading for one container.
+type ContainerStats struct {
+	CPUPercent  float64 // percent of one core (100% = one core)
+	MemoryUsed  int64   // bytes currently used
+	MemoryLimit int64   // bytes the container may use
+}
+
+// ContainerName derives the container name for a server.
+func ContainerName(serverID string) string {
+	id := strings.ReplaceAll(serverID, "-", "")
+	if len(id) > 12 {
+		id = id[:12]
+	}
+	return "nex-" + id
+}
+
+// EnsureServerDir creates the host directory for a server's data.
+func EnsureServerDir(root, serverID string) (string, error) {
+	// Guard against path traversal: serverID must be a UUID.
+	if !isUUIDish(serverID) {
+		return "", errors.New("invalid server id")
+	}
+	dir := filepath.Join(root, "servers", serverID)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
+
+func isUUIDish(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i, c := range s {
+		switch i {
+		case 8, 13, 18, 23:
+			if c != '-' {
+				return false
+			}
+		default:
+			if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ParseImageEnv validates an image reference (no shell metacharacters).
+func ParseImageEnv(image string) (string, error) {
+	image = strings.TrimSpace(image)
+	if image == "" || strings.ContainsAny(image, " \t\n\"'") {
+		return "", errors.New("invalid image reference")
+	}
+	return image, nil
+}

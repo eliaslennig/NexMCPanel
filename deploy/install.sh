@@ -19,7 +19,6 @@
 #                     (default: github releases; override for self-hosting)
 #   SKIP_NODE=1   do not enroll this machine as a node
 #   SKIP_CADDY=1  do not install/configure the panel web server
-#   SKIP_IMAGES=1 do not pre-pull docker game images
 #
 # If nex-api/nex-scheduler/nex-agent/nex-cli binaries sit next to this script
 # (bin/ or .), they are installed directly instead of being downloaded.
@@ -41,7 +40,6 @@ NEX_VERSION="${NEX_VERSION:-latest}"
 NEX_RELEASE_BASE="${NEX_RELEASE_BASE:-https://github.com/eliaslennig/NexMCPanel/releases/download}"
 SKIP_NODE="${SKIP_NODE:-0}"
 SKIP_CADDY="${SKIP_CADDY:-0}"
-SKIP_IMAGES="${SKIP_IMAGES:-0}"
 ADDR=":8080"
 DB_NAME=nex
 DB_USER=nex
@@ -134,28 +132,11 @@ APT="apt-get -o DPkg::Lock::Timeout=900"
 dpkg --configure -a >/dev/null 2>&1 || true
 $APT update -qq
 $APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 runc >/dev/null
-# Docker is required to actually run game server containers.
-if ! command -v docker >/dev/null 2>&1; then
-  log "installing docker.io"
-  $APT install -y -qq docker.io >/dev/null || log "docker install failed, install it manually later"
-fi
-systemctl enable --now docker >/dev/null 2>&1 || true
+# runc is the only runtime dependency: NexMCPanel ships its own container
+# runtime (image store, overlayfs, lifecycle) — no Docker needed.
 systemctl enable --now postgresql >/dev/null 2>&1 || true
 
-# Pre-pull the container images game servers run on, in the background, so
-# the first server start doesn't wait on a multi-hundred-MB download.
-if [ "$SKIP_IMAGES" != "1" ] && command -v docker >/dev/null 2>&1; then
-  (
-    sleep 10 # let dockerd finish initializing
-    for img in eclipse-temurin:25-jre itzg/minecraft-bedrock-server:latest; do
-      docker pull "$img" >>/var/log/nex-docker-pull.log 2>&1 || true
-    done
-  ) &
-fi
-
 id nex >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -d /var/lib/nex -m nex
-# The agent manages game containers through the Docker socket.
-usermod -aG docker nex 2>/dev/null || true
 mkdir -p /opt/nex/bin /opt/nex/releases /opt/nex/panel /var/lib/nex /etc/nex
 # /opt/nex itself must be nex-writable: the panel updater stages
 # panel-new-* dirs there. bin/panel are fully owned for binary swaps.
@@ -378,34 +359,24 @@ NEX_NODE_ID=$NODE_ID
 NEX_NODE_TOKEN=$AGENT_TOKEN
 NEX_DATA_DIR=/var/lib/nex
 NEX_GAMES=minecraft_java,minecraft_bedrock,paper,purpur,folia,fabric,forge,neoforge,spigot,quilt,velocity,waterfall,travertine,bungeecord
-NEX_RUNTIME=${NEX_RUNTIME:-nex}
 NEX_RUNTIME_DIR=/var/lib/nex/runtime
 EOF
     chmod 600 /etc/nex/agent.env
 
-    # The docker runtime runs unprivileged (docker group); the own nex
-    # runtime needs root for namespaces, mounts and cgroups.
-    if [ "${NEX_RUNTIME:-nex}" = "nex" ]; then
-      AGENT_USER=root
-      AGENT_GROUP=root
-      AGENT_SUPP=""
-    else
-      AGENT_USER=nex
-      AGENT_GROUP=nex
-      AGENT_SUPP="SupplementaryGroups=docker"
-    fi
+    # The nex runtime needs root for namespaces, mounts and cgroups.
+    AGENT_USER=root
+    AGENT_GROUP=root
 
     cat > /etc/systemd/system/nex-agent.service <<EOF
 [Unit]
 Description=NexMCPanel node agent
-After=network-online.target docker.service nex-api.service
+After=network-online.target nex-api.service
 Wants=network-online.target
 
 [Service]
 Type=simple
 User=$AGENT_USER
 Group=$AGENT_GROUP
-$AGENT_SUPP
 EnvironmentFile=/etc/nex/agent.env
 ExecStart=/opt/nex/bin/nex-agent
 Restart=always
@@ -448,7 +419,7 @@ fi
 [ "$SKIP_NODE" = "1" ] || cat <<EOF
  Node:      this machine is enrolled; check Nodes in the panel.
 
- Next: open the panel, create a server. Docker must be running
- for containerized server types.
+ Next: open the panel, create a server. The first start downloads
+ the server image into NexRuntime's own image store.
 ============================================================
 EOF

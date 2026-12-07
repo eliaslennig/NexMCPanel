@@ -15,7 +15,7 @@ import (
 // Server drain/restore around updates.
 //
 // Before the updater swaps binaries or restarts services, running game
-// servers are gracefully stopped (docker stop via a server.stop job) so
+// servers are gracefully stopped (container stop via a server.stop job) so
 // worlds save cleanly, then started again afterwards:
 //
 //   - host updates (auto-updater, manual apply/rollback of nex-api /

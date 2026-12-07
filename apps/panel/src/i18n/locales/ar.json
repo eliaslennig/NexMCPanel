@@ -245,7 +245,6 @@
     "installAgent": "ثبّت ملف nex-agent الثنائي على العقدة ثم شغّله بإحدى هذه الطرق:",
     "tabBinary": "الثنائي",
     "systemdHint": "احفظه كـ /etc/systemd/system/nex-agent.service ثم نفّذ systemctl enable --now nex-agent.",
-    "dockerHint": "يتطلب Docker على العقدة. يحصل حاوية الوكيل على وصول إلى مقبس Docker لإدارة حاويات خوادم الألعاب.",
     "binaryHint": "ابنِه بـ go build ./cmd/nex-agent أو نزّل ملفاً ثنائياً للإصدار. راجع docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "المنافذ",
     "portsHint": "مفصولة بفواصل (مثال: 25565). تُطبق بعد إعادة التشغيل.",
     "portsInvalid": "يجب أن تكون المنافذ أرقامًا صالحة (1-65535) مفصولة بفواصل.",
-    "dockerNetTitle": "ملاحظة شبكة Docker",
-    "dockerNetBody": "إذا احتاجت حاوية (مثل Velocity) للوصول إلى حاوية Docker أخرى، فلن يعمل 127.0.0.1 بين الحاويات. استخدم عنوان IP لبوابة Docker الخاصة بالمضيف (غالبًا 172.17.0.1) أو عنوان شبكة Docker مشتركة.",
-    "dockerNetCmdLabel": "للعثور على IP البوابة:",
     "automation": "الأتمتة",
     "automationHint": "عمليات إعادة التشغيل المجدولة والإشعارات وتحديثات المكونات الإضافية.",
     "autoRestart": "إعادة التشغيل المجدولة",

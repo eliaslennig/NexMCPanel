@@ -245,7 +245,6 @@
     "installAgent": "ノードにnex-agentバイナリをインストールし、次のいずれかの方法で起動します：",
     "tabBinary": "バイナリ",
     "systemdHint": "/etc/systemd/system/nex-agent.serviceとして保存し、systemctl enable --now nex-agentを実行します。",
-    "dockerHint": "ノードにDockerが必要です。エージェントコンテナはDockerソケットへのアクセスを取得し、ゲームサーバーコンテナを管理します。",
     "binaryHint": "go build ./cmd/nex-agentでビルドするか、リリースバイナリをダウンロードします。docs/agent-install.mdを参照。"
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "ポート",
     "portsHint": "カンマ区切り（例: 25565）。再起動後に反映されます。",
     "portsInvalid": "ポートは有効な数値（1-65535）をカンマ区切りで指定してください。",
-    "dockerNetTitle": "Docker ネットワークの注意",
-    "dockerNetBody": "あるコンテナ（例: Velocity）から別の Docker コンテナへ接続する場合、コンテナ間では 127.0.0.1 は使えません。ホストの Docker ゲートウェイ IP（多くの場合 172.17.0.1）か、共有 Docker ネットワークのアドレスを使用してください。",
-    "dockerNetCmdLabel": "ゲートウェイ IP を確認:",
     "automation": "自動化",
     "automationHint": "スケジュールされた再起動、通知、プラグインの更新。",
     "autoRestart": "スケジュールされた再起動",

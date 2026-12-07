@@ -25,12 +25,11 @@ in a `panel/` directory next to the script, the installer additionally:
   is reachable at `http://<server-ip>` (or `PUBLIC_URL=http://<ip>:<port>` for
   a custom port).
 
-It also pre-pulls the Docker images game servers run on
-(`eclipse-temurin:21-jre`, `itzg/minecraft-bedrock-server`) in the background so
-the first server start is fast.
+Game servers run on **NexRuntime**, NexMCPanel's own container runtime —
+their images are pulled into its own store on first start.
 
 Options: `SKIP_NODE=1` (no local node), `SKIP_CADDY=1` (no web server),
-`SKIP_IMAGES=1` (no image pre-pull), `--release-base URL` (binary source).
+`--release-base URL` (binary source).
 
 ### Building a release bundle
 
@@ -54,7 +53,7 @@ multiple nodes, reverse proxies).
 This guide installs the full stack on a single Debian 12+ (or Ubuntu 22.04+)
 machine: PostgreSQL, the control plane (`nex-api` + `nex-scheduler`), the web
 panel, and one local node (`nex-agent`) that runs your Minecraft servers in
-Docker containers.
+containers on **NexRuntime** — our own runtime, no Docker required.
 
 For multi-node setups, repeat only the **node** part on each additional
 machine — the panel creates a one-click enroll token for each node.
@@ -63,7 +62,7 @@ machine — the panel creates a one-click enroll token for each node.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git curl ca-certificates docker.io \
+sudo apt-get install -y git curl ca-certificates runc \
     postgresql postgresql-contrib build-essential
 
 # Go 1.23+ (adjust version if needed)
@@ -72,9 +71,9 @@ sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go1.23.4.linux-amd64.ta
 export PATH=$PATH:/usr/local/go/bin
 ```
 
-Docker must be running (`systemctl enable --now docker`). Game servers run as
-unprivileged containers; the agent needs access to the Docker socket (it runs
-as the `nex` user — add it to the `docker` group: `usermod -aG docker nex`).
+`runc` is the only runtime dependency — NexRuntime handles images, storage
+and lifecycle itself. The agent must run as **root** (namespaces, mounts,
+cgroups); game containers still run unprivileged inside.
 
 ## 2. Get the code and build
 
@@ -85,6 +84,7 @@ cd /opt/nex/src
 sudo -u nex /usr/local/go/bin/go build -o /opt/nex/bin/nex-api     ./cmd/nex-api
 sudo -u nex /usr/local/go/bin/go build -o /opt/nex/bin/nex-scheduler ./cmd/nex-scheduler
 sudo -u nex /usr/local/go/bin/go build -o /opt/nex/bin/nex-agent  ./cmd/nex-agent
+sudo -u nex /usr/local/go/bin/go build -o /opt/nex/bin/nex-shim   ./cmd/nex-shim
 sudo -u nex /usr/local/go/bin/go build -o /opt/nex/bin/nex-cli    ./cmd/nex-cli
 sudo chown -R nex:nex /opt/nex
 ```
@@ -182,13 +182,14 @@ sudo systemctl enable --now nex-api nex-scheduler
 
 In the panel: **Nodes → New node**. The enroll dialog shows a one-time agent
 token plus a **Download install script (Debian)** button — that script installs
-Docker, the `nex` user, the systemd unit, and starts the agent.
+`runc`, the systemd unit, and starts the agent as root.
 
 Manual equivalent:
 
 ```bash
 install -m 0755 /opt/nex/bin/nex-agent /usr/local/bin/nex-agent
-mkdir -p /var/lib/nex && chown nex:nex /var/lib/nex
+install -m 0755 /opt/nex/bin/nex-shim  /usr/local/bin/nex-shim
+mkdir -p /var/lib/nex
 # then run with the token shown in the panel:
 #   nex-agent --api wss://panel.example.com/api/v1/agent/connect \
 #     --node-id <NODE_UUID> --token <TOKEN> --data-dir /var/lib/nex
@@ -200,5 +201,6 @@ Open the panel, register the first account — it becomes admin of its own
 organization. Then create Minecraft servers under **Minecraft Servers → New**.
 
 Installer-based flavors (Forge, NeoForge, Spigot, Quilt) run their installers
-inside a throwaway `eclipse-temurin:21-jre` container during install — Docker
-must be available on the node (it is, per step 1).
+inside a throwaway `eclipse-temurin:21-jre` container during install — pulled
+and run by NexRuntime itself, `runc` must be available on the node (it is,
+per step 1).

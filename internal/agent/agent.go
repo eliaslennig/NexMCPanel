@@ -10,11 +10,9 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -31,8 +29,6 @@ type Config struct {
 	NodeID     string
 	Token      string
 	DataDir    string // root for server data, backups, staging
-	DockerBin  string // optional docker binary override
-	Runtime    string // "" or "docker" = docker CLI; "nex" = own runtime (requires root + runc)
 	RuntimeDir string // nexruntime state root (default <DataDir>/runtime)
 	Games      []string
 }
@@ -59,21 +55,16 @@ type serverRuntime struct {
 	diskSampledAt time.Time
 }
 
-// New constructs an Agent.
+// New constructs an Agent backed by the nex runtime (NexMCPanel's own
+// container runtime — no Docker required).
 func New(cfg Config) *Agent {
-	var drv nextruntime.Driver
-	if cfg.Runtime == "nex" {
-		root := cfg.RuntimeDir
-		if root == "" {
-			root = filepath.Join(cfg.DataDir, "runtime")
-		}
-		drv = ownruntime.New(root, "", "")
-	} else {
-		drv = nextruntime.NewDocker(cfg.DockerBin)
+	root := cfg.RuntimeDir
+	if root == "" {
+		root = filepath.Join(cfg.DataDir, "runtime")
 	}
 	return &Agent{
 		cfg:       cfg,
-		driver:    drv,
+		driver:    ownruntime.New(root, "", ""),
 		sampler:   newSampler(),
 		servers:   make(map[string]*serverRuntime),
 		stdinByID: make(map[string]chan string),
@@ -251,7 +242,7 @@ func (a *Agent) heartbeatLoop(ctx context.Context) {
 }
 
 func (a *Agent) collectServerStats() []agentprotocol.ServerStat {
-	// Snapshot under lock, then do docker inspects and disk walks unlocked —
+	// Snapshot under lock, then do runtime inspects and disk walks unlocked —
 	// holding a.mu across those would stall message handling.
 	a.mu.Lock()
 	type entry struct {
@@ -272,7 +263,7 @@ func (a *Agent) collectServerStats() []agentprotocol.ServerStat {
 			st.Status = h.Status
 			if h.Status == "running" {
 				if cs, err := a.driver.Stats(context.Background(), rt.Container); err == nil {
-					// docker reports CPU as % of a single core; normalize to
+					// CPU is % of a single core; normalize to
 					// % of the whole node so it matches node metrics.
 					st.CPUPercent = cs.CPUPercent / float64(runtime.NumCPU())
 					st.MemoryUsed = cs.MemoryUsed
@@ -338,15 +329,8 @@ func dirSize(dir string) int64 {
 // adoptContainers re-registers containers this agent manages that survived a
 // restart: per-server stats and console log streams only work for servers in
 // the runtime registry, which is otherwise populated solely by job execution.
-// The nex-server-id label identifies the server; containers created before
-// that label existed fall back to matching the nex-<id12> name prefix against
-// on-disk server directories.
 func (a *Agent) adoptContainers(ctx context.Context) {
-	if a.cfg.Runtime == "nex" {
-		a.adoptNexContainers(ctx)
-		return
-	}
-	a.adoptDockerContainers(ctx)
+	a.adoptNexContainers(ctx)
 }
 
 // adoptNexContainers re-registers nexruntime containers from on-disk state.
@@ -371,63 +355,6 @@ func (a *Agent) adoptNexContainers(ctx context.Context) {
 			}
 			slog.Info("adopted nexruntime container", "server", c.ServerID, "container", c.Name, "status", c.Status)
 		}
-	}
-}
-
-func (a *Agent) adoptDockerContainers(ctx context.Context) {
-	bin := a.cfg.DockerBin
-	if bin == "" {
-		bin = "docker"
-	}
-	out, err := exec.CommandContext(ctx, bin, "ps", "-aq", "--filter", "label=managed-by=nex").Output()
-	if err != nil {
-		return // docker unavailable; nothing to adopt
-	}
-	var ids []string
-	for _, id := range strings.Fields(string(out)) {
-		ids = append(ids, id)
-	}
-	if len(ids) == 0 {
-		return
-	}
-
-	// Map container-name prefix (nex-<first 12 of uuid>) -> server id for
-	// containers that predate the nex-server-id label.
-	prefixToID := map[string]string{}
-	if ents, err := os.ReadDir(a.dataPath("servers", "servers")); err == nil {
-		for _, e := range ents {
-			if e.IsDir() && len(e.Name()) == 36 {
-				prefixToID["nex-"+strings.ReplaceAll(e.Name()[:12], "-", "")] = e.Name()
-			}
-		}
-	}
-
-	for _, id := range ids {
-		info, err := exec.CommandContext(ctx, bin, "inspect", "--format",
-			`{{.Name}}|{{index .Config.Labels "nex-server-id"}}|{{.Id}}|{{.State.Status}}`, id).Output()
-		if err != nil {
-			continue
-		}
-		parts := strings.SplitN(strings.TrimSpace(string(info)), "|", 4)
-		if len(parts) != 4 {
-			continue
-		}
-		name := strings.TrimPrefix(parts[0], "/")
-		serverID := parts[1]
-		if serverID == "" {
-			serverID = prefixToID[name]
-		}
-		if serverID == "" {
-			continue
-		}
-		a.putRuntime(serverID, &serverRuntime{
-			Spec:      &agentprotocol.ServerSpec{ID: serverID},
-			Container: parts[2],
-		})
-		if parts[3] == "running" {
-			a.startLogStream(serverID, parts[2])
-		}
-		slog.Info("adopted container", "server", serverID, "container", name, "status", parts[3])
 	}
 }
 

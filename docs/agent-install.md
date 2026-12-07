@@ -2,9 +2,10 @@
 
 ## Requirements
 
-- Linux (x86_64 or arm64)
-- Docker Engine installed and running (`docker ps` works)
-- A dedicated unprivileged user in the `docker` group
+- Linux (x86_64 or arm64), Debian/Ubuntu recommended
+- `runc` installed (`apt-get install runc`) — the only runtime dependency
+- **Root**: the agent must run as root — NexRuntime needs namespaces,
+  mounts and cgroups. No Docker, no containerd, no docker group.
 - Outbound HTTPS/WSS access to the NEX panel
 
 ## 1. Build the binary
@@ -12,10 +13,12 @@
 ```bash
 git clone <repo> nex && cd nex
 go build -o nex-agent ./cmd/nex-agent
-sudo install -m 0755 nex-agent /usr/local/bin/
+go build -o nex-shim  ./cmd/nex-shim
+sudo install -m 0755 nex-agent nex-shim /usr/local/bin/
 ```
 
-Or use the provided image: `deploy/Dockerfile.agent`.
+`nex-shim` must sit next to `nex-agent` (or on `PATH`) — it supervises each
+game container.
 
 ## 2. Enroll the node
 
@@ -29,12 +32,11 @@ node ID.
 ```ini
 [Unit]
 Description=NEX Node Agent
-After=network-online.target docker.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=nex
-Group=docker
+User=root
 ExecStart=/usr/local/bin/nex-agent \
   --api wss://panel.example.com/api/v1/agent/connect \
   --node-id 00000000-0000-0000-0000-000000000000 \
@@ -42,18 +44,13 @@ ExecStart=/usr/local/bin/nex-agent \
   --data-dir /var/lib/nex
 Restart=always
 RestartSec=5
-NoNewPrivileges=true
-ProtectSystem=strict
-ReadWritePaths=/var/lib/nex
-PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
 ```
 
 ```bash
-sudo useradd --system --gid docker --home-dir /var/lib/nex --shell /usr/sbin/nologin nex
-sudo mkdir -p /var/lib/nex && sudo chown nex:docker /var/lib/nex
+sudo mkdir -p /var/lib/nex
 sudo systemctl daemon-reload && sudo systemctl enable --now nex-agent
 journalctl -u nex-agent -f
 ```
@@ -71,8 +68,11 @@ The agent connects outbound only; no firewall inbound rules are needed for it.
 
 ```
 /var/lib/nex/
-  servers/<server-uuid>/   bind-mounted into the game container at /data
+  servers/<server-uuid>/        bind-mounted into the game container at /data
   backups/<backup-uuid>.tar.gz
+  runtime/                      NexRuntime state root
+    images/                     own OCI image store (manifest + blobs + rootfs)
+    containers/<name>/          per-container bundle, state.json, logs, console FIFO
 ```
 
 ## Security model
@@ -83,4 +83,5 @@ The agent connects outbound only; no firewall inbound rules are needed for it.
   no remote shell.
 - File operations are confined to each server's directory (`internal/files`
   rejects traversal and symlink escapes).
-- Containers run unprivileged with dropped capabilities.
+- Containers run unprivileged: capabilities dropped, `no-new-privileges`,
+  cgroup v2 CPU/memory limits, read-only `/proc`+`/sys` paths.

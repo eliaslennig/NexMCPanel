@@ -327,27 +327,24 @@ function CreateNodeModal({ onClose, onCreated }: {
 
 function EnrollModal({ info, onClose }: { info: EnrollInfo; onClose: () => void }) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<'binary' | 'docker' | 'systemd'>('binary');
+  const [tab, setTab] = useState<'binary' | 'systemd'>('binary');
   const connectUrl = info.url || 'wss://YOUR-PANEL/api/v1/agent/connect';
   const dataDir = info.dataDir || '/var/lib/nex';
   const binaryCmd = `nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}`;
   const systemdUnit = `[Unit]
 Description=NexMCPanel Node Agent
-After=network-online.target docker.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
 ExecStart=/opt/nex/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
 Restart=always
 RestartSec=5
-User=nex
+# The nex runtime needs root for namespaces, mounts and cgroups.
+User=root
 
 [Install]
 WantedBy=multi-user.target`;
-  const dockerCmd = `docker run -d --name nex-agent --restart unless-stopped \\
-  -v /var/run/docker.sock:/var/run/docker.sock \\
-  -v ${dataDir}:/data \\
-  nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir /data`;
 
   const installScript = `#!/usr/bin/env bash
 # NexMCPanel node bootstrap for Debian/Ubuntu
@@ -356,7 +353,9 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y docker.io curl ca-certificates
+# runc is the only runtime dependency — NexMCPanel ships its own
+# container runtime (image store, overlayfs, lifecycle). No Docker.
+apt-get install -y runc curl ca-certificates
 
 id nex &>/dev/null || useradd -r -s /usr/sbin/nologin -d ${dataDir} nex
 
@@ -365,8 +364,10 @@ id nex &>/dev/null || useradd -r -s /usr/sbin/nologin -d ${dataDir} nex
 AGENT_BIN="\${AGENT_BIN:-$PWD/nex-agent}"
 mkdir -p /opt/nex/bin
 install -m 0755 "$AGENT_BIN" /opt/nex/bin/nex-agent
-# The agent swaps its own binary during self-updates, so it must own the dir.
-chown nex:nex /opt/nex/bin /opt/nex/bin/nex-agent
+
+# nex-shim supervises each game container; install it next to the agent.
+SHIM_BIN="\${SHIM_BIN:-$PWD/nex-shim}"
+[ -f "$SHIM_BIN" ] && install -m 0755 "$SHIM_BIN" /opt/nex/bin/nex-shim
 
 mkdir -p ${dataDir}
 chown -R nex:nex ${dataDir}
@@ -374,14 +375,15 @@ chown -R nex:nex ${dataDir}
 cat > /etc/systemd/system/nex-agent.service <<'UNIT'
 [Unit]
 Description=NexMCPanel Node Agent
-After=network-online.target docker.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
 ExecStart=/opt/nex/bin/nex-agent --api ${connectUrl} --node-id ${info.id} --token ${info.token} --data-dir ${dataDir}
 Restart=always
 RestartSec=5
-User=nex
+# The nex runtime needs root for namespaces, mounts and cgroups.
+User=root
 
 [Install]
 WantedBy=multi-user.target
@@ -432,7 +434,7 @@ echo "NexMCPanel agent installed and started."
       </p>
 
       <div className="mb-3 flex gap-1 rounded-lg border border-[var(--color-border)] p-0.5 w-fit">
-        {([['binary', t('nodes.tabBinary')], ['docker', 'Docker'], ['systemd', 'Systemd']] as const).map(([id, label]) => (
+        {([['binary', t('nodes.tabBinary')], ['systemd', 'Systemd']] as const).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)}
             className={`rounded-md px-3 py-1 text-xs font-medium ${tab === id ? 'bg-[var(--color-panel3)] text-[var(--color-text)]' : 'text-[var(--color-muted)]'}`}>
             {label}
@@ -442,17 +444,16 @@ echo "NexMCPanel agent installed and started."
 
       <div className="relative">
         <pre className="mono overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[#070a0f] p-4 text-[12px] leading-relaxed text-[var(--color-ok)]">
-          {tab === 'binary' ? binaryCmd : tab === 'docker' ? dockerCmd : systemdUnit}
+          {tab === 'binary' ? binaryCmd : systemdUnit}
         </pre>
         <div className="absolute right-2 top-2">
-          <CopyButton text={tab === 'binary' ? binaryCmd : tab === 'docker' ? dockerCmd : systemdUnit} label="" />
+          <CopyButton text={tab === 'binary' ? binaryCmd : systemdUnit} label="" />
         </div>
       </div>
 
       <div className="mt-3 flex items-start gap-2 text-xs text-[var(--color-faint)]">
         <IconTerminal width={14} height={14} className="mt-0.5 shrink-0" />
         {tab === 'systemd' && <span>{t('nodes.systemdHint')}</span>}
-        {tab === 'docker' && <span>{t('nodes.dockerHint')}</span>}
         {tab === 'binary' && <span>{t('nodes.binaryHint')}</span>}
       </div>
 

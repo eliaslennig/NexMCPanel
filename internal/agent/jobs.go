@@ -130,7 +130,7 @@ func (a *Agent) jobInstall(ctx context.Context, job *agentprotocol.Job) error {
 	// Image-based templates (e.g. itzg/*, lloesche/*) ship a ready server in
 	// the image and have no install steps; the bind-mounted dir is enough.
 	if len(spec.InstallSteps) > 0 {
-		if err := runInstallSteps(ctx, dir, spec.InstallSteps, spec.Env, func(pct int, msg string) {
+		if err := runInstallSteps(ctx, a.driver, dir, spec.InstallSteps, spec.Env, func(pct int, msg string) {
 			a.reportProgress(job.ID, pct, msg)
 		}); err != nil {
 			a.reportStatus(spec.ID, "error", "")
@@ -177,8 +177,8 @@ func containerSpec(spec *agentprotocol.ServerSpec, dir string) *runtime.Spec {
 		// Run as the owner of the server dir so the bind-mounted data is
 		// readable/writable inside the container. Deriving from the dir
 		// (not the agent's uid) stays correct whether the agent runs
-		// unprivileged (docker runtime) or as root (nex runtime) — the
-		// container gets no capabilities, so the uid must match the data.
+		// unprivileged or as root — the container gets no capabilities,
+		// so the uid must match the data.
 		User:     dirOwner(dir),
 		ServerID: spec.ID,
 	}
@@ -349,7 +349,7 @@ func (a *Agent) startLogStream(serverID, containerName string) {
 	}()
 }
 
-// writeStdin forwards a console command to the container via docker attach.
+// writeStdin forwards a console command to the container.
 func (a *Agent) writeStdin(serverID, line string) {
 	rt := a.getRuntime(serverID)
 	if rt == nil || rt.Container == "" {

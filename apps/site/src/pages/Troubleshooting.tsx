@@ -18,13 +18,13 @@ journalctl -u nex-api --since "1 hour ago" | grep -i error`}</code></pre>
           <li>Check <code>NEX_API_URL</code> in <code>/etc/nex/agent.env</code> is reachable from the node (<code>curl -v &lt;url&gt;</code>).</li>
           <li>Restart the agent after token changes: <code>systemctl restart nex-agent</code>.</li>
           <li>Firewall: nodes need outbound 443 (or your API port) only.</li>
-          <li>Confirm Docker is running on the node: <code>systemctl status docker</code>.</li>
+          <li>Confirm <code>runc</code> is installed on the node: <code>runc --version</code>.</li>
         </ul>
 
         <h2>Server won't start</h2>
         <ul>
           <li>Open the server <strong>Console</strong> tab. Installer errors (Forge/NeoForge/Quilt) show there with the real cause.</li>
-          <li>Verify the container exists: <code>docker ps -a | grep nex-</code>.</li>
+          <li>Verify the container state: <code>cat /var/lib/nex/runtime/containers/*/state.json</code>.</li>
           <li>RAM overcommit is blocked: lower another server's allocation or the create/update fails with a clear 409.</li>
           <li>Port conflicts only matter for proxies; Java servers are reached via their allocated port.</li>
         </ul>

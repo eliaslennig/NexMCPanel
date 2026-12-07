@@ -44,18 +44,18 @@ type Config struct {
 // Load reads configuration from environment variables with dev-friendly defaults.
 func Load() *Config {
 	return &Config{
-		Addr:             envOr("NEX_ADDR", ":8080"),
-		DatabaseURL:      envOr("NEX_DATABASE_URL", "postgres://nex:nex@localhost:5432/nex?sslmode=disable"),
-		RegistrationOpen: envBool("NEX_REGISTRATION_OPEN", true),
-		SecureCookies:    envBool("NEX_SECURE_COOKIES", false),
-		PublicURL:        envOr("NEX_PUBLIC_URL", "ws://localhost:8080"),
-		AgentDataDirHint: envOr("NEX_AGENT_DATA_DIR", "/var/lib/nex"),
-		LogLevel:         envOr("NEX_LOG_LEVEL", "info"),
-		AdminEmail:       envOr("NEX_ADMIN_EMAIL", ""),
-		ReleasesDir:      envOr("NEX_RELEASES_DIR", "/opt/nex/releases"),
-		ReleasesURL:      envOr("NEX_RELEASES_URL", "https://nexmcpanel.xyz/releases"),
-		PanelDir:         envOr("NEX_PANEL_DIR", "/opt/nex/panel"),
-		AutoUpdate:       envOr("NEX_AUTO_UPDATE", "1") != "0",
+		Addr:               envOr("NEX_ADDR", ":8080"),
+		DatabaseURL:        envOr("NEX_DATABASE_URL", "postgres://nex:nex@localhost:5432/nex?sslmode=disable"),
+		RegistrationOpen:   envBool("NEX_REGISTRATION_OPEN", true),
+		SecureCookies:      envBool("NEX_SECURE_COOKIES", false),
+		PublicURL:          envOr("NEX_PUBLIC_URL", "ws://localhost:8080"),
+		AgentDataDirHint:   envOr("NEX_AGENT_DATA_DIR", "/var/lib/nex"),
+		LogLevel:           envOr("NEX_LOG_LEVEL", "info"),
+		AdminEmail:         envOr("NEX_ADMIN_EMAIL", ""),
+		ReleasesDir:        envOr("NEX_RELEASES_DIR", "/opt/nex/releases"),
+		ReleasesURL:        envOr("NEX_RELEASES_URL", "https://nexmcpanel.xyz/releases"),
+		PanelDir:           envOr("NEX_PANEL_DIR", "/opt/nex/panel"),
+		AutoUpdate:         envOr("NEX_AUTO_UPDATE", "1") != "0",
 		AutoUpdateInterval: envDuration("NEX_AUTO_UPDATE_INTERVAL", time.Minute),
 	}
 }

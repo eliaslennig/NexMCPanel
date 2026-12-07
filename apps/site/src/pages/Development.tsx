@@ -11,7 +11,8 @@ export default function Development() {
           <thead><tr><th>Component</th><th>Tech</th><th>Path</th></tr></thead>
           <tbody>
             <tr><td>Control plane</td><td>Go: REST API, WebSockets, auth, jobs</td><td><code>cmd/nex-api</code>, <code>internal/</code></td></tr>
-            <tr><td>Node agent</td><td>Go: executes jobs via Docker</td><td><code>cmd/nex-agent</code></td></tr>
+            <tr><td>Node agent</td><td>Go: executes jobs via NexRuntime (own container runtime)</td><td><code>cmd/nex-agent</code>, <code>internal/nexruntime</code></td></tr>
+            <tr><td>Container shim</td><td>Go: per-container supervisor (runc exec, console, logs)</td><td><code>cmd/nex-shim</code></td></tr>
             <tr><td>Scheduler</td><td>Go: persistent job dispatcher</td><td><code>cmd/nex-scheduler</code></td></tr>
             <tr><td>CLI</td><td>Go admin client</td><td><code>cmd/nex-cli</code></td></tr>
             <tr><td>Panel</td><td>React + TypeScript + Vite + Tailwind</td><td><code>apps/panel</code></td></tr>

@@ -245,7 +245,6 @@
     "installAgent": "Installeer de nex-agent-binary op de node en start hem daarna met een van deze methoden:",
     "tabBinary": "Binary",
     "systemdHint": "Sla op als /etc/systemd/system/nex-agent.service en voer daarna systemctl enable --now nex-agent uit.",
-    "dockerHint": "Vereist Docker op de node. De agentcontainer krijgt toegang tot de Docker-socket om spelservercontainers te beheren.",
     "binaryHint": "Bouw met go build ./cmd/nex-agent of download een release-binary. Zie docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Poorten",
     "portsHint": "Komma-gescheiden (bijv. 25565). Wordt actief na herstart.",
     "portsInvalid": "Poorten moeten geldige nummers zijn (1-65535), komma-gescheiden.",
-    "dockerNetTitle": "Docker-netwerk opmerking",
-    "dockerNetBody": "Als een container (bijv. Velocity) een andere Docker-container moet bereiken, werkt 127.0.0.1 niet tussen containers. Gebruik het Docker-gateway-IP van de host (vaak 172.17.0.1) of een gedeeld Docker-netwerkadres.",
-    "dockerNetCmdLabel": "Gateway-IP vinden:",
     "automation": "Automatisering",
     "automationHint": "Geplande herstarts, meldingen en plug-in-updates.",
     "autoRestart": "Geplande herstart",

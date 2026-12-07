@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/eliaslennig/NexMCPanel/internal/auth"
 	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // AgentConn is a live WebSocket connection to a node agent.

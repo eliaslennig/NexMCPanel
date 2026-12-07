@@ -13,11 +13,11 @@ const features = [
   { to: '/features#stats', icon: 'M22 12h-4l-3 9L9 3l-3 9H2', title: 'Live stats', desc: 'Per-server CPU, RAM and disk with history sparklines. Node metrics too.', d: 'd1' },
   { to: '/features#nodes', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20', title: 'Multi-node', desc: 'Servers across as many machines as you want. Agents dial out, no open ports.', d: 'd2' },
   { to: '/features#users', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75', title: 'Users & permissions', desc: 'Per-server access roles. Admin-only creation, RAM limits per node.', d: '' },
-  { to: '/features#isolation', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10', title: 'Isolated containers', desc: 'Every server in its own unprivileged Docker container with resource limits.', d: 'd1' },
+  { to: '/features#isolation', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10', title: 'Own container runtime', desc: 'NexRuntime — our own runtime with per-server isolation and resource limits. No Docker needed.', d: 'd1' },
 ];
 
 const steps = [
-  { n: '01', title: 'Run the installer', desc: 'One command on any Debian/Ubuntu VPS. It installs PostgreSQL, Docker, Caddy and all services, including the first admin account.' },
+  { n: '01', title: 'Run the installer', desc: 'One command on any Debian/Ubuntu VPS. It installs PostgreSQL, runc, Caddy and all services, including the first admin account.' },
   { n: '02', title: 'Create a server', desc: 'Pick a template (Paper, Fabric, Velocity…), choose a version, set RAM and CPU. The node agent installs and starts it automatically.' },
   { n: '03', title: 'Invite your friends', desc: 'Add users in the panel and grant them access to their servers. They get console, files, plugins and backups, scoped to what you allow.' },
 ];
@@ -39,7 +39,7 @@ export default function Home() {
         <div className="wrap hero-inner">
           <div className="hero-badge reveal">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-            Stop renting panels &middot; Open source &middot; Self-hosted &middot; Docker native
+            Stop renting panels &middot; Open source &middot; Self-hosted &middot; Own container runtime
           </div>
           <h1 className="reveal d1">Your own <span className="grad">Minecraft server panel</span></h1>
           <p className="sub reveal d2">
@@ -63,7 +63,7 @@ export default function Home() {
               <pre>
                 <span className="p">$</span> <span className="hl">{INSTALL_CMD}</span>
                 {'\n\n'}
-                <span className="c"># installs PostgreSQL, Docker &amp; Caddy</span>
+                <span className="c"># installs PostgreSQL, runc &amp; Caddy — no Docker</span>
                 {'\n'}
                 <span className="c"># sets up nex-api + nex-agent as systemd services</span>
                 {'\n'}

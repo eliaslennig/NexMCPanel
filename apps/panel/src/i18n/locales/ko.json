@@ -245,7 +245,6 @@
     "installAgent": "노드에 nex-agent 바이너리를 설치한 후 다음 방법 중 하나로 시작하세요:",
     "tabBinary": "바이너리",
     "systemdHint": "/etc/systemd/system/nex-agent.service로 저장한 후 systemctl enable --now nex-agent를 실행하세요.",
-    "dockerHint": "노드에 Docker가 필요합니다. 에이전트 컨테이너는 Docker 소켓에 접근하여 게임 서버 컨테이너를 관리합니다.",
     "binaryHint": "go build ./cmd/nex-agent로 빌드하거나 릴리스 바이너리를 다운로드하세요. docs/agent-install.md 참조."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "포트",
     "portsHint": "쉼표로 구분 (예: 25565). 재시작 후 적용됩니다.",
     "portsInvalid": "포트는 유효한 숫자(1-65535)여야 하며 쉼표로 구분합니다.",
-    "dockerNetTitle": "Docker 네트워크 참고",
-    "dockerNetBody": "한 컨테이너(예: Velocity)에서 다른 Docker 컨테이너에 연결해야 하는 경우, 컨테이너 간에는 127.0.0.1이 작동하지 않습니다. 호스트의 Docker 게이트웨이 IP(보통 172.17.0.1) 또는 공유 Docker 네트워크 주소를 사용하세요.",
-    "dockerNetCmdLabel": "게이트웨이 IP 확인:",
     "automation": "자동화",
     "automationHint": "예약된 다시 시작, 알림 및 플러그인 업데이트.",
     "autoRestart": "예약된 재시작",

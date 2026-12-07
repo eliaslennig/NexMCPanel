@@ -245,7 +245,6 @@
     "installAgent": "在節點上安裝 nex-agent 二進位檔，然後使用以下方法之一啟動：",
     "tabBinary": "二進位檔",
     "systemdHint": "儲存為 /etc/systemd/system/nex-agent.service，然後執行 systemctl enable --now nex-agent。",
-    "dockerHint": "需要節點上安裝 Docker。代理容器將取得 Docker socket 存取權限以管理遊戲伺服器容器。",
     "binaryHint": "使用 go build ./cmd/nex-agent 編譯或下載發佈二進位檔。參見 docs/agent-install.md。"
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "連接埠",
     "portsHint": "以逗號分隔（例如 25565）。重新啟動後生效。",
     "portsInvalid": "連接埠必須是有效數字（1-65535），並以逗號分隔。",
-    "dockerNetTitle": "Docker 網路提示",
-    "dockerNetBody": "如果一個容器（例如 Velocity）需要連線到另一個 Docker 容器，127.0.0.1 在容器之間無法使用。請改用主機的 Docker 閘道 IP（通常為 172.17.0.1）或共用 Docker 網路位址。",
-    "dockerNetCmdLabel": "查找閘道 IP：",
     "automation": "自動化",
     "automationHint": "規劃重新啟動、通知和插件更新。",
     "autoRestart": "預定重啟",

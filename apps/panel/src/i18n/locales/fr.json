@@ -245,7 +245,6 @@
     "installAgent": "Installez le binaire nex-agent sur le nœud, puis démarrez-le avec l'une de ces méthodes :",
     "tabBinary": "Binaire",
     "systemdHint": "Enregistrez comme /etc/systemd/system/nex-agent.service, puis exécutez systemctl enable --now nex-agent.",
-    "dockerHint": "Nécessite Docker sur le nœud. Le conteneur de l'agent obtient l'accès au socket Docker pour gérer les conteneurs des serveurs de jeu.",
     "binaryHint": "Compilez avec go build ./cmd/nex-agent ou téléchargez un binaire de release. Voir docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Ports",
     "portsHint": "Séparés par des virgules (ex. 25565). Pris en compte après redémarrage.",
     "portsInvalid": "Les ports doivent être des nombres valides (1-65535), séparés par des virgules.",
-    "dockerNetTitle": "Note réseau Docker",
-    "dockerNetBody": "Si un conteneur (ex. Velocity) doit atteindre un autre conteneur Docker, 127.0.0.1 ne fonctionne pas entre conteneurs. Utilisez l'IP passerelle Docker de l'hôte (souvent 172.17.0.1) ou une adresse de réseau Docker partagé.",
-    "dockerNetCmdLabel": "Trouver l'IP de la passerelle :",
     "automation": "Automatisation",
     "automationHint": "Redémarrages programmés, notifications et mises à jour du plugin.",
     "autoRestart": "Redémarrage programmé",

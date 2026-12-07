@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/eliaslennig/NexMCPanel/internal/auth"
 	"github.com/eliaslennig/NexMCPanel/internal/audit"
+	"github.com/eliaslennig/NexMCPanel/internal/auth"
 	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
@@ -148,13 +148,13 @@ func (d *deps) handleModrinthVersions(w http.ResponseWriter, r *http.Request) {
 	params.Set("loaders", mustJSON(prof.Loaders))
 
 	var versions []struct {
-		ID           string   `json:"id"`
-		Name         string   `json:"name"`
-		VersionNumber string  `json:"version_number"`
-		GameVersions []string `json:"game_versions"`
-		Loaders      []string `json:"loaders"`
-		DatePublished string  `json:"date_published"`
-		Files        []struct {
+		ID            string   `json:"id"`
+		Name          string   `json:"name"`
+		VersionNumber string   `json:"version_number"`
+		GameVersions  []string `json:"game_versions"`
+		Loaders       []string `json:"loaders"`
+		DatePublished string   `json:"date_published"`
+		Files         []struct {
 			Filename string `json:"filename"`
 			Size     int64  `json:"size"`
 			Primary  bool   `json:"primary"`

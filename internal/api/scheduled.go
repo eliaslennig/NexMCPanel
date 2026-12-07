@@ -41,7 +41,10 @@ func (d *deps) checkScheduledRestarts() {
 		slog.Warn("scheduled restart: query failed", "err", err)
 		return
 	}
-	type due struct{ id, nodeID, name string; warnMin int }
+	type due struct {
+		id, nodeID, name string
+		warnMin          int
+	}
 	var list []due
 	for rows.Next() {
 		var x due

@@ -245,7 +245,6 @@
     "installAgent": "Nainstalujte binárku nex-agent na uzel a poté ji spusťte jednou z těchto metod:",
     "tabBinary": "Binárka",
     "systemdHint": "Uložte jako /etc/systemd/system/nex-agent.service a poté spusťte systemctl enable --now nex-agent.",
-    "dockerHint": "Vyžaduje Docker na uzlu. Kontejner agenta získá přístup k Docker socketu pro správu kontejnerů herních serverů.",
     "binaryHint": "Sestavte pomocí go build ./cmd/nex-agent nebo stáhněte vydání binárky. Viz docs/agent-install.md."
   },
   "users": {
@@ -398,9 +397,6 @@
     "ports": "Porty",
     "portsHint": "Oddělené čárkou (např. 25565). Projeví se po restartu.",
     "portsInvalid": "Porty musí být platná čísla (1-65535), oddělená čárkou.",
-    "dockerNetTitle": "Poznámka k síti Docker",
-    "dockerNetBody": "Pokud se má jeden kontejner (např. Velocity) připojit k jinému Docker kontejneru, 127.0.0.1 mezi kontejnery nefunguje. Použijte IP brány Docker hostitele (často 172.17.0.1) nebo adresu sdílené Docker sítě.",
-    "dockerNetCmdLabel": "Zjistit IP brány:",
     "automation": "automatizace",
     "automationHint": "Plánované restarty, upozornění a aktualizace pluginů.",
     "autoRestart": "Plánovaný restart",
