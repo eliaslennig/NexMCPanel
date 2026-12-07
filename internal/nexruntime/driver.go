@@ -216,12 +216,18 @@ func (d *DriverImpl) Start(ctx context.Context, name string) error {
 	// Clear any stale runc state from a previous crashed run.
 	_, _ = d.runcCmd(ctx, "delete", "-f", name)
 
-	// Detach fully: own session, no stdio inheritance.
+	// Detach fully: own session, no stdio inheritance. Shim diagnostics
+	// (mount failures etc.) go to logs/shim.log — without this they were
+	// silently discarded, making first-start failures invisible.
+	shimLog, err := os.OpenFile(filepath.Join(cdir, "logs", "shim.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err == nil {
+		defer shimLog.Close()
+	}
 	cmd := exec.Command(d.shim, "-dir", cdir)
 	cmd.SysProcAttr = detachedProcAttr()
 	cmd.Stdin = nil
-	cmd.Stdout = nil
-	cmd.Stderr = nil
+	cmd.Stdout = shimLog
+	cmd.Stderr = shimLog
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start shim: %w", err)
 	}
@@ -333,8 +339,13 @@ func (d *DriverImpl) Inspect(ctx context.Context, name string) (*runtime.Handle,
 		return nil, err
 	}
 	h := &runtime.Handle{Name: st.Name, ContainerID: st.Name, Status: st.Status, ExitCode: st.ExitCode}
-	// If we think it's running but runc disagrees, trust runc.
-	if st.Status == "running" {
+	// If we think it's running but runc disagrees, trust runc — but only
+	// once the container has had time to come up: state.json flips to
+	// "running" optimistically at Start, while `runc state` only appears
+	// after the shim finishes mounting the overlay. Without this grace
+	// window a slow first mount reads as "exited" and the panel shows a
+	// bogus error on the first start after an agent restart.
+	if st.Status == "running" && (st.StartedAt.IsZero() || time.Since(st.StartedAt) > 15*time.Second) {
 		if out, err := d.runcCmd(ctx, "state", name); err != nil {
 			// runc state gone → container died without shim reporting.
 			d.markExited(name, -1)

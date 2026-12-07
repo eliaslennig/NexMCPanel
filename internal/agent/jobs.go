@@ -239,15 +239,31 @@ func (a *Agent) jobStart(ctx context.Context, job *agentprotocol.Job) (string, e
 	a.putRuntime(spec.ID, &serverRuntime{Spec: spec, Container: name})
 	a.startLogStream(spec.ID, name)
 
-	// Confirm running state.
-	time.Sleep(500 * time.Millisecond)
-	h, err := a.driver.Inspect(ctx, name)
-	cid := name
-	if err == nil {
-		cid = h.ContainerID
+	// Confirm the container actually came up. The shim marks state
+	// "running" before runc exists, so poll until runc confirms or the
+	// shim reports an exit — a single fixed sleep raced slow mounts.
+	var h *runtime.Handle
+	for i := 0; i < 40; i++ {
+		time.Sleep(250 * time.Millisecond)
+		hh, err := a.driver.Inspect(ctx, name)
+		if err != nil {
+			continue
+		}
+		if hh.Status == "running" {
+			h = hh
+			break
+		}
+		if hh.Status == "exited" {
+			a.reportStatus(spec.ID, "error", "")
+			return "", fmt.Errorf("container exited during startup (see logs/shim.log on the node)")
+		}
 	}
-	a.reportStatus(spec.ID, "running", cid)
-	return cid, nil
+	if h == nil {
+		a.reportStatus(spec.ID, "error", "")
+		return "", fmt.Errorf("container did not reach running state")
+	}
+	a.reportStatus(spec.ID, "running", h.ContainerID)
+	return h.ContainerID, nil
 }
 
 func (a *Agent) jobStop(ctx context.Context, job *agentprotocol.Job, kill bool) error {

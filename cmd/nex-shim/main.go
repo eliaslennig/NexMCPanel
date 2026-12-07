@@ -44,25 +44,36 @@ func main() {
 	logDir := filepath.Join(*dir, "logs")
 	statePath := filepath.Join(*dir, "state.json")
 
+	// Any fatal error below must leave state.json at "exited" — the agent
+	// marks the container running optimistically before spawning us, so a
+	// silent exit would leave a phantom "running" record forever.
+	fail := func(format string, args ...any) {
+		st := readState(statePath)
+		st.Name = name
+		st.Status = "exited"
+		st.ExitCode = 1
+		st.FinishedAt = time.Now()
+		writeState(statePath, st)
+		fmt.Fprintf(os.Stderr, "nex-shim: "+format+"\n", args...)
+		os.Exit(1)
+	}
+
 	// Console stdin: open the FIFO read-write so we never block and the
 	// agent's writers always find a reader.
 	fifoF, err := os.OpenFile(fifo, os.O_RDWR, 0)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "nex-shim: fifo: %v\n", err)
-		os.Exit(1)
+		fail("fifo: %v", err)
 	}
 	defer fifoF.Close()
 
 	outF, err := os.OpenFile(filepath.Join(logDir, "stdout.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "nex-shim: stdout log: %v\n", err)
-		os.Exit(1)
+		fail("stdout log: %v", err)
 	}
 	defer outF.Close()
 	errF, err := os.OpenFile(filepath.Join(logDir, "stderr.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "nex-shim: stderr log: %v\n", err)
-		os.Exit(1)
+		fail("stderr log: %v", err)
 	}
 	defer errF.Close()
 
@@ -80,8 +91,7 @@ func main() {
 	// never unmount it out from under the start.
 	unmount, err := mountOverlay(*dir)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "nex-shim: %v\n", err)
-		os.Exit(1)
+		fail("%v", err)
 	}
 	defer unmount()
 
