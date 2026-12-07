@@ -27,6 +27,10 @@ func mountOverlay(dir string) (func(), error) {
 		return nil, err
 	}
 	opts := fmt.Sprintf("lowerdir=%s,upperdir=%s,workdir=%s", m.Lowerdir, m.Upperdir, m.Workdir)
+	// A previous shim may have died leaving the overlay mounted (mounts
+	// live in the service's mount namespace, not the shim's). Detach any
+	// stale mount before stacking a fresh one.
+	_ = unix.Unmount(m.Target, unix.MNT_DETACH)
 	if err := unix.Mount("overlay", m.Target, "overlay", 0, opts); err != nil {
 		return nil, fmt.Errorf("overlay mount: %w", err)
 	}
