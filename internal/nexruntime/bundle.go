@@ -236,6 +236,9 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 		{Destination: "/dev/pts", Type: "devpts", Source: "devpts", Options: []string{"nosuid", "noexec", "newinstance", "ptmxmode=0666", "mode=0620", "gid=5"}},
 		{Destination: "/dev/shm", Type: "tmpfs", Source: "shm", Options: []string{"nosuid", "noexec", "nodev", "mode=1777", "size=65536k"}},
 		{Destination: "/dev/mqueue", Type: "mqueue", Source: "mqueue", Options: []string{"nosuid", "noexec", "nodev"}},
+		// Writable scratch space — image /tmp dirs are often root-owned
+		// 0755 which breaks unprivileged users (ImageIO temp files etc.).
+		{Destination: "/tmp", Type: "tmpfs", Source: "tmpfs", Options: []string{"nosuid", "nodev", "mode=1777"}},
 		{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"nosuid", "noexec", "nodev", "ro"}},
 		// Server data bind-mount.
 		{Destination: workDir, Type: "bind", Source: hostDir, Options: []string{"rbind", "rw"}},
