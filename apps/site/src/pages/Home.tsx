@@ -39,13 +39,13 @@ export default function Home() {
         <div className="wrap hero-inner">
           <div className="hero-badge reveal">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-            Open source &middot; Self-hosted &middot; Docker native
+            Stop renting panels &middot; Open source &middot; Self-hosted &middot; Docker native
           </div>
           <h1 className="reveal d1">Your own <span className="grad">Minecraft server panel</span></h1>
           <p className="sub reveal d2">
             Deploy, monitor and manage Minecraft servers across one or many nodes.
             Live console, file manager, plugin browser, backups and real-time stats
-            in a single lightweight install.
+            in a single lightweight install. Run NexMCPanel, not someone else's panel.
           </p>
           <div className="hero-ctas reveal d3">
             <Link className="btn btn-primary" to="/install">

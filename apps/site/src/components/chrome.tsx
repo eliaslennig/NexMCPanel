@@ -47,7 +47,7 @@ export function Footer() {
           <img src={logo} alt="" style={{ width: 20, height: 20, borderRadius: 5 }} />
           <span>Nex<span className="brand-accent">MC</span>Panel</span>
         </Link>
-        <span className="foot-copy">Open source &middot; Built with Go &amp; React</span>
+        <span className="foot-copy">Stop renting panels &middot; Open source &middot; Built with Go &amp; React</span>
         <div className="foot-links">
           <Link to="/features">Features</Link>
           <Link to="/install">Install</Link>
