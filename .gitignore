@@ -13,7 +13,8 @@ tsconfig.tsbuildinfo
 # release build output
 release/
 
-# go build artifacts
-nex-agent
-nex-shim
-nex-panel
+# go build artifacts (root-level strays only — release binaries under
+# apps/site/public/releases/ must stay tracked)
+/nex-agent
+/nex-shim
+/nex-panel
