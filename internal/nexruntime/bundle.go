@@ -15,29 +15,8 @@ func (d *DriverImpl) bundleDir(name string) string {
 	return filepath.Join(d.root, "containers", name)
 }
 
-// prepareRootfs mounts the overlay filesystem for a container:
-// lowerdir = extracted image rootfs, upper/work = per-container dirs,
-// merged = bundle/rootfs — the standard OCI layout runc expects.
-func (d *DriverImpl) prepareRootfs(cdir, bundleDir, imageRootfs string) (string, error) {
-	upper := filepath.Join(cdir, "upper")
-	work := filepath.Join(cdir, "work")
-	merged := filepath.Join(bundleDir, "rootfs")
-	for _, p := range []string{upper, work, merged} {
-		if err := os.MkdirAll(p, 0o755); err != nil {
-			return "", err
-		}
-	}
-	// Already mounted? (idempotent re-create)
-	if mounted(merged) {
-		return merged, nil
-	}
-	opts := fmt.Sprintf("lowerdir=%s,upperdir=%s,workdir=%s", imageRootfs, upper, work)
-	if err := unixMount("overlay", merged, "overlay", opts); err != nil {
-		return "", fmt.Errorf("overlay mount: %w", err)
-	}
-	return merged, nil
-}
-
+// teardownRootfs unmounts a leftover overlay (e.g. after a shim crash).
+// The mount itself is performed by nex-shim immediately before `runc run`.
 func (d *DriverImpl) teardownRootfs(cdir, bundleDir string) {
 	merged := filepath.Join(bundleDir, "rootfs")
 	if mounted(merged) {

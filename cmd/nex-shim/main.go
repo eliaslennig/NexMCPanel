@@ -75,6 +75,16 @@ func main() {
 	}
 	writeState(statePath, st)
 
+	// Mount the container rootfs overlay ourselves, immediately before
+	// runc run — after every runc delete — so runc's rootfs cleanup can
+	// never unmount it out from under the start.
+	unmount, err := mountOverlay(*dir)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "nex-shim: %v\n", err)
+		os.Exit(1)
+	}
+	defer unmount()
+
 	cmd := exec.Command(*runc, "run", "--bundle", bundle, name)
 	cmd.Stdin = fifoF
 	cmd.Stdout = outF

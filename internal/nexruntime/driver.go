@@ -140,8 +140,25 @@ func (d *DriverImpl) Create(ctx context.Context, spec *runtime.Spec) (*runtime.H
 		return nil, err
 	}
 
-	// Rootfs overlay at bundle/rootfs — standard OCI layout.
-	if _, err := d.prepareRootfs(cdir, bundle, img.Rootfs); err != nil {
+	// Prepare overlay dirs + record mount params; the actual mount happens
+	// inside nex-shim right before `runc run`, so runc cleanup can never
+	// unmount it out from under the container start.
+	upper := filepath.Join(cdir, "upper")
+	work := filepath.Join(cdir, "work")
+	rootfs := filepath.Join(bundle, "rootfs")
+	for _, p := range []string{upper, work, rootfs} {
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			return nil, err
+		}
+	}
+	mountInfo := map[string]string{
+		"lowerdir": img.Rootfs,
+		"upperdir": upper,
+		"workdir":  work,
+		"target":   rootfs,
+	}
+	mb, _ := json.Marshal(mountInfo)
+	if err := os.WriteFile(filepath.Join(cdir, "mount.json"), mb, 0o644); err != nil {
 		return nil, err
 	}
 
