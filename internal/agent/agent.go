@@ -20,18 +20,21 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	ownruntime "github.com/eliaslennig/NexMCPanel/internal/nexruntime"
 	nextruntime "github.com/eliaslennig/NexMCPanel/internal/runtime"
 	"github.com/eliaslennig/NexMCPanel/pkg/agentprotocol"
 )
 
 // Config configures the agent process.
 type Config struct {
-	APIURL    string // e.g. wss://panel.example.com or ws://localhost:8080
-	NodeID    string
-	Token     string
-	DataDir   string // root for server data, backups, staging
-	DockerBin string // optional docker binary override
-	Games     []string
+	APIURL     string // e.g. wss://panel.example.com or ws://localhost:8080
+	NodeID     string
+	Token      string
+	DataDir    string // root for server data, backups, staging
+	DockerBin  string // optional docker binary override
+	Runtime    string // "" or "docker" = docker CLI; "nex" = own runtime (requires root + runc)
+	RuntimeDir string // nexruntime state root (default <DataDir>/runtime)
+	Games      []string
 }
 
 // Agent is a running node agent.
@@ -58,9 +61,19 @@ type serverRuntime struct {
 
 // New constructs an Agent.
 func New(cfg Config) *Agent {
+	var drv nextruntime.Driver
+	if cfg.Runtime == "nex" {
+		root := cfg.RuntimeDir
+		if root == "" {
+			root = filepath.Join(cfg.DataDir, "runtime")
+		}
+		drv = ownruntime.New(root, "", "")
+	} else {
+		drv = nextruntime.NewDocker(cfg.DockerBin)
+	}
 	return &Agent{
 		cfg:       cfg,
-		driver:    nextruntime.NewDocker(cfg.DockerBin),
+		driver:    drv,
 		sampler:   newSampler(),
 		servers:   make(map[string]*serverRuntime),
 		stdinByID: make(map[string]chan string),
@@ -329,6 +342,39 @@ func dirSize(dir string) int64 {
 // that label existed fall back to matching the nex-<id12> name prefix against
 // on-disk server directories.
 func (a *Agent) adoptContainers(ctx context.Context) {
+	if a.cfg.Runtime == "nex" {
+		a.adoptNexContainers(ctx)
+		return
+	}
+	a.adoptDockerContainers(ctx)
+}
+
+// adoptNexContainers re-registers nexruntime containers from on-disk state.
+func (a *Agent) adoptNexContainers(ctx context.Context) {
+	if drv, ok := a.driver.(interface {
+		ListAdopted(context.Context) ([]ownruntime.Adopted, error)
+	}); ok {
+		list, err := drv.ListAdopted(ctx)
+		if err != nil {
+			return
+		}
+		for _, c := range list {
+			if c.ServerID == "" {
+				continue
+			}
+			a.putRuntime(c.ServerID, &serverRuntime{
+				Spec:      &agentprotocol.ServerSpec{ID: c.ServerID},
+				Container: c.Name,
+			})
+			if c.Status == "running" {
+				a.startLogStream(c.ServerID, c.Name)
+			}
+			slog.Info("adopted nexruntime container", "server", c.ServerID, "container", c.Name, "status", c.Status)
+		}
+	}
+}
+
+func (a *Agent) adoptDockerContainers(ctx context.Context) {
 	bin := a.cfg.DockerBin
 	if bin == "" {
 		bin = "docker"

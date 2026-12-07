@@ -133,7 +133,7 @@ APT="apt-get -o DPkg::Lock::Timeout=900"
 # A previously interrupted run leaves dpkg half-configured; repair it.
 dpkg --configure -a >/dev/null 2>&1 || true
 $APT update -qq
-$APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 >/dev/null
+$APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 runc >/dev/null
 # Docker is required to actually run game server containers.
 if ! command -v docker >/dev/null 2>&1; then
   log "installing docker.io"
@@ -197,7 +197,10 @@ install_bin() { # name
 }
 install_bin nex-api
 install_bin nex-cli
-[ "$SKIP_NODE" = "1" ] || install_bin nex-agent
+if [ "$SKIP_NODE" != "1" ]; then
+  install_bin nex-agent
+  install_bin nex-shim
+fi
 
 # ---------- database ---------------------------------------------------------
 log "configuring postgresql"
@@ -375,10 +378,24 @@ NEX_NODE_ID=$NODE_ID
 NEX_NODE_TOKEN=$AGENT_TOKEN
 NEX_DATA_DIR=/var/lib/nex
 NEX_GAMES=minecraft_java,minecraft_bedrock,paper,purpur,folia,fabric,forge,neoforge,spigot,quilt,velocity,waterfall,travertine,bungeecord
+NEX_RUNTIME=${NEX_RUNTIME:-nex}
+NEX_RUNTIME_DIR=/var/lib/nex/runtime
 EOF
     chmod 600 /etc/nex/agent.env
 
-    cat > /etc/systemd/system/nex-agent.service <<'EOF'
+    # The docker runtime runs unprivileged (docker group); the own nex
+    # runtime needs root for namespaces, mounts and cgroups.
+    if [ "${NEX_RUNTIME:-nex}" = "nex" ]; then
+      AGENT_USER=root
+      AGENT_GROUP=root
+      AGENT_SUPP=""
+    else
+      AGENT_USER=nex
+      AGENT_GROUP=nex
+      AGENT_SUPP="SupplementaryGroups=docker"
+    fi
+
+    cat > /etc/systemd/system/nex-agent.service <<EOF
 [Unit]
 Description=NexMCPanel node agent
 After=network-online.target docker.service nex-api.service
@@ -386,9 +403,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=nex
-Group=nex
-SupplementaryGroups=docker
+User=$AGENT_USER
+Group=$AGENT_GROUP
+$AGENT_SUPP
 EnvironmentFile=/etc/nex/agent.env
 ExecStart=/opt/nex/bin/nex-agent
 Restart=always
@@ -396,7 +413,7 @@ RestartSec=5
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/var/lib/nex
+ReadWritePaths=/var/lib/nex /run/nex
 
 [Install]
 WantedBy=multi-user.target

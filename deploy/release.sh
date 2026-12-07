@@ -9,7 +9,7 @@ set -euo pipefail
 VERSION="${1:-v0.1.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/release"
-BINARIES=(nex-api nex-scheduler nex-agent nex-cli)
+BINARIES=(nex-api nex-scheduler nex-agent nex-cli nex-shim)
 
 cd "$ROOT"
 

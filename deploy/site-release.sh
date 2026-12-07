@@ -21,7 +21,7 @@ VDIR="$DEST/$VERSION"
 mkdir -p "$VDIR"
 
 # Binaries (panel UI itself ships as panel.tar.gz like on the VPS publisher)
-for b in nex-api nex-agent nex-cli nex-scheduler; do
+for b in nex-api nex-agent nex-cli nex-scheduler nex-shim; do
   [ -f "$SRC/bin/$b" ] && cp "$SRC/bin/$b" "$VDIR/$b"
 done
 
