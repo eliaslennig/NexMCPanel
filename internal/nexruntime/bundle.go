@@ -57,7 +57,7 @@ func (d *DriverImpl) networkFiles(cdir, name string) (resolv, hosts, hostname st
 	if err := os.WriteFile(resolv, content, 0o644); err != nil {
 		return "", "", "", err
 	}
-	if err := os.WriteFile(hosts, []byte("127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n"+name+" "+name+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(hosts, []byte("127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n127.0.1.1 "+name+" "+name+"\n"), 0o644); err != nil {
 		return "", "", "", err
 	}
 	if err := os.WriteFile(hostname, []byte(name+"\n"), 0o644); err != nil {
