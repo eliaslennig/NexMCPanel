@@ -174,11 +174,24 @@ func containerSpec(spec *agentprotocol.ServerSpec, dir string) *runtime.Spec {
 		Ports:       ports,
 		UDPPorts:    spec.UDPPorts,
 		Command:     spec.Startup,
-		// Run as the agent's own uid:gid so the bind-mounted server dir
-		// (owned by that user) is readable/writable inside the container.
-		User:     fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
+		// Run as the owner of the server dir so the bind-mounted data is
+		// readable/writable inside the container. Deriving from the dir
+		// (not the agent's uid) stays correct whether the agent runs
+		// unprivileged (docker runtime) or as root (nex runtime) — the
+		// container gets no capabilities, so the uid must match the data.
+		User:     dirOwner(dir),
 		ServerID: spec.ID,
 	}
+}
+
+// dirOwner returns "uid:gid" of the server directory's owner, falling back
+// to the agent's own uid:gid when the stat fails (see owner_unix.go /
+// owner_other.go for the platform-specific stat).
+func dirOwner(dir string) string {
+	if uid, gid, ok := dirOwnerIDs(dir); ok {
+		return fmt.Sprintf("%d:%d", uid, gid)
+	}
+	return fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
 }
 
 func (a *Agent) jobStart(ctx context.Context, job *agentprotocol.Job) (string, error) {
