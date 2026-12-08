@@ -321,21 +321,26 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 .page-hero p { color: var(--muted); margin-top: 14px; font-size: 16px; max-width: 560px; margin-left: auto; margin-right: auto; }
 
 /* ---------- docs index ---------- */
-.doc-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; padding-bottom: 88px; }
+.doc-index {
+  max-width: 720px; margin: 0 auto; padding-bottom: 88px;
+  border-top: 1px solid var(--border-soft);
+}
 .doc-card {
-  display: block;
-  background: var(--bg); padding: 24px 22px;
-  transition: background .15s ease; color: var(--text);
+  display: flex; align-items: flex-start; gap: 18px;
+  padding: 22px 4px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text);
+  transition: background .15s ease;
 }
 .doc-card:hover { background: var(--bg-soft); text-decoration: none; }
 .doc-card .di-ic {
-  width: 34px; height: 34px; border-radius: 8px;
+  width: 36px; height: 36px; border-radius: 8px; flex: none;
   display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--border);
-  color: var(--accent-strong); margin-bottom: 14px;
+  color: var(--accent-strong); margin-top: 2px;
 }
-.doc-card h3 { font-family: var(--display); font-size: 15px; font-weight: 600; margin-bottom: 5px; }
-.doc-card p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.doc-card .di-body h3 { font-family: var(--display); font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+.doc-card .di-body p { color: var(--muted); font-size: 13.5px; line-height: 1.55; }
 
 /* ---------- feature detail rows ---------- */
 .feat-row {
@@ -434,18 +439,13 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 
 /* cta band */
 .cta-band { padding: 88px 0; }
-.cta-card {
-  text-align: center;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 72px 32px;
-}
+.cta-card { text-align: center; padding: 24px 0; }
 .cta-card h2 {
   font-family: var(--display);
   font-size: clamp(28px, 4vw, 44px); font-weight: 700; letter-spacing: -0.025em;
 }
 .cta-card p { color: var(--muted); margin: 14px auto 30px; max-width: 520px; }
+.cta-card .hero-ctas { justify-content: center; }
 
 /* footer */
 footer {
@@ -481,5 +481,5 @@ footer {
   .feat-row.flip .feat-visual { order: 0; }
   .hero { padding: 64px 0 56px; }
   section { padding: 64px 0; }
-  .cta-card { padding: 52px 22px; }
+  .cta-card { padding: 40px 0; }
 }

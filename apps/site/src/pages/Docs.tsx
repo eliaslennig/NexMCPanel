@@ -23,16 +23,20 @@ export default function Docs() {
               <div className="di-ic">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={c.icon} /></svg>
               </div>
-              <h3>{c.title}</h3>
-              <p>{c.desc}</p>
+              <div className="di-body">
+                <h3>{c.title}</h3>
+                <p>{c.desc}</p>
+              </div>
             </Link>
           ))}
           <a className="doc-card reveal d1" href="https://github.com/eliaslennig/NexMCPanel/blob/main/docs/debian.md" target="_blank" rel="noopener">
             <div className="di-ic">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
             </div>
-            <h3>Manual install (repo)</h3>
-            <p>Full manual guide on GitHub: source builds, systemd units, nginx, custom setups.</p>
+            <div className="di-body">
+              <h3>Manual install (repo)</h3>
+              <p>Full manual guide on GitHub: source builds, systemd units, nginx, custom setups.</p>
+            </div>
           </a>
         </div>
       </section>
