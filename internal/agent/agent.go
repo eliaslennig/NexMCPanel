@@ -82,6 +82,8 @@ func (a *Agent) Run(ctx context.Context) error {
 	if err := os.MkdirAll(a.dataPath("backups"), 0o750); err != nil {
 		return err
 	}
+	go a.migrateServerOwnership()
+	ownruntime.EnsureIPForward()
 	a.adoptContainers(ctx)
 
 	backoff := time.Second

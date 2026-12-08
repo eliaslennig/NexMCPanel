@@ -106,7 +106,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
   {
     id: 'isolation', num: '08 / RUNTIME', title: 'NexRuntime: our own container runtime', flip: true,
     body: 'Game servers run on NexRuntime — a container runtime we built ourselves. Image pulls, the content store, overlay filesystems, lifecycle and supervision are all our code. No Docker, no containerd, no third-party daemon to babysit.',
-    items: ['OCI images pulled into our own verified content store', 'Per-server CPU and memory caps via cgroups v2', 'Unprivileged containers: dropped capabilities, no-new-privileges', 'One crashed or exploited server can\'t take down the node'],
+    items: ['OCI images pulled into our own verified content store', 'Per-server CPU and memory caps via cgroups v2', 'User namespaces: container root maps to an unprivileged host uid', 'Dedicated network namespace per server with published ports via DNAT', 'Seccomp syscall filtering + dropped capabilities + no-new-privileges', 'Servers run as uid 1000 — never root'],
     v: { lines: [
       { dot: 'var(--ok)', text: 'nex-81b3ba64 · running · 2 GB / 100% CPU' },
       { dot: 'var(--ok)', text: 'nex-36495f72 · running · 20 GB / 500% CPU' },

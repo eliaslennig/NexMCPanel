@@ -51,7 +51,15 @@
     containers survive agent restarts.
   - cgroup v2 stats (`memory.current`, `cpu.stat`) for live metrics.
 - Containers run with all capabilities dropped + `no-new-privileges`, memory
-  + CPU limits, host networking (v1), bind-mounted server dir.
+  + CPU limits, a dedicated user namespace (container root → unprivileged
+  host uid), a default seccomp blocklist, and their own network namespace:
+  a /30 veth pair, outbound masquerade and DNAT-published ports.
+- Server processes run as container uid 1000 (host uid 1001000) — the data
+  dir owner — never as root.
+- Container-to-container or host-to-container links must use a host IP
+  (e.g. the node's LAN/public IP), not `127.0.0.1`: each container has its
+  own loopback. Host-local access to published ports still works via the
+  OUTPUT/lo DNAT hairpin.
 - Server data lives under `<data-dir>/servers/<uuid>`; runtime state under
   `<data-dir>/runtime/`; backups under `<data-dir>/backups/<uuid>.tar.gz`.
 

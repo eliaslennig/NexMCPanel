@@ -131,9 +131,12 @@ APT="apt-get -o DPkg::Lock::Timeout=900"
 # A previously interrupted run leaves dpkg half-configured; repair it.
 dpkg --configure -a >/dev/null 2>&1 || true
 $APT update -qq
-$APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 runc >/dev/null
+$APT install -y -qq postgresql postgresql-contrib curl ca-certificates python3 runc iproute2 iptables >/dev/null
 # runc is the only runtime dependency: NexMCPanel ships its own container
-# runtime (image store, overlayfs, lifecycle) — no Docker needed.
+# runtime (image store, overlayfs, lifecycle, netns) — no Docker needed.
+# iproute2/iptables back per-container network namespaces + port publishing.
+printf 'net.ipv4.ip_forward=1\n' > /etc/sysctl.d/90-nex.conf
+sysctl --system >/dev/null 2>&1 || sysctl -p /etc/sysctl.d/90-nex.conf >/dev/null 2>&1 || true
 systemctl enable --now postgresql >/dev/null 2>&1 || true
 
 id nex >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin -d /var/lib/nex -m nex

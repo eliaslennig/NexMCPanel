@@ -23,7 +23,7 @@ type Spec struct {
 	MemoryMB    int
 	MemoryMinMB int         // reservation; 0 = unset
 	CPUPercent  int         // percent of one core
-	Ports       map[int]int // hostPort -> containerPort (TCP); currently informational (host net)
+	Ports       map[int]int // hostPort -> containerPort (TCP); DNAT-published into the container netns
 	UDPPorts    []int       // host==container UDP ports to publish
 	Command     string      // shell command run inside container
 	User        string      // uid:gid inside container; empty = image default
@@ -75,6 +75,16 @@ func ContainerName(serverID string) string {
 	return "nex-" + id
 }
 
+// ContainerDataUID/GID is the host uid/gid that server data directories
+// are chowned to. Inside the container's user namespace it appears as
+// uid/gid 1000 — game servers run unprivileged and the Paper "running as
+// root" warning stays silent. Must stay in sync with nexruntime's
+// usernsHostBase + 1000 mapping.
+const (
+	ContainerDataUID = 1001000
+	ContainerDataGID = 1001000
+)
+
 // EnsureServerDir creates the host directory for a server's data.
 func EnsureServerDir(root, serverID string) (string, error) {
 	// Guard against path traversal: serverID must be a UUID.
@@ -85,6 +95,10 @@ func EnsureServerDir(root, serverID string) (string, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", err
 	}
+	// Ownership decides the container uid (dirOwner). Chown to the
+	// dedicated data uid so servers never run as root; ignored when the
+	// agent lacks privilege (dev machines).
+	_ = os.Chown(dir, ContainerDataUID, ContainerDataGID)
 	return dir, nil
 }
 

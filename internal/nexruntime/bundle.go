@@ -124,10 +124,37 @@ type ociLinux struct {
 	ReadonlyPaths []string       `json:"readonlyPaths,omitempty"`
 	CgroupsPath   string         `json:"cgroupsPath,omitempty"`
 	Resources     *ociResources  `json:"resources,omitempty"`
+	// Userns: container uid 0 maps to host usernsHostBase — even a
+	// container-root process is an unprivileged host uid.
+	UidMappings []ociIDMap `json:"uidMappings,omitempty"`
+	GidMappings []ociIDMap `json:"gidMappings,omitempty"`
+	// Seccomp: default allow + errno blocklist for dangerous syscalls.
+	Seccomp *ociSeccomp `json:"seccomp,omitempty"`
+}
+
+// ociSeccomp is the subset of the OCI seccomp profile we emit.
+type ociSeccomp struct {
+	DefaultAction string           `json:"defaultAction"`
+	Architectures []string         `json:"architectures"`
+	Syscalls      []ociSeccompRule `json:"syscalls"`
+}
+
+type ociSeccompRule struct {
+	Names    []string `json:"names"`
+	Action   string   `json:"action"`
+	ErrnoRet uint     `json:"errnoRet"`
 }
 
 type ociNamespace struct {
 	Type string `json:"type"`
+	Path string `json:"path,omitempty"`
+}
+
+// ociIDMap is a uid/gid mapping entry for the user namespace.
+type ociIDMap struct {
+	ContainerID uint32 `json:"containerID"`
+	HostID      uint32 `json:"hostID"`
+	Size        uint32 `json:"size"`
 }
 
 type ociResources struct {
@@ -210,7 +237,8 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 	}
 
 	// User: spec.User ("uid:gid") wins, then image User (numeric only),
-	// then 1000:1000.
+	// then 1000:1000. spec.User carries HOST uids (the bind-mounted data
+	// dir's owner); translate into the container's user namespace below.
 	uid, gid := uint32(1000), uint32(1000)
 	userStr := spec.User
 	if userStr == "" {
@@ -221,6 +249,10 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 			uid, gid = u, g
 		}
 	}
+	// Host uid → container uid via the userns mapping. Uids outside the
+	// mapped range stay as-is and appear as overflow/nobody inside.
+	uid = hostToContainerID(uid)
+	gid = hostToContainerID(gid)
 
 	workDir := spec.WorkDir
 	if workDir == "" {
@@ -287,11 +319,13 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 		Hostname: spec.Name,
 		Mounts:   mounts,
 		Linux: &ociLinux{
-			// pid, ipc, uts, mount — NO network namespace: the container
-			// shares the host netns, so game ports bind directly (v1;
-			// dedicated bridge networking comes later).
+			// pid, ipc, uts, mount, user, network — full isolation.
+			// The network namespace is pre-created by the agent
+			// (veth + iptables) and joined via path; see netalloc.go.
 			Namespaces: []ociNamespace{
 				{Type: "pid"}, {Type: "ipc"}, {Type: "uts"}, {Type: "mount"},
+				{Type: "user"},
+				{Type: "network", Path: netnsPath(spec.Name)},
 			},
 			MaskedPaths: []string{
 				"/proc/kcore", "/proc/latency_stats", "/proc/timer_list",
@@ -303,8 +337,87 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 			},
 			CgroupsPath: "nex/" + sanitizeName(spec.Name),
 			Resources:   res,
+			UidMappings: []ociIDMap{
+				{ContainerID: 0, HostID: usernsHostBase, Size: usernsSize},
+			},
+			GidMappings: []ociIDMap{
+				{ContainerID: 0, HostID: usernsHostBase, Size: usernsSize},
+			},
+			Seccomp: defaultSeccomp(),
 		},
 	}, nil
+}
+
+// User-namespace layout: container uid/gid 0..65535 map onto the host
+// range [usernsHostBase, usernsHostBase+usernsSize). Container "root" is
+// therefore host uid usernsHostBase — unprivileged. Server data lives on
+// the host at usernsHostBase+dataInsideUID so it appears inside as
+// dataInsideUID (1000), which also silences the "running as root" warning
+// from game servers.
+const (
+	usernsHostBase = 1000000
+	usernsSize     = 65536
+	// ContainerDataUID/GID live in internal/runtime (shared with the
+	// agent's chown logic): host 1001000 == container uid 1000.
+)
+
+// hostToContainerID translates a host uid/gid into the container's user
+// namespace. Values inside the mapped range shift down; anything else
+// (e.g. real root-owned leftovers) stays literal and shows as overflow.
+func hostToContainerID(host uint32) uint32 {
+	if host >= usernsHostBase && host < usernsHostBase+usernsSize {
+		return host - usernsHostBase
+	}
+	return host
+}
+
+// netnsPath is where `ip netns add` bind-mounts the container's network
+// namespace; the OCI spec joins it via the namespace path.
+func netnsPath(name string) string {
+	return "/var/run/netns/nex-" + name
+}
+
+// defaultSeccomp is a blocklist profile: allow everything except syscalls
+// that escape namespaces, tamper with the kernel or abuse io_uring. An
+// allowlist would risk breaking JVMs/plugins we can't test; the caps +
+// userns + mount-ns isolation already removes most of their power.
+func defaultSeccomp() *ociSeccomp {
+	blocked := []string{
+		// namespace / mount escapes
+		"mount", "umount2", "pivot_root", "move_mount", "open_tree",
+		"fsopen", "fsconfig", "fsmount", "fspick", "mount_setattr",
+		"unshare", "setns", "chroot",
+		// kernel modules / kexec / reboot
+		"init_module", "finit_module", "delete_module", "kexec_load",
+		"kexec_file_load", "reboot", "acct",
+		// privileged kernel interfaces. perf_event_open, ptrace and
+		// process_vm_* deliberately stay allowed: spark's bundled
+		// async-profiler needs them, and the pid namespace already
+		// confines them to the container's own processes.
+		"bpf", "lookup_dcookie", "syslog",
+		"iopl", "ioperm", "pciconfig_iobase", "pciconfig_read",
+		"pciconfig_write", "_sysctl", "create_module", "query_module",
+		"nfsservctl", "get_kernel_syms", "uselib", "ustat", "vhangup",
+		"quotactl", "quotactl_fd", "swapon", "swapoff",
+		// key management & io_uring (not needed by game servers)
+		"add_key", "request_key", "keyctl",
+		"keyctl_read", "keyctl_instantiate", "keyctl_instantiate_iov",
+		"keyctl_negate", "keyctl_revoke", "keyctl_chown", "keyctl_setperm",
+		"keyctl_describe", "keyctl_clear", "keyctl_link", "keyctl_unlink",
+		"keyctl_search", "keyctl_watch_key", "keyctl_session_to_parent",
+		"keyctl_get_persistent", "keyctl_dh_compute",
+		"keyctl_pkey_query", "keyctl_pkey_encrypt", "keyctl_pkey_decrypt",
+		"keyctl_pkey_sign", "keyctl_pkey_verify",
+		"io_uring_setup", "io_uring_enter", "io_uring_register",
+	}
+	return &ociSeccomp{
+		DefaultAction: "SCMP_ACT_ALLOW",
+		Architectures: []string{"SCMP_ARCH_X86_64", "SCMP_ARCH_X86", "SCMP_ARCH_X32"},
+		Syscalls: []ociSeccompRule{
+			// EPERM — without errnoRet a blocked syscall could return 0.
+			{Names: blocked, Action: "SCMP_ACT_ERRNO", ErrnoRet: 1},
+		},
+	}
 }
 
 func sanitizeName(s string) string {

@@ -200,6 +200,12 @@ func (d *DriverImpl) Create(ctx context.Context, spec *runtime.Spec) (*runtime.H
 	if err := d.writeState(st); err != nil {
 		return nil, err
 	}
+	// Persist published ports; Start needs them for iptables/DNAT but
+	// only receives the container name.
+	pb, _ := json.Marshal(publishedPorts(spec))
+	if err := os.WriteFile(filepath.Join(cdir, "ports.json"), pb, 0o644); err != nil {
+		return nil, err
+	}
 	return &runtime.Handle{Name: spec.Name, ContainerID: spec.Name, Status: "created"}, nil
 }
 
@@ -215,6 +221,16 @@ func (d *DriverImpl) Start(ctx context.Context, name string) error {
 	}
 	// Clear any stale runc state from a previous crashed run.
 	_, _ = d.runcCmd(ctx, "delete", "-f", name)
+
+	// Bring up the container network (netns + veth + iptables). The OCI
+	// spec joins the namespace by path; runc fails if it's missing.
+	var ports []portAlloc
+	if pb, err := os.ReadFile(filepath.Join(cdir, "ports.json")); err == nil {
+		_ = json.Unmarshal(pb, &ports)
+	}
+	if err := d.ensureNetwork(ctx, name, ports); err != nil {
+		return fmt.Errorf("container network: %w", err)
+	}
 
 	// Detach fully: own session, no stdio inheritance. Shim diagnostics
 	// (mount failures etc.) go to logs/shim.log — without this they were
@@ -322,6 +338,7 @@ func (d *DriverImpl) Remove(ctx context.Context, name string) error {
 		d.waitExited(ctx, name, 10*time.Second)
 	}
 	_, _ = d.runcCmd(ctx, "delete", "-f", name)
+	d.teardownNetwork(ctx, name)
 	d.teardownRootfs(cdir, filepath.Join(cdir, "bundle"))
 	d.mu.Lock()
 	if f, ok := d.stdinW[name]; ok {
