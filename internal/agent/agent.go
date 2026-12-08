@@ -83,6 +83,7 @@ func (a *Agent) Run(ctx context.Context) error {
 		return err
 	}
 	go a.migrateServerOwnership()
+	preflightDeps()
 	ownruntime.EnsureIPForward()
 	a.adoptContainers(ctx)
 
