@@ -1,4 +1,4 @@
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
 
 export function CopyButton({ text, light = false }: { text: string; light?: boolean }) {
   const [copied, setCopied] = useState(false);
@@ -21,19 +21,6 @@ export function CopyButton({ text, light = false }: { text: string; light?: bool
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span className="copy-label">{copied ? 'Copied!' : 'Copy'}</span>
     </button>
-  );
-}
-
-export function Term({ title, command, children }: { title: string; command: string; children?: ReactNode }) {
-  return (
-    <div className="term">
-      <div className="term-bar">
-        <span className="term-dot r"></span><span className="term-dot y"></span><span className="term-dot g"></span>
-        <span className="term-title">{title}</span>
-        <CopyButton text={command} />
-      </div>
-      {children}
-    </div>
   );
 }
 

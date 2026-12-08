@@ -1,4 +1,4 @@
-import { PageHero, Term } from '../components/ui';
+import { PageHero, CopyButton } from '../components/ui';
 import { DocsLayout } from '../components/DocsLayout';
 import { Link } from 'react-router-dom';
 import { RELEASES_URL } from '../config';
@@ -44,9 +44,10 @@ export default function Install() {
         <h2 id="install">Quick install</h2>
         <p>On a fresh Debian/Ubuntu machine, as root:</p>
         <div style={{ margin: '14px 0' }}>
-          <Term title="terminal" command={INSTALL_CMD}>
-            <pre><span className="p">$</span> <span className="hl">{INSTALL_CMD}</span></pre>
-          </Term>
+          <div className="cmd">
+            <code>{INSTALL_CMD}</code>
+            <CopyButton text={INSTALL_CMD} />
+          </div>
         </div>
         <p>Or download it first if you prefer to inspect before running:</p>
         <pre><code>{`curl -fsSLO ${RELEASES_URL}/install.sh

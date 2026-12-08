@@ -211,26 +211,18 @@ a:hover { text-decoration: underline; }
   .mock-row .mr-type, .mock-row .mr-bar, .mock-row .mr-stat { display: none; }
 }
 
-/* ---------- terminal (docs/install only) ---------- */
-.term {
-  max-width: 720px; margin: 48px auto 0;
-  background: #0d0d10;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-  text-align: left;
+/* ---------- command block ---------- */
+.cmd {
+  display: flex; align-items: center; gap: 14px;
+  background: #0d0d10; border: 1px solid var(--border);
+  border-radius: 10px; padding: 13px 16px;
 }
-.term-bar {
-  display: flex; align-items: center; gap: 8px;
-  padding: 11px 16px;
-  background: var(--panel2);
-  border-bottom: 1px solid var(--border-soft);
+.cmd code {
+  flex: 1; font-family: var(--mono); font-size: 13px;
+  color: var(--text); overflow-x: auto; white-space: nowrap;
 }
-.term-dot { width: 10px; height: 10px; border-radius: 50%; }
-.term-dot.r { background: #ff5f57; } .term-dot.y { background: #febc2e; } .term-dot.g { background: #28c840; }
-.term-title { margin-left: 8px; font-size: 12px; color: var(--faint); font-family: var(--mono); }
 .copy-btn {
-  margin-left: auto;
+  flex: none;
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--panel3); border: 1px solid var(--border);
   color: var(--muted); font-size: 12px; font-weight: 600;
@@ -239,15 +231,6 @@ a:hover { text-decoration: underline; }
 }
 .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .copy-btn.done { color: var(--ok); border-color: rgba(63,185,80,0.4); }
-.term pre {
-  padding: 20px 24px;
-  font-family: var(--mono); font-size: 13px; line-height: 1.75;
-  overflow-x: auto; white-space: pre;
-}
-.term .p { color: #7ee787; }
-.term .c { color: #6b7280; }
-.term .hl { color: #8ab4ff; }
-.term .ok { color: var(--ok); }
 
 /* ---------- sections ---------- */
 section { padding: 88px 0; }
