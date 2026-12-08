@@ -34,8 +34,6 @@ export default function Home() {
   return (
     <>
       <header className="hero">
-        <div className="hero-grid"></div>
-        <div className="hero-glow"></div>
         <div className="wrap hero-inner">
           <div className="hero-badge reveal">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
