@@ -189,14 +189,9 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 }
 
 /* feature grid */
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; }
-.card {
-  background: var(--bg);
-  padding: 28px 26px;
-  transition: background .15s ease;
-  display: block;
-}
-.card:hover { background: var(--bg-soft); text-decoration: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px 48px; }
+.card { padding: 0; transition: opacity .15s ease; display: block; }
+.card:hover { opacity: 0.75; text-decoration: none; }
 .card .ic {
   width: 36px; height: 36px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
@@ -208,26 +203,23 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 .card p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
 
 /* games strip */
-.games { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.games { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; }
 .game-chip {
-  display: flex; align-items: center; gap: 10px;
-  background: var(--bg); border: 1px solid var(--border);
-  border-radius: 8px; padding: 9px 15px 9px 9px;
-  font-size: 13.5px; font-weight: 500; color: var(--text);
-  transition: border-color .15s ease;
+  display: flex; align-items: center; gap: 9px;
+  padding: 4px 2px;
+  font-size: 13.5px; font-weight: 500; color: var(--muted);
+  transition: color .15s ease;
 }
-.game-chip:hover { border-color: var(--border-strong); background: var(--panel); text-decoration: none; }
-.game-chip img { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; }
+.game-chip:hover { color: var(--text); text-decoration: none; }
+.game-chip img { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; }
 .game-chip small { color: var(--faint); font-weight: 400; font-size: 11.5px; }
 
 /* steps */
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--radius); overflow: hidden; }
-.step {
-  background: var(--bg); padding: 28px 26px;
-}
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 40px 48px; }
+.step { padding: 0; }
 .step .num {
-  font-family: var(--display); font-size: 26px; font-weight: 700;
-  color: var(--accent); margin-bottom: 14px; letter-spacing: -0.02em;
+  font-family: var(--display); font-size: 30px; font-weight: 700;
+  color: var(--accent); margin-bottom: 12px; letter-spacing: -0.02em;
 }
 .step h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin-bottom: 7px; }
 .step p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
@@ -245,20 +237,17 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 /* ---------- docs index ---------- */
 .doc-index {
   max-width: 720px; margin: 0 auto; padding-bottom: 88px;
-  border-top: 1px solid var(--border-soft);
 }
 .doc-card {
   display: flex; align-items: flex-start; gap: 18px;
-  padding: 22px 4px;
-  border-bottom: 1px solid var(--border-soft);
+  padding: 20px 4px;
   color: var(--text);
-  transition: background .15s ease;
+  transition: opacity .15s ease;
 }
-.doc-card:hover { background: var(--bg-soft); text-decoration: none; }
+.doc-card:hover { opacity: 0.7; text-decoration: none; }
 .doc-card .di-ic {
-  width: 36px; height: 36px; border-radius: 8px; flex: none;
+  width: 34px; height: 34px; border-radius: 8px; flex: none;
   display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--border);
   color: var(--accent-strong); margin-top: 2px;
 }
 .doc-card .di-body h3 { font-family: var(--display); font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
