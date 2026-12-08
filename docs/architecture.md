@@ -51,9 +51,11 @@
     containers survive agent restarts.
   - cgroup v2 stats (`memory.current`, `cpu.stat`) for live metrics.
 - Containers run with all capabilities dropped + `no-new-privileges`, memory
-  + CPU limits, a dedicated user namespace (container root → unprivileged
-  host uid), a default seccomp blocklist, and their own network namespace:
+  + CPU limits, a default seccomp blocklist, and their own network namespace:
   a /30 veth pair, outbound masquerade and DNAT-published ports.
+- (A user namespace was evaluated and rejected: the overlay rootfs is
+  mounted by nex-shim in the init userns and runc cannot remount-private
+  a foreign-owned mount inside a child userns.)
 - Server processes run as container uid 1000 (host uid 1001000) — the data
   dir owner — never as root.
 - Container-to-container or host-to-container links must use a host IP

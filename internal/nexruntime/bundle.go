@@ -124,10 +124,6 @@ type ociLinux struct {
 	ReadonlyPaths []string       `json:"readonlyPaths,omitempty"`
 	CgroupsPath   string         `json:"cgroupsPath,omitempty"`
 	Resources     *ociResources  `json:"resources,omitempty"`
-	// Userns: container uid 0 maps to host usernsHostBase — even a
-	// container-root process is an unprivileged host uid.
-	UidMappings []ociIDMap `json:"uidMappings,omitempty"`
-	GidMappings []ociIDMap `json:"gidMappings,omitempty"`
 	// Seccomp: default allow + errno blocklist for dangerous syscalls.
 	Seccomp *ociSeccomp `json:"seccomp,omitempty"`
 }
@@ -148,13 +144,6 @@ type ociSeccompRule struct {
 type ociNamespace struct {
 	Type string `json:"type"`
 	Path string `json:"path,omitempty"`
-}
-
-// ociIDMap is a uid/gid mapping entry for the user namespace.
-type ociIDMap struct {
-	ContainerID uint32 `json:"containerID"`
-	HostID      uint32 `json:"hostID"`
-	Size        uint32 `json:"size"`
 }
 
 type ociResources struct {
@@ -237,9 +226,9 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 	}
 
 	// User: spec.User ("uid:gid") wins, then image User (numeric only),
-	// then 1000:1000. spec.User carries HOST uids (the bind-mounted data
-	// dir's owner); translate into the container's user namespace below.
-	uid, gid := uint32(1000), uint32(1000)
+	// then the container data uid. No user namespace: host uids are used
+	// directly, so the uid MUST match the bind-mounted data owner.
+	uid, gid := uint32(runtime.ContainerDataUID), uint32(runtime.ContainerDataGID)
 	userStr := spec.User
 	if userStr == "" {
 		userStr = img.User
@@ -249,10 +238,6 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 			uid, gid = u, g
 		}
 	}
-	// Host uid → container uid via the userns mapping. Uids outside the
-	// mapped range stay as-is and appear as overflow/nobody inside.
-	uid = hostToContainerID(uid)
-	gid = hostToContainerID(gid)
 
 	workDir := spec.WorkDir
 	if workDir == "" {
@@ -324,7 +309,6 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 			// (veth + iptables) and joined via path; see netalloc.go.
 			Namespaces: []ociNamespace{
 				{Type: "pid"}, {Type: "ipc"}, {Type: "uts"}, {Type: "mount"},
-				{Type: "user"},
 				{Type: "network", Path: netnsPath(spec.Name)},
 			},
 			MaskedPaths: []string{
@@ -337,39 +321,17 @@ func (d *DriverImpl) buildSpec(spec *runtime.Spec, img *ociImage, hostDir, resol
 			},
 			CgroupsPath: "nex/" + sanitizeName(spec.Name),
 			Resources:   res,
-			UidMappings: []ociIDMap{
-				{ContainerID: 0, HostID: usernsHostBase, Size: usernsSize},
-			},
-			GidMappings: []ociIDMap{
-				{ContainerID: 0, HostID: usernsHostBase, Size: usernsSize},
-			},
-			Seccomp: defaultSeccomp(),
+			Seccomp:     defaultSeccomp(),
 		},
 	}, nil
 }
 
-// User-namespace layout: container uid/gid 0..65535 map onto the host
-// range [usernsHostBase, usernsHostBase+usernsSize). Container "root" is
-// therefore host uid usernsHostBase — unprivileged. Server data lives on
-// the host at usernsHostBase+dataInsideUID so it appears inside as
-// dataInsideUID (1000), which also silences the "running as root" warning
-// from game servers.
-const (
-	usernsHostBase = 1000000
-	usernsSize     = 65536
-	// ContainerDataUID/GID live in internal/runtime (shared with the
-	// agent's chown logic): host 1001000 == container uid 1000.
-)
-
-// hostToContainerID translates a host uid/gid into the container's user
-// namespace. Values inside the mapped range shift down; anything else
-// (e.g. real root-owned leftovers) stays literal and shows as overflow.
-func hostToContainerID(host uint32) uint32 {
-	if host >= usernsHostBase && host < usernsHostBase+usernsSize {
-		return host - usernsHostBase
-	}
-	return host
-}
+// Server processes run as the host uid that owns their data dir
+// (runtime.ContainerDataUID = 1001000) — unprivileged, never root.
+// A user namespace was evaluated and rejected: the overlay rootfs is
+// mounted by nex-shim in the init user namespace, and runc cannot
+// remount-private a foreign-owned mount inside a child userns
+// ("remount-private ... permission denied").
 
 // netnsPath is where `ip netns add` bind-mounts the container's network
 // namespace; the OCI spec joins it via the namespace path.
