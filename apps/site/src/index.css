@@ -255,13 +255,13 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 
 /* ---------- feature detail rows ---------- */
 .feat-row {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
-  align-items: center; padding: 48px 0;
+  display: grid; grid-template-columns: 1fr;
+  gap: 24px;
+  padding: 48px 0;
   border-top: 1px solid var(--border-soft);
 }
 .feat-row:first-of-type { border-top: none; }
-.feat-row.flip .feat-text { order: 2; }
-.feat-row.flip .feat-visual { order: 1; }
+.feat-text { max-width: 720px; }
 .feat-num {
   font-family: var(--mono); font-size: 12px; font-weight: 500;
   color: var(--accent); letter-spacing: 0.06em; margin-bottom: 12px;
@@ -274,11 +274,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 .feat-text ul { margin: 16px 0 0 20px; color: var(--muted); font-size: 14px; }
 .feat-text li { margin: 6px 0; }
 .feat-text li::marker { color: var(--accent); }
-.feat-visual {
-  background: var(--panel); border: 1px solid var(--border);
-  border-radius: 12px; padding: 28px; min-height: 220px;
-  display: flex; flex-direction: column; justify-content: center; gap: 12px;
-}
+.feat-visual { display: none; }
 .fv-line { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .fv-line .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .fv-bar { height: 5px; border-radius: 3px; background: var(--panel3); overflow: hidden; }
