@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { games } from '../data/games';
+import shot from '../assets/panel-screenshot.png';
 
 const features = [
   { to: '/features#console', icon: 'M4 17l6-6-6-6M12 19h8', title: 'Live console', desc: 'Real-time Minecraft console with color codes, command history and error/chat filtering.', d: '' },
@@ -49,48 +50,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="mock reveal d4">
-            <div className="mock-chrome"><i></i><i></i><i></i><em>panel.example.com/servers</em></div>
-            <div className="mock-app">
-              <aside className="mock-side">
-                <div className="ms-logo"><i></i>NexMCPanel</div>
-                <span>Dashboard</span>
-                <span className="on">Servers</span>
-                <span>Nodes</span>
-                <span>Users</span>
-                <span>Updates</span>
-              </aside>
-              <div className="mock-main">
-                <div className="mock-head"><b>Servers</b><em>+ New server</em></div>
-                <div className="mock-row">
-                  <span className="mock-dot" style={{ background: 'var(--ok)' }}></span>
-                  <span className="mr-name">lobby</span>
-                  <span className="mr-type">Velocity</span>
-                  <span className="mr-bar"><i style={{ width: '12%' }}></i></span>
-                  <span className="mr-stat">1.2 / 4 GB</span>
-                </div>
-                <div className="mock-row">
-                  <span className="mock-dot" style={{ background: 'var(--ok)' }}></span>
-                  <span className="mr-name">survival</span>
-                  <span className="mr-type">Paper 1.21</span>
-                  <span className="mr-bar"><i style={{ width: '64%' }}></i></span>
-                  <span className="mr-stat">15.8 / 24 GB</span>
-                </div>
-                <div className="mock-row">
-                  <span className="mock-dot" style={{ background: 'var(--faint)' }}></span>
-                  <span className="mr-name">citybuild</span>
-                  <span className="mr-type">Paper 1.21</span>
-                  <span className="mr-bar"><i style={{ width: '0%' }}></i></span>
-                  <span className="mr-stat">stopped</span>
-                </div>
-                <div className="mock-console">
-                  <div><span className="ok">[12:04:31]</span> Done (3.2s)! For help, type <span className="ac">"help"</span></div>
-                  <div><span className="ac">&lt;Steve&gt;</span> anyone at spawn?</div>
-                  <div><span className="ok">[Server]</span> Steve joined the game</div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <img className="shot reveal d4" src={shot} alt="NexMCPanel server overview" />
         </div>
       </header>
 
