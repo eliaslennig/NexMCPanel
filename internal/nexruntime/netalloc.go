@@ -26,8 +26,7 @@ import (
 
 const (
 	netnsRunDir   = "/var/run/netns"
-	netAllocFile  = "netalloc.json"
-	netSubnetBase = "10.89.0.0"
+	netAllocFile = "netalloc.json"
 	// 16 third-octets * 64 fourth-octet slots of /30 = 1024 containers.
 	netMaxIndex = 16 * 64
 )
@@ -43,9 +42,14 @@ type netAlloc struct {
 	ContainerIP string      `json:"container_ip"`
 	HostIP      string      `json:"host_ip"`
 	Netns       string      `json:"netns"`
-	Veth        string      `json:"veth"`
-	Peer        string      `json:"peer"`
 	Ports       []portAlloc `json:"ports,omitempty"`
+}
+
+// ifaces derives the interface names from the allocation index. IFNAMSIZ
+// is 16 — container names ("nex-"+12 hex) are far too long, so names are
+// index-based: host side "nv<i>", container side "nvp<i>".
+func (a *netAlloc) ifaces() (veth, peer string) {
+	return fmt.Sprintf("nv%d", a.Index), fmt.Sprintf("nvp%d", a.Index)
 }
 
 var (
@@ -119,17 +123,16 @@ func ipt(table string, args ...string) error {
 }
 
 // iptEnsure adds an iptables rule only if it isn't already present (-C check).
-func iptEnsure(table string, args ...string) error {
-	check := append([]string{"-C"}, args...)
-	if err := ipt(table, check...); err == nil {
+func iptEnsure(table, chain string, rule ...string) error {
+	if err := ipt(table, append([]string{"-C", chain}, rule...)...); err == nil {
 		return nil // already exists
 	}
-	return ipt(table, append([]string{"-A"}, args...)...)
+	return ipt(table, append([]string{"-A", chain}, rule...)...)
 }
 
 // iptDel removes an iptables rule, ignoring "rule not found".
-func iptDel(table string, args ...string) {
-	_ = ipt(table, append([]string{"-D"}, args...)...)
+func iptDel(table, chain string, rule ...string) {
+	_ = ipt(table, append([]string{"-D", chain}, rule...)...)
 }
 
 // publishedPorts expands a spec into the full port list to publish.
@@ -218,7 +221,6 @@ func (d *DriverImpl) ensureNetwork(ctx context.Context, name string, ports []por
 		a = &netAlloc{
 			Index: idx, ContainerIP: ctrIP, HostIP: hostIP,
 			Netns: netnsRunDir + "/nex-" + name,
-			Veth:  "nexv-" + name, Peer: "nexv-" + name + "-c",
 			Ports: ports,
 		}
 		allocs[name] = a
@@ -255,9 +257,14 @@ func (d *DriverImpl) ensureNetwork(ctx context.Context, name string, ports []por
 	}
 
 	ns := "nex-" + name
+	if a.Netns == "" {
+		a.Netns = netnsRunDir + "/" + ns
+	}
 	// 1. Network namespace (persistent named ns; survives agent restarts).
-	if err := ip("netns", "add", ns); err != nil && !strings.Contains(err.Error(), "File exists") {
-		return fmt.Errorf("netns add: %w", err)
+	if _, err := os.Stat(a.Netns); os.IsNotExist(err) {
+		if err := ip("netns", "add", ns); err != nil {
+			return fmt.Errorf("netns add: %w", err)
+		}
 	}
 	// /var/run is a symlink to /run on Debian/Ubuntu; if iproute2 created
 	// a real /var/run/netns dir while only /run/netns has the bind mount,
@@ -268,21 +275,23 @@ func (d *DriverImpl) ensureNetwork(ctx context.Context, name string, ports []por
 		}
 	}
 
+	veth, peer := a.ifaces()
+
 	// 2. veth pair: host end stays, peer moves into the container ns.
-	if err := ip("link", "show", a.Veth); err != nil {
-		if err := ip("link", "add", a.Veth, "type", "veth", "peer", "name", a.Peer); err != nil {
+	if err := ip("link", "show", veth); err != nil {
+		if err := ip("link", "add", veth, "type", "veth", "peer", "name", peer); err != nil {
 			return fmt.Errorf("veth create: %w", err)
 		}
-		if err := ip("link", "set", a.Peer, "netns", ns); err != nil {
+		if err := ip("link", "set", peer, "netns", ns); err != nil {
 			return fmt.Errorf("veth move: %w", err)
 		}
 	}
 
 	// 3. Host side addressing.
-	if err := ip("addr", "replace", a.HostIP+"/30", "dev", a.Veth); err != nil {
+	if err := ip("addr", "replace", a.HostIP+"/30", "dev", veth); err != nil {
 		return fmt.Errorf("host addr: %w", err)
 	}
-	if err := ip("link", "set", a.Veth, "up"); err != nil {
+	if err := ip("link", "set", veth, "up"); err != nil {
 		return fmt.Errorf("host link up: %w", err)
 	}
 
@@ -290,10 +299,10 @@ func (d *DriverImpl) ensureNetwork(ctx context.Context, name string, ports []por
 	nsExec := func(args ...string) error {
 		return ip(append([]string{"netns", "exec", ns}, args...)...)
 	}
-	if err := nsExec("ip", "addr", "replace", a.ContainerIP+"/30", "dev", a.Peer); err != nil {
+	if err := nsExec("ip", "addr", "replace", a.ContainerIP+"/30", "dev", peer); err != nil {
 		return fmt.Errorf("container addr: %w", err)
 	}
-	if err := nsExec("ip", "link", "set", a.Peer, "up"); err != nil {
+	if err := nsExec("ip", "link", "set", peer, "up"); err != nil {
 		return fmt.Errorf("container link up: %w", err)
 	}
 	if err := nsExec("ip", "link", "set", "lo", "up"); err != nil {
@@ -304,30 +313,29 @@ func (d *DriverImpl) ensureNetwork(ctx context.Context, name string, ports []por
 	}
 
 	// 5. iptables: outbound masquerade + inbound DNAT per published port.
-	//    Comment tag keeps rules identifiable; teardown removes by match.
 	subnet := a.ContainerIP + "/32"
-	if err := iptEnsure("nat", "-A", "POSTROUTING", "-s", subnet, "-j", "MASQUERADE"); err != nil {
+	if err := iptEnsure("nat", "POSTROUTING", "-s", subnet, "-j", "MASQUERADE"); err != nil {
 		return fmt.Errorf("iptables masquerade: %w", err)
 	}
 	for _, p := range a.Ports {
 		dnat := []string{"-p", p.Proto, "--dport", strconv.Itoa(p.Host), "-j", "DNAT", "--to-destination", fmt.Sprintf("%s:%d", a.ContainerIP, p.Container)}
 		// PREROUTING: external + other containers' traffic.
-		if err := iptEnsure("nat", append([]string{"-A", "PREROUTING"}, dnat...)...); err != nil {
+		if err := iptEnsure("nat", "PREROUTING", dnat...); err != nil {
 			return fmt.Errorf("iptables dnat prerouting %d/%s: %w", p.Host, p.Proto, err)
 		}
 		// OUTPUT + -o lo: host-local clients (127.0.0.1 AND the host's own
 		// LAN IP both egress lo) hitting <host>:<port> get DNAT'd into the
 		// container — preserves the "localhost reaches the game" UX.
-		outRule := []string{"-A", "OUTPUT", "-o", "lo", "-p", p.Proto, "--dport", strconv.Itoa(p.Host), "-j", "DNAT", "--to-destination", fmt.Sprintf("%s:%d", a.ContainerIP, p.Container)}
-		if err := iptEnsure("nat", outRule...); err != nil {
+		outRule := []string{"-o", "lo", "-p", p.Proto, "--dport", strconv.Itoa(p.Host), "-j", "DNAT", "--to-destination", fmt.Sprintf("%s:%d", a.ContainerIP, p.Container)}
+		if err := iptEnsure("nat", "OUTPUT", outRule...); err != nil {
 			return fmt.Errorf("iptables dnat output %d/%s: %w", p.Host, p.Proto, err)
 		}
 	}
 	// FORWARD: allow new connections to the container and return traffic.
-	if err := iptEnsure("filter", "-A", "FORWARD", "-d", subnet, "-j", "ACCEPT"); err != nil {
+	if err := iptEnsure("filter", "FORWARD", "-d", subnet, "-j", "ACCEPT"); err != nil {
 		return fmt.Errorf("iptables forward in: %w", err)
 	}
-	if err := iptEnsure("filter", "-A", "FORWARD", "-s", subnet, "-j", "ACCEPT"); err != nil {
+	if err := iptEnsure("filter", "FORWARD", "-s", subnet, "-j", "ACCEPT"); err != nil {
 		return fmt.Errorf("iptables forward out: %w", err)
 	}
 
@@ -341,8 +349,8 @@ func (d *DriverImpl) ensureNetwork(ctx context.Context, name string, ports []por
 			continue
 		}
 		dnat := []string{"-p", op.Proto, "--dport", strconv.Itoa(op.Host), "-j", "DNAT", "--to-destination", fmt.Sprintf("%s:%d", a.ContainerIP, op.Container)}
-		iptDel("nat", append([]string{"-D", "PREROUTING"}, dnat...)...)
-		iptDel("nat", append([]string{"-D", "OUTPUT", "-o", "lo"}, dnat...)...)
+		iptDel("nat", "PREROUTING", dnat...)
+		iptDel("nat", "OUTPUT", append([]string{"-o", "lo"}, dnat...)...)
 	}
 
 	if err := d.saveNetAllocs(allocs); err != nil {
@@ -366,17 +374,18 @@ func (d *DriverImpl) teardownNetwork(ctx context.Context, name string) {
 		return
 	}
 	subnet := a.ContainerIP + "/32"
+	veth, _ := a.ifaces()
 	// iptables cleanup (same rule shapes as ensureNetwork).
-	iptDel("nat", "-D", "POSTROUTING", "-s", subnet, "-j", "MASQUERADE")
+	iptDel("nat", "POSTROUTING", "-s", subnet, "-j", "MASQUERADE")
 	for _, p := range a.Ports {
 		dnat := []string{"-p", p.Proto, "--dport", strconv.Itoa(p.Host), "-j", "DNAT", "--to-destination", fmt.Sprintf("%s:%d", a.ContainerIP, p.Container)}
-		iptDel("nat", append([]string{"-D", "PREROUTING"}, dnat...)...)
-		iptDel("nat", append([]string{"-D", "OUTPUT", "-o", "lo"}, dnat...)...)
+		iptDel("nat", "PREROUTING", dnat...)
+		iptDel("nat", "OUTPUT", append([]string{"-o", "lo"}, dnat...)...)
 	}
-	iptDel("filter", "-D", "FORWARD", "-d", subnet, "-j", "ACCEPT")
-	iptDel("filter", "-D", "FORWARD", "-s", subnet, "-j", "ACCEPT")
+	iptDel("filter", "FORWARD", "-d", subnet, "-j", "ACCEPT")
+	iptDel("filter", "FORWARD", "-s", subnet, "-j", "ACCEPT")
 
-	_ = ip("link", "del", a.Veth)
+	_ = ip("link", "del", veth)
 	_ = ip("netns", "del", "nex-"+name)
 
 	delete(allocs, name)
