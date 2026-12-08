@@ -1,9 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Term, CopyButton } from '../components/ui';
 import { games } from '../data/games';
-import { RELEASES_URL } from '../config';
-
-const INSTALL_CMD = `curl -fsSL ${RELEASES_URL}/install.sh | sudo bash -s -- --release-base ${RELEASES_URL}`;
 
 const features = [
   { to: '/features#console', icon: 'M4 17l6-6-6-6M12 19h8', title: 'Live console', desc: 'Real-time Minecraft console with color codes, command history and error/chat filtering.', d: '' },
@@ -34,47 +30,65 @@ export default function Home() {
   return (
     <>
       <header className="hero">
-        <div className="wrap hero-inner">
-          <div className="hero-cols">
-            <div className="hero-text">
-              <div className="hero-badge reveal">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-                Open source &middot; Self-hosted &middot; Own container runtime
-              </div>
-              <h1 className="reveal d1">Your own <span className="grad">Minecraft server panel</span></h1>
-              <p className="sub reveal d2">
-                Deploy, monitor and manage Minecraft servers on one machine or many.
-                Live console, file manager, plugin browser, backups and real-time stats
-                in a single lightweight install.
-              </p>
-              <div className="hero-ctas reveal d3">
-                <Link className="btn btn-primary" to="/install">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-                  Install now
-                </Link>
-                <Link className="btn btn-ghost" to="/features">
-                  Explore features
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </Link>
-              </div>
-            </div>
+        <div className="wrap">
+          <div className="hero-eyebrow eyebrow reveal">Self-hosted &middot; Open source &middot; Own container runtime</div>
+          <h1 className="reveal d1">The Minecraft server panel <span className="grad">you actually own</span></h1>
+          <p className="sub reveal d2">
+            Deploy, monitor and manage Minecraft servers on one machine or many.
+            Live console, file manager, plugin browser, backups and real-time stats
+            in a single lightweight install.
+          </p>
+          <div className="hero-ctas reveal d3">
+            <Link className="btn btn-primary" to="/install">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              Install now
+            </Link>
+            <Link className="btn btn-ghost" to="/features">
+              Explore features
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </Link>
+          </div>
 
-            <div className="reveal d4">
-              <Term title="install.sh · Debian / Ubuntu" command={INSTALL_CMD}>
-                <pre>
-                  <span className="p">$</span> <span className="hl">{INSTALL_CMD}</span>
-                  {'\n\n'}
-                  <span className="c"># installs PostgreSQL, runc and Caddy, no Docker</span>
-                  {'\n'}
-                  <span className="c"># sets up nex-api + nex-agent as systemd services</span>
-                  {'\n'}
-                  <span className="c"># enrolls this machine as a node, done in ~2 minutes</span>
-                  {'\n\n'}
-                  <span className="ok">&#10003; Panel:   http://&lt;your-server-ip&gt;</span>
-                  {'\n'}
-                  <span className="ok">&#10003; Admin:   admin  (password shown once)</span>
-                </pre>
-              </Term>
+          <div className="mock reveal d4">
+            <div className="mock-chrome"><i></i><i></i><i></i><em>panel.example.com/servers</em></div>
+            <div className="mock-app">
+              <aside className="mock-side">
+                <div className="ms-logo"><i></i>NexMCPanel</div>
+                <span>Dashboard</span>
+                <span className="on">Servers</span>
+                <span>Nodes</span>
+                <span>Users</span>
+                <span>Updates</span>
+              </aside>
+              <div className="mock-main">
+                <div className="mock-head"><b>Servers</b><em>+ New server</em></div>
+                <div className="mock-row">
+                  <span className="mock-dot" style={{ background: 'var(--ok)' }}></span>
+                  <span className="mr-name">lobby</span>
+                  <span className="mr-type">Velocity</span>
+                  <span className="mr-bar"><i style={{ width: '12%' }}></i></span>
+                  <span className="mr-stat">1.2 / 4 GB</span>
+                </div>
+                <div className="mock-row">
+                  <span className="mock-dot" style={{ background: 'var(--ok)' }}></span>
+                  <span className="mr-name">survival</span>
+                  <span className="mr-type">Paper 1.21</span>
+                  <span className="mr-bar"><i style={{ width: '64%' }}></i></span>
+                  <span className="mr-stat">15.8 / 24 GB</span>
+                </div>
+                <div className="mock-row">
+                  <span className="mock-dot" style={{ background: 'var(--faint)' }}></span>
+                  <span className="mr-name">citybuild</span>
+                  <span className="mr-type">Paper 1.21</span>
+                  <span className="mr-bar"><i style={{ width: '0%' }}></i></span>
+                  <span className="mr-stat">stopped</span>
+                </div>
+                <div className="mock-console">
+                  <div><span className="ok">[12:04:31]</span> Done (3.2s)! For help, type <span className="ac">"help"</span></div>
+                  <div><span className="ac">&lt;Steve&gt;</span> anyone at spawn?</div>
+                  <div><span className="ok">[Server]</span> Steve joined the game</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
