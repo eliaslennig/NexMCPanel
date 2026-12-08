@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,14 +77,29 @@ func ContainerName(serverID string) string {
 }
 
 // ContainerDataUID/GID is the host uid/gid that server data directories
-// are chowned to. Inside the container's user namespace it appears as
-// uid/gid 1000 — game servers run unprivileged and the Paper "running as
-// root" warning stays silent. Must stay in sync with nexruntime's
-// usernsHostBase + 1000 mapping.
+// are chowned to. Containers run directly on host uids (no user
+// namespace — the shim-mounted overlay can't be remounted inside a
+// child userns), so the server process runs as this unprivileged uid:
+// never root, Paper's "running as root" warning stays silent.
 const (
 	ContainerDataUID = 1001000
 	ContainerDataGID = 1001000
 )
+
+// ChownDataTree re-owns every entry under root to the container data
+// uid/gid. The agent runs as root, so anything it writes into a server
+// dir (installs, file-manager saves, backup restores) would otherwise
+// be unreadable/unwritable for the unprivileged container uid.
+// Best effort: individual failures are ignored.
+func ChownDataTree(root string) {
+	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		_ = os.Lchown(path, ContainerDataUID, ContainerDataGID)
+		return nil
+	})
+}
 
 // EnsureServerDir creates the host directory for a server's data.
 func EnsureServerDir(root, serverID string) (string, error) {

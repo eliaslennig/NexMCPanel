@@ -292,5 +292,8 @@ func (a *Agent) restoreBackup(ctx context.Context, serverDir, archivePath string
 			continue
 		}
 	}
+	// Restored files are root-owned (agent runs as root); the container
+	// uid must own them or the server can't read its own world.
+	runtime.ChownDataTree(cleanRoot)
 	return nil
 }

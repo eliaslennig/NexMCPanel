@@ -136,6 +136,9 @@ func (a *Agent) jobInstall(ctx context.Context, job *agentprotocol.Job) error {
 			a.reportStatus(spec.ID, "error", "")
 			return err
 		}
+		// The agent runs as root; hand everything it wrote to the
+		// unprivileged container uid or the server can't read its jar.
+		runtime.ChownDataTree(dir)
 	}
 
 	a.reportProgress(job.ID, 95, "install complete")

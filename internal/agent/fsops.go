@@ -29,6 +29,26 @@ func (a *Agent) serverRoot(serverID, pinned string) (string, error) {
 	return runtime.EnsureServerDir(a.dataPath("servers"), serverID)
 }
 
+// chownForContainer hands a freshly written path — plus any parent
+// directories the write created — to the container data uid, so the
+// unprivileged server process can read and write it. Best effort.
+func chownForContainer(root, rel string) {
+	abs, err := files.Resolve(root, rel)
+	if err != nil {
+		return
+	}
+	rootAbs, err := filepath.Abs(root)
+	if err != nil {
+		return
+	}
+	for p := abs; ; p = filepath.Dir(p) {
+		_ = os.Lchown(p, runtime.ContainerDataUID, runtime.ContainerDataGID)
+		if p == filepath.Clean(rootAbs) || filepath.Dir(p) == p {
+			return
+		}
+	}
+}
+
 // handleFSRequest executes a file operation and replies with FSResult.
 func (a *Agent) handleFSRequest(ctx context.Context, req *agentprotocol.FSRequest) {
 	res := &agentprotocol.FSResult{ID: req.ID}
@@ -140,12 +160,14 @@ func (a *Agent) handleFSRequest(ctx context.Context, req *agentprotocol.FSReques
 			res.Error = err.Error()
 			break
 		}
+		chownForContainer(root, req.Path)
 		res.OK = true
 	case "mkdir":
 		if err := files.Mkdir(root, req.Path); err != nil {
 			res.Error = err.Error()
 			break
 		}
+		chownForContainer(root, req.Path)
 		res.OK = true
 	case "delete":
 		if err := files.Delete(root, req.Path); err != nil {

@@ -12,14 +12,14 @@ import (
 	"github.com/eliaslennig/NexMCPanel/internal/runtime"
 )
 
-// migrateServerOwnership re-owns legacy root-owned server data to the
-// dedicated container data uid (runtime.ContainerDataUID). Before the
-// userns change, containers ran as root and every world/plugin file is
-// host-root-owned; without this the new unprivileged uid couldn't write.
-// Runs once (sentinel file) in the background at agent start.
+// migrateServerOwnership re-owns server data to the dedicated container
+// data uid (runtime.ContainerDataUID). Anything not already owned by it
+// — legacy root files, nex-user files, whatever — becomes unreadable to
+// the unprivileged container uid, so every entry is normalized. Runs
+// once per sentinel version in the background at agent start.
 func (a *Agent) migrateServerOwnership() {
 	root := a.dataPath("servers")
-	sentinel := filepath.Join(root, ".uid-migrated")
+	sentinel := filepath.Join(root, ".uid-migrated-v2")
 	if _, err := os.Stat(sentinel); err == nil {
 		return
 	}
@@ -38,17 +38,11 @@ func (a *Agent) migrateServerOwnership() {
 		}
 		uid := sys.Uid
 		gid := sys.Gid
-		// Only fix root-owned leftovers; already-migrated entries skip.
-		if uid != 0 && gid != 0 {
+		// Only fix entries not already owned by the data uid.
+		if uid == runtime.ContainerDataUID && gid == runtime.ContainerDataGID {
 			return nil
 		}
-		if uid == 0 {
-			uid = runtime.ContainerDataUID
-		}
-		if gid == 0 {
-			gid = runtime.ContainerDataGID
-		}
-		if err := os.Lchown(path, int(uid), int(gid)); err != nil {
+		if err := os.Lchown(path, runtime.ContainerDataUID, runtime.ContainerDataGID); err != nil {
 			return nil // best effort per file
 		}
 		count++
@@ -63,6 +57,6 @@ func (a *Agent) migrateServerOwnership() {
 		return
 	}
 	if count > 0 {
-		slog.Info("migrated server data ownership to container uid", "files", count, "uid", runtime.ContainerDataUID)
+		slog.Info("normalized server data ownership to container uid", "files", count, "uid", runtime.ContainerDataUID)
 	}
 }
