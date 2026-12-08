@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 export default function Nodes() {
   return (
     <>
-      <PageHero kicker="Docs" title="Adding nodes" sub="Any Debian/Ubuntu machine can host your game servers — NexRuntime is built in." />
+      <PageHero kicker="Docs" title="Adding nodes" sub="Any Debian/Ubuntu machine can host your game servers. NexRuntime is built in." />
       <DocsLayout>
         <p>A <strong>node</strong> is any machine that runs game servers: a VPS, dedicated server, home lab box or even a Raspberry Pi with enough RAM. The panel itself can be a node (the installer enrolls it automatically), and you can add as many more as you want.</p>
 
@@ -22,12 +22,12 @@ export default function Nodes() {
           <li>In the panel open <strong>Nodes &rarr; New node</strong> and give it a name.</li>
           <li>The enroll dialog shows a one-time agent token plus a <strong>Download install script (Debian)</strong> button.</li>
           <li>Copy the script to the target machine and run it as root: <code>sudo bash nex-agent-install.sh</code>.</li>
-          <li>The script installs <code>runc</code> (the only runtime dependency — NexMCPanel ships its own container runtime), the systemd unit and starts the agent as root. The node appears online within seconds.</li>
+          <li>The script installs <code>runc</code> (the only runtime dependency; NexMCPanel ships its own container runtime), the systemd unit and starts the agent as root. The node appears online within seconds.</li>
         </ol>
         <p>Requirements on the node: Debian/Ubuntu with <code>runc</code> (the script installs it), outbound HTTPS (or your API port) reachable. No Docker, no containerd.</p>
 
         <h2>Manual agent setup</h2>
-        <p>For non-Debian systems or custom setups — the agent must run as root:</p>
+        <p>For non-Debian systems or custom setups (the agent must run as root):</p>
         <pre><code>{`install -m 0755 nex-agent /usr/local/bin/nex-agent
 mkdir -p /var/lib/nex && chown nex:nex /var/lib/nex
 

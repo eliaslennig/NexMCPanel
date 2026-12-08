@@ -13,7 +13,7 @@ const features = [
   { to: '/features#stats', icon: 'M22 12h-4l-3 9L9 3l-3 9H2', title: 'Live stats', desc: 'Per-server CPU, RAM and disk with history sparklines. Node metrics too.', d: 'd1' },
   { to: '/features#nodes', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20', title: 'Multi-node', desc: 'Servers across as many machines as you want. Agents dial out, no open ports.', d: 'd2' },
   { to: '/features#users', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75', title: 'Users & permissions', desc: 'Per-server access roles. Admin-only creation, RAM limits per node.', d: '' },
-  { to: '/features#isolation', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10', title: 'Own container runtime', desc: 'NexRuntime — our own runtime with per-server isolation and resource limits. No Docker needed.', d: 'd1' },
+  { to: '/features#isolation', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10', title: 'Own container runtime', desc: 'NexRuntime, our own container runtime with per-server isolation and resource limits. No Docker needed.', d: 'd1' },
 ];
 
 const steps = [
@@ -43,9 +43,9 @@ export default function Home() {
           </div>
           <h1 className="reveal d1">Your own <span className="grad">Minecraft server panel</span></h1>
           <p className="sub reveal d2">
-            Deploy, monitor and manage Minecraft servers across one or many nodes.
+            Deploy, monitor and manage Minecraft servers on one machine or many.
             Live console, file manager, plugin browser, backups and real-time stats
-            in a single lightweight install. Run NexMCPanel, not someone else's panel.
+            in a single lightweight install.
           </p>
           <div className="hero-ctas reveal d3">
             <Link className="btn btn-primary" to="/install">
@@ -63,7 +63,7 @@ export default function Home() {
               <pre>
                 <span className="p">$</span> <span className="hl">{INSTALL_CMD}</span>
                 {'\n\n'}
-                <span className="c"># installs PostgreSQL, runc &amp; Caddy — no Docker</span>
+                <span className="c"># installs PostgreSQL, runc and Caddy, no Docker</span>
                 {'\n'}
                 <span className="c"># sets up nex-api + nex-agent as systemd services</span>
                 {'\n'}
@@ -82,8 +82,8 @@ export default function Home() {
         <div className="wrap">
           <div className="sec-head reveal">
             <div className="kicker">Features</div>
-            <h2>Everything a game panel needs. Nothing it doesn't.</h2>
-            <p>Built for Minecraft first, without billing bloat or complexity you never asked for.</p>
+            <h2>Console, files, plugins, backups and stats</h2>
+            <p>Made for running Minecraft servers. No per-slot fees, no bloat.</p>
           </div>
           <div className="grid">
             {features.map((f) => (
@@ -142,8 +142,8 @@ export default function Home() {
       <section className="cta-band alt">
         <div className="wrap">
           <div className="cta-card reveal">
-            <h2>Stop renting panels. Host your own.</h2>
-            <p>Free, open source and yours. No per-slot fees, no feature gates, no vendor lock-in.</p>
+            <h2>Stop paying for panels. Host your own.</h2>
+            <p>Free and open source. No per-slot fees, no vendor lock-in.</p>
             <div className="hero-ctas">
               <Link className="btn btn-primary" to="/install">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>

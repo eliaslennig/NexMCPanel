@@ -23,7 +23,7 @@ NEX_RELEASES_URL=${RELEASES_URL}   # release mirror ('local' = /opt/nex/releases
         <h2>Manual updates</h2>
         <p>The <strong>Updates</strong> page (admin only, sidebar → System) shows the
           installed vs. latest version and the auto-updater status.{' '}
-          <strong>Update all</strong> applies everything in one click — the page
+          <strong>Update all</strong> applies everything in one click. The page
           polls until the new version reports back. Node agents on other machines
           update from the <strong>Nodes</strong> page via <strong>Update agent</strong>;
           the agent downloads the binary from this website, verifies SHA-256 and
@@ -35,11 +35,11 @@ NEX_RELEASES_URL=${RELEASES_URL}   # release mirror ('local' = /opt/nex/releases
           updates work regardless of directory ownership. The systemd unit allows
           exactly two sudo commands: the helper and <code>systemctl restart</code>{' '}
           for <code>nex-api</code>/<code>nex-agent</code>. Every update keeps a{' '}
-          <code>.bak</code> backup — use <strong>Rollback</strong> on the Updates page
+          <code>.bak</code> backup and use <strong>Rollback</strong> on the Updates page
           if something breaks.</p>
 
         <h2>Publishing a release</h2>
-        <p>Build the bundle and publish it to the website's release mirror — no VPS
+        <p>Build the bundle and publish it to the website's release mirror. No VPS
           access needed for the artifacts themselves:</p>
         <pre><code>{`bash deploy/release.sh vX.Y.Z
 bash deploy/site-release.sh vX.Y.Z release/
@@ -66,7 +66,7 @@ git add apps/site/public/releases && git commit && git push`}</code></pre>
         <h2>Game servers during updates</h2>
         <p>Before any update that restarts a service, running game servers are
           gracefully stopped first (worlds save cleanly) and started again
-          afterwards — console, logs and commands keep working because the agent
+          afterwards. Console, logs and commands keep working because the agent
           re-attaches fresh runtime state:</p>
         <ul>
           <li><code>nex-api</code>/<code>nex-agent</code> updates: host-node servers stop → update → start automatically after the restart.</li>
@@ -79,7 +79,7 @@ git add apps/site/public/releases && git commit && git push`}</code></pre>
           update.</p>
 
         <div className="note blue"><strong>Releases:</strong> binaries, manifests and the
-          install bundle are self-hosted at <code>{RELEASES_URL}</code> — no GitHub
+          install bundle are self-hosted at <code>{RELEASES_URL}</code>. No GitHub
           account needed.</div>
       </DocsLayout>
     </>

@@ -30,7 +30,7 @@ journalctl -u nex-api --since "1 hour ago" | grep -i error`}</code></pre>
         </ul>
 
         <h2>Proxy can't reach backend servers</h2>
-        <p>Since v0.6.0 every server runs in its own network namespace. Backend links must use a host IP (the node's LAN/public IP or any published host address), <strong>not</strong> <code>127.0.0.1</code> — each container has its own loopback. Connections from the host itself to <code>127.0.0.1:&lt;port&gt;</code> still work via DNAT hairpin. Also make sure backend <code>server-ip</code>/<code>server.properties</code> binds <code>0.0.0.0</code>, not localhost.</p>
+        <p>Since v0.6.0 every server runs in its own network namespace. Backend links must use a host IP (the node's LAN/public IP or any published host address), <strong>not</strong> <code>127.0.0.1</code>. Each container has its own loopback. Connections from the host itself to <code>127.0.0.1:&lt;port&gt;</code> still work via DNAT hairpin. Also make sure backend <code>server-ip</code>/<code>server.properties</code> binds <code>0.0.0.0</code>, not localhost.</p>
 
         <h2>Console accepts no commands</h2>
         <p>If logs stream but commands do nothing, the agent's attach channel is stale (usually after a server restart on an older agent version). Update the agent, or as a workaround restart <code>nex-agent</code>. Current agents rebuild the attach automatically.</p>
