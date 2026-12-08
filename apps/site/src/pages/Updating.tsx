@@ -12,7 +12,7 @@ export default function Updating() {
           <code>{RELEASES_URL}/latest</code> shortly after boot and then every{' '}
           <code>NEX_AUTO_UPDATE_INTERVAL</code> (default <code>1m</code>). When a newer
           release exists it downloads the artifacts, verifies SHA-256, gracefully
-          stops running game servers, keeps a <code>.bak</code> backup and applies
+          stops running Minecraft servers, keeps a <code>.bak</code> backup and applies
           them in order: node agent, panel UI, then the API last (the panel reloads
           once during the API restart; servers start again automatically).</p>
         <p>Configuration in <code>/etc/nex/api.env</code>:</p>
@@ -63,8 +63,8 @@ git add apps/site/public/releases && git commit && git push`}</code></pre>
         <p>Migrations are embedded in <code>nex-api</code> and run automatically at startup.
           Always back up important servers before major version jumps.</p>
 
-        <h2>Game servers during updates</h2>
-        <p>Before any update that restarts a service, running game servers are
+        <h2>Minecraft servers during updates</h2>
+        <p>Before any update that restarts a service, running Minecraft servers are
           gracefully stopped first (worlds save cleanly) and started again
           afterwards. Console, logs and commands keep working because the agent
           re-attaches fresh runtime state:</p>
@@ -75,7 +75,7 @@ git add apps/site/public/releases && git commit && git push`}</code></pre>
           <li>If an update fails mid-way, drained servers are started again immediately.</li>
         </ul>
         <p>Expected downtime: the panel is unreachable for a few seconds while
-          <code>nex-api</code> restarts; game servers see one planned restart per
+          <code>nex-api</code> restarts; Minecraft servers see one planned restart per
           update.</p>
 
         <div className="note blue"><strong>Releases:</strong> binaries, manifests and the

@@ -35,43 +35,47 @@ export default function Home() {
     <>
       <header className="hero">
         <div className="wrap hero-inner">
-          <div className="hero-badge reveal">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-            Stop renting panels &middot; Open source &middot; Self-hosted &middot; Own container runtime
-          </div>
-          <h1 className="reveal d1">Your own <span className="grad">Minecraft server panel</span></h1>
-          <p className="sub reveal d2">
-            Deploy, monitor and manage Minecraft servers on one machine or many.
-            Live console, file manager, plugin browser, backups and real-time stats
-            in a single lightweight install.
-          </p>
-          <div className="hero-ctas reveal d3">
-            <Link className="btn btn-primary" to="/install">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-              Install now
-            </Link>
-            <Link className="btn btn-ghost" to="/features">
-              Explore features
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </Link>
-          </div>
+          <div className="hero-cols">
+            <div className="hero-text">
+              <div className="hero-badge reveal">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                Open source &middot; Self-hosted &middot; Own container runtime
+              </div>
+              <h1 className="reveal d1">Your own <span className="grad">Minecraft server panel</span></h1>
+              <p className="sub reveal d2">
+                Deploy, monitor and manage Minecraft servers on one machine or many.
+                Live console, file manager, plugin browser, backups and real-time stats
+                in a single lightweight install.
+              </p>
+              <div className="hero-ctas reveal d3">
+                <Link className="btn btn-primary" to="/install">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                  Install now
+                </Link>
+                <Link className="btn btn-ghost" to="/features">
+                  Explore features
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </Link>
+              </div>
+            </div>
 
-          <div className="reveal d4" style={{ marginTop: 56, maxWidth: 720, marginLeft: 'auto', marginRight: 'auto' }}>
-            <Term title="install.sh · Debian / Ubuntu" command={INSTALL_CMD}>
-              <pre>
-                <span className="p">$</span> <span className="hl">{INSTALL_CMD}</span>
-                {'\n\n'}
-                <span className="c"># installs PostgreSQL, runc and Caddy, no Docker</span>
-                {'\n'}
-                <span className="c"># sets up nex-api + nex-agent as systemd services</span>
-                {'\n'}
-                <span className="c"># enrolls this machine as a node, done in ~2 minutes</span>
-                {'\n\n'}
-                <span className="ok">&#10003; Panel:   http://&lt;your-server-ip&gt;</span>
-                {'\n'}
-                <span className="ok">&#10003; Admin:   admin  (password shown once)</span>
-              </pre>
-            </Term>
+            <div className="reveal d4">
+              <Term title="install.sh · Debian / Ubuntu" command={INSTALL_CMD}>
+                <pre>
+                  <span className="p">$</span> <span className="hl">{INSTALL_CMD}</span>
+                  {'\n\n'}
+                  <span className="c"># installs PostgreSQL, runc and Caddy, no Docker</span>
+                  {'\n'}
+                  <span className="c"># sets up nex-api + nex-agent as systemd services</span>
+                  {'\n'}
+                  <span className="c"># enrolls this machine as a node, done in ~2 minutes</span>
+                  {'\n\n'}
+                  <span className="ok">&#10003; Panel:   http://&lt;your-server-ip&gt;</span>
+                  {'\n'}
+                  <span className="ok">&#10003; Admin:   admin  (password shown once)</span>
+                </pre>
+              </Term>
+            </div>
           </div>
         </div>
       </header>
@@ -105,7 +109,7 @@ export default function Home() {
         <div className="wrap">
           <div className="sec-head reveal">
             <div className="kicker">Supported</div>
-            <h2>14 server types, all versioned</h2>
+            <h2>14 Minecraft server types, all versioned</h2>
             <p>Install <code className="inline-code">latest</code> or any specific version, resolved live from upstream APIs.</p>
           </div>
           <div className="games">

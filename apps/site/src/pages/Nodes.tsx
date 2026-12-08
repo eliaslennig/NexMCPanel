@@ -5,9 +5,9 @@ import { Link } from 'react-router-dom';
 export default function Nodes() {
   return (
     <>
-      <PageHero kicker="Docs" title="Adding nodes" sub="Any Debian/Ubuntu machine can host your game servers. NexRuntime is built in." />
+      <PageHero kicker="Docs" title="Adding nodes" sub="Any Debian/Ubuntu machine can host your Minecraft servers. NexRuntime is built in." />
       <DocsLayout>
-        <p>A <strong>node</strong> is any machine that runs game servers: a VPS, dedicated server, home lab box or even a Raspberry Pi with enough RAM. The panel itself can be a node (the installer enrolls it automatically), and you can add as many more as you want.</p>
+        <p>A <strong>node</strong> is any machine that runs Minecraft servers: a VPS, dedicated server, home lab box or even a Raspberry Pi with enough RAM. The panel itself can be a node (the installer enrolls it automatically), and you can add as many more as you want.</p>
 
         <h2>How agents connect</h2>
         <p>Each node runs <code>nex-agent</code>, a small Go daemon. Instead of the panel connecting <em>to</em> the node, the agent dials <em>out</em> to the panel over an outbound WebSocket (<code>/api/v1/agent/connect</code>) authenticated with a per-node token.</p>

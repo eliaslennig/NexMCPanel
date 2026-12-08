@@ -11,7 +11,7 @@ const options: [string, string, string, string][] = [
   ['--public-url URL', 'PUBLIC_URL', 'http://<public-ip>', 'Panel URL agents connect to. Use a domain for automatic HTTPS.'],
   ['--version TAG', 'NEX_VERSION', 'latest', 'Release tag to install'],
   ['--release-base URL', 'NEX_RELEASE_BASE', 'GitHub releases', 'Binary source (for mirrors/self-hosting)'],
-  ['SKIP_NODE=1', 'SKIP_NODE', 'off', "Don't enroll this machine as a game node"],
+  ['SKIP_NODE=1', 'SKIP_NODE', 'off', "Don't enroll this machine as a node"],
   ['SKIP_CADDY=1', 'SKIP_CADDY', 'off', "Don't install/configure the web server"],
 ];
 
@@ -23,7 +23,7 @@ const installerSteps = [
   'Installs the systemd unit nex-api (API plus embedded job scheduler).',
   'Serves the panel via Caddy on port 80/443, proxying /api to nex-api.',
   'Creates the first admin account and enrolls the machine as a node (nex-agent).',
-  'Game servers run on NexRuntime, our own container runtime, with images pulled into its own store on first start.',
+  'Minecraft servers run on NexRuntime, our own container runtime, with images pulled into its own store on first start.',
 ];
 
 export default function Install() {
@@ -36,7 +36,7 @@ export default function Install() {
         <ul>
           <li><strong>OS:</strong> Debian 11+/12 or Ubuntu 22.04+ (the installer supports Debian/Ubuntu).</li>
           <li><strong>Panel host:</strong> minimum 1 vCPU and 1 GB RAM for the panel itself; 2 GB recommended.</li>
-          <li><strong>Game nodes:</strong> any Debian/Ubuntu machine. NexRuntime is built in and only <code>runc</code> is required (the installer adds it). RAM depends on how many servers you run.</li>
+          <li><strong>Nodes:</strong> any Debian/Ubuntu machine. NexRuntime is built in and only <code>runc</code> is required (the installer adds it). RAM depends on how many servers you run.</li>
           <li><strong>Ports:</strong> <code>80</code> and <code>443</code> for the panel (Caddy handles HTTP and auto-TLS).</li>
           <li><strong>Outbound:</strong> nodes only need outbound HTTPS/WebSocket. No inbound ports or port forwarding.</li>
         </ul>

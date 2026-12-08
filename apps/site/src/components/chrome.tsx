@@ -4,7 +4,7 @@ import logo from '../assets/nex-logo.png';
 
 const links = [
   { to: '/features', label: 'Features' },
-  { to: '/#games', label: 'Games' },
+  { to: '/#games', label: 'Types' },
   { to: '/install', label: 'Install' },
   { to: '/docs', label: 'Docs' },
 ];

@@ -105,7 +105,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
   },
   {
     id: 'isolation', num: '08 / RUNTIME', title: 'NexRuntime: our own container runtime', flip: true,
-    body: 'Game servers run on NexRuntime, a container runtime we built ourselves. Image pulls, the content store, overlay filesystems, lifecycle and supervision are all our code. No Docker, no containerd, no third-party daemon.',
+    body: 'Minecraft servers run on NexRuntime, a container runtime we built ourselves. Image pulls, the content store, overlay filesystems, lifecycle and supervision are all our code. No Docker, no containerd, no third-party daemon.',
     items: ['OCI images pulled into our own content store', 'Per-server CPU and memory caps via cgroups v2', 'Servers run as an unprivileged uid, never root, with dropped capabilities', 'Dedicated network namespace per server with published ports via DNAT', 'Seccomp syscall filtering and no-new-privileges', 'A crashed or exploited server cannot take down the node'],
     v: { lines: [
       { dot: 'var(--ok)', text: 'nex-81b3ba64 · running · 2 GB / 100% CPU' },
@@ -115,12 +115,12 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
   },
   {
     id: 'updates', num: '09 / UPDATES', title: 'Automatic updates',
-    body: 'A background updater checks for new releases every two minutes, verifies SHA-256, keeps rollback backups and applies them automatically. Running game servers are stopped gracefully first and started again after; console and commands keep working.',
+    body: 'A background updater checks for new releases every two minutes, verifies SHA-256, keeps rollback backups and applies them automatically. Running Minecraft servers are stopped gracefully first and started again after; console and commands keep working.',
     items: ['Zero-touch updates: agent, panel and API in one pass', 'Graceful server drain before restarts, auto-restart after', 'Rollback backups on every component; manual override on the Updates page'],
     v: { lines: [
       { dot: 'var(--ok)', text: 'auto-update · checking every 1m' },
       { dot: 'var(--accent)', text: 'v0.2.17 → downloading artifacts…' },
-      { dot: 'var(--warn)', text: 'stopping 2 game servers gracefully' },
+      { dot: 'var(--warn)', text: 'stopping 2 servers gracefully' },
       { dot: 'var(--ok)', text: 'applied · backups kept · servers restarting' },
     ], foot: { dot: 'var(--ok)', text: 'last check: just now · up to date' } },
   },
