@@ -1,5 +1,7 @@
 # NexMCPanel
 
+**Website:** https://nexmcpanel.xyz
+
 NexMCPanel is an independent, open-source **Minecraft server management
 platform** — your own Pterodactyl-style panel purpose-built for Minecraft.
 
