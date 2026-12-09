@@ -24,11 +24,10 @@ export function CopyButton({ text, light = false }: { text: string; light?: bool
   );
 }
 
-export function PageHero({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+export function PageHero({ kicker: _kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
   return (
     <header className="page-hero">
       <div className="wrap">
-        <div className="kicker">{kicker}</div>
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>

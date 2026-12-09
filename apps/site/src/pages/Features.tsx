@@ -136,7 +136,6 @@ export default function Features() {
           {rows.map((r, i) => (
             <div key={r.id} id={r.id} className={`feat-row reveal ${r.flip ? 'flip' : ''} ${['', 'd1', 'd2'][i % 3]}`}>
               <div className="feat-text">
-                <div className="feat-num">{r.num}</div>
                 <h2>{r.title}</h2>
                 <p>{r.body}</p>
                 <ul>{r.items.map((it) => <li key={it}>{it}</li>)}</ul>

@@ -33,7 +33,7 @@ export default function Home() {
       <header className="hero">
         <div className="wrap">
           <div className="hero-eyebrow eyebrow reveal">Self-hosted &middot; Open source &middot; Own container runtime</div>
-          <h1 className="reveal d1">The Minecraft server panel <span className="grad">you actually own</span></h1>
+          <h1 className="reveal d1">The Minecraft server panel you actually own</h1>
           <p className="sub reveal d2">
             Deploy, monitor and manage Minecraft servers on one machine or many.
             Live console, file manager, plugin browser, backups and real-time stats
@@ -57,9 +57,7 @@ export default function Home() {
       <section id="features">
         <div className="wrap">
           <div className="sec-head reveal">
-            <div className="kicker">Features</div>
             <h2>Console, files, plugins, backups and stats</h2>
-            <p>Made for running Minecraft servers. No per-slot fees, no bloat.</p>
           </div>
           <div className="grid">
             {features.map((f) => (
@@ -82,9 +80,7 @@ export default function Home() {
       <section id="games" className="alt">
         <div className="wrap">
           <div className="sec-head reveal">
-            <div className="kicker">Supported</div>
-            <h2>14 Minecraft server types, all versioned</h2>
-            <p>Install <code className="inline-code">latest</code> or any specific version, resolved live from upstream APIs.</p>
+            <h2>14 Minecraft server types</h2>
           </div>
           <div className="games">
             {games.map((g, i) => (
@@ -100,7 +96,6 @@ export default function Home() {
       <section>
         <div className="wrap">
           <div className="sec-head reveal">
-            <div className="kicker">How it works</div>
             <h2>Up and running in minutes</h2>
           </div>
           <div className="steps">
@@ -119,7 +114,6 @@ export default function Home() {
         <div className="wrap">
           <div className="cta-card reveal">
             <h2>Stop paying for panels. Host your own.</h2>
-            <p>Free and open source. No per-slot fees, no vendor lock-in.</p>
             <div className="hero-ctas">
               <Link className="btn btn-primary" to="/install">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
