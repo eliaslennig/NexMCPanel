@@ -18,6 +18,7 @@
   --radius: 12px;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --display: 'Source Serif 4', 'Georgia', serif;
+  --alt: 'DM Sans', 'Inter', sans-serif;
   --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
 }
 
@@ -59,7 +60,7 @@ a:hover { text-decoration: underline; }
 
 /* ---------- eyebrow ---------- */
 .eyebrow {
-  font-family: var(--mono);
+  font-family: var(--alt);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -200,7 +201,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
   color: var(--accent-strong);
   margin-bottom: 16px;
 }
-.card h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin-bottom: 7px; letter-spacing: -0.01em; }
+.card h3 { font-family: var(--alt); font-size: 16px; font-weight: 600; margin-bottom: 7px; letter-spacing: -0.01em; }
 .card p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
 
 /* spec list */
@@ -211,7 +212,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
   border-bottom: 1px solid var(--border-soft);
   font-size: 14px;
 }
-.spec-label { font-family: var(--font); font-size: 13px; font-weight: 600; color: var(--text); }
+.spec-label { font-family: var(--alt); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
 .spec-value { color: var(--muted); }
 @media (max-width: 640px) {
   .spec-row { grid-template-columns: 1fr; gap: 4px; }
@@ -223,6 +224,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 .game-chip {
   display: flex; align-items: center; gap: 9px;
   padding: 4px 2px;
+  font-family: var(--alt);
   font-size: 13.5px; font-weight: 500; color: var(--muted);
   transition: color .15s ease;
 }
@@ -235,7 +237,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .step + .step { border-left: none; border-top: 1px solid var(--border-soft); } }
 .step { padding: 28px 28px 0 0; position: relative; }
 .step + .step { padding-left: 28px; border-left: 1px solid var(--border-soft); }
-.step h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin-bottom: 7px; }
+.step h3 { font-family: var(--alt); font-size: 16px; font-weight: 600; margin-bottom: 7px; }
 .step-arrow {
   position: absolute; right: -10px; top: 28px;
   color: var(--border); opacity: 0.5;
@@ -270,7 +272,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
   display: flex; align-items: center; justify-content: center;
   color: var(--accent-strong); margin-top: 2px;
 }
-.doc-card .di-body h3 { font-family: var(--display); font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+.doc-card .di-body h3 { font-family: var(--alt); font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
 .doc-card .di-body p { color: var(--muted); font-size: 13.5px; line-height: 1.55; }
 
 /* ---------- feature detail rows ---------- */
@@ -315,7 +317,7 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
   scroll-margin-top: 92px;
 }
 .doc h2:first-of-type { margin-top: 0; }
-.doc h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin: 28px 0 8px; }
+.doc h3 { font-family: var(--alt); font-size: 16px; font-weight: 600; margin: 28px 0 8px; }
 .doc p { color: var(--muted); margin: 10px 0; font-size: 14.5px; }
 .doc ul, .doc ol { color: var(--muted); margin: 10px 0 10px 22px; font-size: 14.5px; }
 .doc li { margin: 6px 0; }
