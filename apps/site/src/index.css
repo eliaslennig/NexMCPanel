@@ -396,4 +396,10 @@ footer {
   .hero { padding: 64px 0 56px; }
   section { padding: 64px 0; }
   .cta-card { padding: 40px 0; }
+  .shot { margin: 48px auto 0; border-radius: 10px; }
+  .spec-row { grid-template-columns: 1fr; gap: 4px; }
+  .spec-label { font-size: 11px; }
+  .games { gap: 6px 12px; }
+  .game-chip { font-size: 12px; padding: 3px 2px; }
+  .game-chip img { width: 20px; height: 20px; }
 }

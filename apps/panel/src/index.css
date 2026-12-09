@@ -465,3 +465,43 @@ input[type='checkbox'] { accent-color: var(--color-accent); }
 [data-theme='light'] .ansi-bright-red { color: #ef4444; } [data-theme='light'] .ansi-bright-green { color: #22c55e; }
 [data-theme='light'] .ansi-bright-yellow { color: #eab308; } [data-theme='light'] .ansi-bright-blue { color: #3b82f6; }
 [data-theme='light'] .ansi-bright-magenta { color: #a855f7; } [data-theme='light'] .ansi-bright-cyan { color: #06b6d4; }
+
+/* Mobile responsive tables */
+@media (max-width: 768px) {
+  .table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .th, .td {
+    padding: 0.5rem 0.75rem;
+    white-space: nowrap;
+  }
+  .page-title {
+    font-size: 1.15rem;
+  }
+  .btn {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8rem;
+  }
+  .card {
+    border-radius: 10px;
+  }
+}
+
+/* Mobile console */
+@media (max-width: 768px) {
+  .console-line {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
+
+/* Responsive type chips */
+@media (max-width: 640px) {
+  .type-chip {
+    padding: 6px 3px 5px;
+  }
+  .type-chip .chip-name {
+    font-size: 10px;
+  }
+}
