@@ -67,7 +67,7 @@ export default function Home() {
       <section id="features">
         <div className="wrap">
           <div className="sec-head reveal">
-            <h2>What you get</h2>
+            <h2>Runtime and panel features</h2>
           </div>
           <div className="spec-list">
             {features.map((f, i) => (
@@ -89,7 +89,7 @@ export default function Home() {
       <section>
         <div className="wrap">
           <div className="sec-head reveal">
-            <h2>How it works</h2>
+            <h2>Install, create servers, add users</h2>
           </div>
           <div className="steps">
             {steps.map((s, i) => (
@@ -106,7 +106,7 @@ export default function Home() {
       <section className="cta-band alt">
         <div className="wrap">
           <div className="cta-card reveal">
-            <h2>Get started</h2>
+            <h2>Install NexMCPanel</h2>
             <div className="hero-ctas">
               <Link className="btn btn-primary" to="/install">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
