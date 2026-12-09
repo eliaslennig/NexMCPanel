@@ -28,9 +28,9 @@ function Visual({ v }: { v: Fv }) {
   );
 }
 
-const rows: { id: string; num: string; title: string; body: string; items: string[]; flip?: boolean; v: Fv }[] = [
+const rows: { id: string; title: string; body: string; items: string[]; flip?: boolean; v: Fv }[] = [
   {
-    id: 'console', num: '01 / CONSOLE', title: 'Live console',
+    id: 'console', title: 'Live console',
     body: 'Watch your server boot, chat and crash in real time. Minecraft color codes render properly, commands go straight to stdin, and history is preserved across reconnects.',
     items: ['Error, chat and server log filters', 'Quick commands: say, op, whitelist, save-all', 'Offline-aware: shows "server offline" instead of stale logs'],
     v: { lines: [
@@ -42,7 +42,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ]},
   },
   {
-    id: 'files', num: '02 / FILES', title: 'File manager', flip: true,
+    id: 'files', title: 'File manager', flip: true,
     body: 'Browse, edit, upload and download inside the server directory. Drag and drop whole folders for world imports, search recursively through thousands of files, and select multiple entries for batch operations.',
     items: ['Recursive filename search across the whole server', 'Folder upload with parallel workers and progress', 'Deep-linkable paths: every folder has its own URL', 'Multi-select + recursive delete, new file/folder modal, inline editing'],
     v: { metrics: [
@@ -52,7 +52,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ], foot: { dot: 'var(--ok)', text: 'Upload complete: 42/42 files' } },
   },
   {
-    id: 'plugins', num: '03 / PLUGINS', title: 'Plugin browser powered by Modrinth',
+    id: 'plugins', title: 'Plugin browser powered by Modrinth',
     body: 'Search Modrinth without leaving the panel, install plugins with one click and see exactly what\'s on your server. Update detection tells you when a newer version exists.',
     items: ['Live Modrinth search with version/game filtering', 'Installed-plugin list read straight from plugins/', 'Works for Paper, Spigot, Fabric and friends'],
     v: { lines: [
@@ -63,7 +63,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ]},
   },
   {
-    id: 'backups', num: '04 / BACKUPS', title: 'Backups', flip: true,
+    id: 'backups', title: 'Backups', flip: true,
     body: 'Real .tar.gz archives with SHA-256 checksums, created and restored through the panel. Schedule them, keep the last N, or back up world folders only.',
     items: ['Manual and scheduled backups (interval configurable)', 'World-only mode for fast world snapshots', 'Checksum verification on restore'],
     v: { metrics: [
@@ -73,7 +73,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ], foot: { dot: 'var(--ok)', text: 'Next scheduled run: in 6h 12m' } },
   },
   {
-    id: 'stats', num: '05 / STATS', title: 'Live stats',
+    id: 'stats', title: 'Live stats',
     body: 'CPU, RAM and disk usage per server with history, plus node-level metrics. The agent reads real container stats.',
     items: ['CPU as percent of the whole node, not per-core confusion', 'RAM and disk usage polled every few seconds', 'History sparklines for spotting trends and leaks'],
     v: { metrics: [
@@ -83,7 +83,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ], bars: [{ pct: 6 }, { pct: 85, warn: true }, { pct: 34 }] },
   },
   {
-    id: 'nodes', num: '06 / NODES', title: 'Multiple nodes', flip: true,
+    id: 'nodes', title: 'Multiple nodes', flip: true,
     body: 'Add VPS, dedicated servers or home machines as nodes. Agents connect outbound over WebSocket, so nodes behind NAT work without port forwarding.',
     items: ['One-click node enrollment with ready-made install script', 'RAM overcommit protection per node', 'CPU auto-scales with allocated RAM on server creation'],
     v: { lines: [
@@ -93,7 +93,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ], foot: { dot: 'var(--accent)', text: '3 servers running across 2 nodes' } },
   },
   {
-    id: 'users', num: '07 / ACCESS', title: 'Users and permissions',
+    id: 'users', title: 'Users and permissions',
     body: 'Admins control the platform. Regular users only see the servers you assign them, with per-server roles from read-only viewer to full member.',
     items: ['Per-server roles: viewer, member, custom permissions', 'Server creation is admin-only', 'No public registration; admins create every account'],
     v: { lines: [
@@ -104,7 +104,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ]},
   },
   {
-    id: 'isolation', num: '08 / RUNTIME', title: 'NexRuntime: our own container runtime', flip: true,
+    id: 'isolation', title: 'NexRuntime: our own container runtime', flip: true,
     body: 'Minecraft servers run on NexRuntime, a container runtime we built ourselves. Image pulls, the content store, overlay filesystems, lifecycle and supervision are all our code. No Docker, no containerd, no third-party daemon.',
     items: ['OCI images pulled into our own content store', 'Per-server CPU and memory caps via cgroups v2', 'Servers run as an unprivileged uid, never root, with dropped capabilities', 'Dedicated network namespace per server with published ports via DNAT', 'Seccomp syscall filtering and no-new-privileges', 'A crashed or exploited server cannot take down the node'],
     v: { lines: [
@@ -114,7 +114,7 @@ const rows: { id: string; num: string; title: string; body: string; items: strin
     ], foot: { dot: 'var(--accent)', text: 'nexruntime · own image store · runc exec · no docker' } },
   },
   {
-    id: 'updates', num: '09 / UPDATES', title: 'Automatic updates',
+    id: 'updates', title: 'Automatic updates',
     body: 'A background updater checks for new releases every two minutes, verifies SHA-256, keeps rollback backups and applies them automatically. Running Minecraft servers are stopped gracefully first and started again after; console and commands keep working.',
     items: ['Zero-touch updates: agent, panel and API in one pass', 'Graceful server drain before restarts, auto-restart after', 'Rollback backups on every component; manual override on the Updates page'],
     v: { lines: [
