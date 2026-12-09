@@ -14,9 +14,9 @@ const features = [
 ];
 
 const steps = [
-  { n: '01', title: 'Run the installer', desc: 'One command on Debian/Ubuntu. Installs PostgreSQL, runc, Caddy and all services.' },
-  { n: '02', title: 'Create a server', desc: 'Pick a template, set RAM and CPU. The node agent installs and starts it.' },
-  { n: '03', title: 'Add users', desc: 'Grant access to specific servers with viewer, member or custom permissions.' },
+  { title: 'Run the installer', desc: 'One command on Debian/Ubuntu. Installs PostgreSQL, runc, Caddy and all services.' },
+  { title: 'Create a server', desc: 'Pick a template, set RAM and CPU. The node agent installs and starts it.' },
+  { title: 'Add users', desc: 'Grant access to specific servers with viewer, member or custom permissions.' },
 ];
 
 
@@ -93,8 +93,7 @@ export default function Home() {
           </div>
           <div className="steps">
             {steps.map((s, i) => (
-              <div key={s.n} className={`step reveal ${['', 'd1', 'd2'][i]}`}>
-                <div className="num">{s.n}</div>
+              <div key={i} className={`step reveal ${['', 'd1', 'd2'][i]}`}>
                 <h3>{s.title}</h3>
                 <p>{s.desc}</p>
               </div>

@@ -235,10 +235,6 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .step + .step { border-left: none; border-top: 1px solid var(--border-soft); } }
 .step { padding: 28px 28px 0 0; }
 .step + .step { padding-left: 28px; border-left: 1px solid var(--border-soft); }
-.step .num {
-  font-family: var(--display); font-size: 30px; font-weight: 700;
-  color: var(--accent); margin-bottom: 12px; letter-spacing: -0.02em;
-}
 .step h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin-bottom: 7px; }
 .step p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
 .step code { font-family: var(--mono); font-size: 12px; background: var(--panel3); padding: 1px 6px; border-radius: 5px; color: var(--accent-strong); }
