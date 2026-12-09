@@ -379,7 +379,7 @@ footer {
 .foot-links a { color: var(--faint); }
 .foot-links a:hover { color: var(--text); text-decoration: none; }
 
-/* mobile responsive */
+/* mobile responsive - force rebuild */
 @media (max-width: 860px) {
   .nav-links {
     display: none;
