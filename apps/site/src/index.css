@@ -233,9 +233,16 @@ section.alt { background: var(--bg-soft); border-top: 1px solid var(--border-sof
 /* steps */
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border-soft); }
 @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .step + .step { border-left: none; border-top: 1px solid var(--border-soft); } }
-.step { padding: 28px 28px 0 0; }
+.step { padding: 28px 28px 0 0; position: relative; }
 .step + .step { padding-left: 28px; border-left: 1px solid var(--border-soft); }
 .step h3 { font-family: var(--display); font-size: 16px; font-weight: 600; margin-bottom: 7px; }
+.step-arrow {
+  position: absolute; right: -10px; top: 28px;
+  color: var(--border); opacity: 0.5;
+}
+@media (max-width: 760px) {
+  .step-arrow { display: none; }
+}
 .step p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
 .step code { font-family: var(--mono); font-size: 12px; background: var(--panel3); padding: 1px 6px; border-radius: 5px; color: var(--accent-strong); }
 
